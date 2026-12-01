@@ -87,6 +87,18 @@ describe('US-25 (visual depiction): where assignments fall on which weeks', () =
     expect(screen.getByTestId('week-detail')).toHaveTextContent(/No work in week 12\./);
   });
 
+  // TJ's bug list: work with no estimate showed on This week but vanished from
+  // the week it is due on Forecast.
+  it('lists work with no estimate in the week it is due, saying it has no estimate yet', () => {
+    renderSemester();
+    fireEvent.press(screen.getByTestId('week-bar-3'));
+    expect(detail().getByText('Discussion post')).toBeTruthy();
+    expect(detail().getByText('No estimate yet')).toBeTruthy();
+    // It adds nothing to the week's hours.
+    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 3 · 0 hours/);
+    expect(screen.getByTestId('week-detail')).not.toHaveTextContent(/No work in week 3/);
+  });
+
   it('leaves out finished work', () => {
     renderSemester();
     fireEvent.press(screen.getByTestId('week-bar-5'));

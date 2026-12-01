@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Course } from '../lib/types';
+import { Course, Task } from '../lib/types';
 import { hoursLabel, WeekAssignment, wholeHours } from '../lib/workload';
 import { theme } from '../theme';
 
@@ -9,6 +9,8 @@ type Props = {
   /** Total projected hours in the week, matching the bar. */
   hours: number;
   assignments: WeekAssignment[];
+  /** Work due this week with no estimate yet. It adds no hours, but is still listed. */
+  unestimated?: Task[];
   courses: Course[];
   /** Drawn under the assignments: the week's own hours (#148), on Forecast. */
   footer?: React.ReactNode;
@@ -18,7 +20,7 @@ type Props = {
  * Which assignments make up one week of the strip. Tapping a bar shows this,
  * so a tall bar can be traced back to the work that built it.
  */
-export function WeekDetail({ week, hours, assignments, courses, footer }: Props) {
+export function WeekDetail({ week, hours, assignments, unestimated = [], courses, footer }: Props) {
   const courseCode = (id: string) =>
     courses.find((course) => course.id === id)?.code ?? '';
 
@@ -28,18 +30,29 @@ export function WeekDetail({ week, hours, assignments, courses, footer }: Props)
         Week {week} · {wholeHours(hours)} hours
       </Text>
 
-      {assignments.length === 0 ? (
+      {assignments.length === 0 && unestimated.length === 0 ? (
         <Text style={styles.empty}>No work in week {week}.</Text>
       ) : (
-        assignments.map(({ task, hours: share }) => (
-          <View key={task.id} style={styles.row}>
-            <View style={styles.main}>
-              <Text style={styles.course}>{courseCode(task.courseId)}</Text>
-              <Text style={styles.title}>{task.title}</Text>
+        <>
+          {assignments.map(({ task, hours: share }) => (
+            <View key={task.id} style={styles.row}>
+              <View style={styles.main}>
+                <Text style={styles.course}>{courseCode(task.courseId)}</Text>
+                <Text style={styles.title}>{task.title}</Text>
+              </View>
+              <Text style={styles.hours}>{hoursLabel(share)}</Text>
             </View>
-            <Text style={styles.hours}>{hoursLabel(share)}</Text>
-          </View>
-        ))
+          ))}
+          {unestimated.map((task) => (
+            <View key={task.id} style={styles.row}>
+              <View style={styles.main}>
+                <Text style={styles.course}>{courseCode(task.courseId)}</Text>
+                <Text style={styles.title}>{task.title}</Text>
+              </View>
+              <Text style={styles.hours}>No estimate yet</Text>
+            </View>
+          ))}
+        </>
       )}
       {footer}
     </View>
