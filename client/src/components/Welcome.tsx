@@ -6,6 +6,8 @@ import { theme } from '../theme';
 type Props = {
   /** The student's allocated time now (hours a week), put in the box to start with. */
   capacity: number;
+  /** How many courses the student has. Step 3 asks for a first course only when it is 0. */
+  courseCount: number;
   /** Keeps the new hours (US-32). Rejects when they could not be kept. */
   onSaveHours: (hours: number) => Promise<void>;
   /** Opens Add a course, the first step to adding a syllabus. */
@@ -21,11 +23,11 @@ const STEPS = 3;
  * signing up, and that Help on Forecast opens again.
  *
  * Three steps: what the app does, the hours the student sets aside each
- * week, and adding their first course and its syllabus. Skip leaves at any
+ * week, and adding a course (their first, if they have none) and its syllabus. Skip leaves at any
  * step. The words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words
  * we use"): allocated time, heavy week.
  */
-export function Welcome({ capacity, onSaveHours, onAddCourse, onClose }: Props) {
+export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClose }: Props) {
   const [step, setStep] = useState(1);
   const [text, setText] = useState(String(capacity));
   const [problem, setProblem] = useState<string | null>(null);
@@ -127,10 +129,12 @@ export function Welcome({ capacity, onSaveHours, onAddCourse, onClose }: Props) 
       {step === 3 && (
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.title}>
-            Add your first course
+            {courseCount === 0 ? 'Add your first course' : 'Add another course'}
           </Text>
           <Text style={styles.body}>
-            Add a course, then add its syllabus. The app finds the assignments and the week each one is due.
+            {courseCount === 0
+              ? 'Add a course, then add its syllabus. The app finds the assignments and the week each one is due.'
+              : `You have ${courseCount} ${courseCount === 1 ? 'course' : 'courses'}. Add another, then add its syllabus. The app finds the assignments and the week each one is due.`}
           </Text>
           <Pressable testID="welcome-add-course" accessibilityRole="button" onPress={onAddCourse} style={styles.button}>
             <Text style={styles.buttonText}>Add a course</Text>

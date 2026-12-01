@@ -6,11 +6,11 @@ import { Welcome } from '../components/Welcome';
  * US-47 (#162): the welcome's three steps on their own. Where it opens, and
  * that it opens only once, is in first-run.test.tsx.
  */
-function renderWelcome(capacity = 15) {
+function renderWelcome(capacity = 15, courseCount = 0) {
   const onSaveHours = jest.fn<Promise<void>, [number]>(() => Promise.resolve());
   const onAddCourse = jest.fn();
   const onClose = jest.fn();
-  render(<Welcome capacity={capacity} onSaveHours={onSaveHours} onAddCourse={onAddCourse} onClose={onClose} />);
+  render(<Welcome capacity={capacity} courseCount={courseCount} onSaveHours={onSaveHours} onAddCourse={onAddCourse} onClose={onClose} />);
   return { onSaveHours, onAddCourse, onClose };
 }
 
@@ -87,5 +87,23 @@ describe('The welcome (US-47)', () => {
     expect(onAddCourse).toHaveBeenCalledTimes(1);
     fireEvent.press(screen.getByTestId('welcome-later'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for a first course on step 3 when the student has none', async () => {
+    renderWelcome(15, 0);
+    fireEvent.press(screen.getByTestId('welcome-next'));
+    fireEvent.press(screen.getByTestId('welcome-save-hours'));
+    expect(await screen.findByText('Add your first course')).toBeTruthy();
+  });
+
+  // TJ's bug list: opened again from ?, step 3 still said "Add your first course"
+  // to a student who already had courses.
+  it('does not ask for a first course on step 3 when the student already has courses', async () => {
+    renderWelcome(15, 2);
+    fireEvent.press(screen.getByTestId('welcome-next'));
+    fireEvent.press(screen.getByTestId('welcome-save-hours'));
+    expect(await screen.findByText('Add another course')).toBeTruthy();
+    expect(screen.queryByText('Add your first course')).toBeNull();
+    expect(screen.getByText(/You have 2 courses\./)).toBeTruthy();
   });
 });

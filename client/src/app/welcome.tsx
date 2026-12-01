@@ -23,6 +23,7 @@ export default function WelcomeScreen() {
       <ScrollView keyboardShouldPersistTaps="handled">
         <Welcome
           capacity={semester.weeklyCapacity}
+          courseCount={semester.courses.length}
           onSaveHours={setWeeklyCapacity}
           onAddCourse={() => router.replace('/add-course')}
           onClose={close}
