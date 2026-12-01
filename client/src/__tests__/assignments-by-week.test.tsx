@@ -6,9 +6,12 @@ import { SemesterProvider } from '../state/semester-store';
 import { theme } from '../theme';
 import { wallSemester } from '../testing/fixtures';
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
+
+beforeEach(() => mockPush.mockReset());
 
 function renderSemester(semester: Semester = wallSemester) {
   return render(
@@ -97,6 +100,22 @@ describe('US-25 (visual depiction): where assignments fall on which weeks', () =
     // It adds nothing to the week's hours.
     expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 3 · 0 hours/);
     expect(screen.getByTestId('week-detail')).not.toHaveTextContent(/No work in week 3/);
+  });
+
+  // TJ's bug list and the usability test (30 Nov): assignments more than a week
+  // ahead could be seen here but not opened, so most of them could not be edited.
+  it('opens an assignment\'s details from the week it is in', () => {
+    renderSemester();
+    fireEvent.press(screen.getByTestId('week-bar-7'));
+    fireEvent.press(detail().getByRole('button', { name: /Paper, CS 262/ }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id: 'paper' } });
+  });
+
+  it('opens work with no estimate from its week too', () => {
+    renderSemester();
+    fireEvent.press(screen.getByTestId('week-bar-3'));
+    fireEvent.press(detail().getByRole('button', { name: /Discussion post, CS 262/ }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id: 'post' } });
   });
 
   it('leaves out finished work', () => {
