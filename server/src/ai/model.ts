@@ -6,7 +6,7 @@
  *
  *   AI_BASE_URL  the service address, e.g. https://localai.calvin.edu/api/v1
  *   AI_API_KEY   the key. A secret: never in the client, a test, a log or a chat.
- *   AI_MODEL     the model name, e.g. nvidia-qwen3-6-35b-a3b-nvfp4
+ *   AI_MODEL     an exact model id from the provider's current GET /models catalog
  *
  * With any of the three missing there is no model (createModelClient returns
  * null), and the app works as it did before the AI existed.
@@ -112,6 +112,29 @@ function isJson(text: string): boolean {
   }
 }
 
+/** Only a provider's JSON error message, never its raw body/request/HTML. */
+async function providerReason(response: Response, prompt: string, settings: string[]): Promise<string> {
+  const unavailable = 'No provider error message available.';
+  try {
+    const body = JSON.parse(await response.text());
+    const message: unknown = typeof body?.error === 'string'
+      ? body.error : body?.error?.message ?? body?.message ?? body?.detail;
+    if (typeof message !== 'string' || !message.trim()) return unavailable;
+    let safe = message;
+    for (const setting of settings) {
+      safe = safe.split(setting).join('[redacted]');
+      safe = safe.split(encodeURIComponent(setting)).join('[redacted]');
+    }
+    // Providers sometimes echo offending input in the reason. Suppress even
+    // partial/changed-case echoes, accepting less detailed diagnostics over text leaks.
+    const promptWords = new Set((prompt.match(/[\p{L}\p{N}_]+/gu) ?? []).map((w) => w.toLowerCase()));
+    return safe.replace(/[\p{L}\p{N}_]+/gu, (w) => promptWords.has(w.toLowerCase()) ? '[redacted]' : w)
+      .replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
+  } catch {
+    return unavailable;
+  }
+}
+
 /**
  * The model client for this server, or null when it is not set up.
  * `env` and `fetchFn` are parameters only so tests can replace them.
@@ -147,6 +170,8 @@ export function createModelClient(
       }
 
       if (!response.ok) {
+        const reason = await providerReason(response, prompt, [apiKey, baseUrl, model]);
+        console.warn(`[ai] provider answered ${response.status}: ${reason}`);
         throw new ModelError(`The AI service answered ${response.status}. Try again in a moment.`);
       }
 
