@@ -16,7 +16,8 @@ export function parseEstimate(text: string): ParsedEstimate {
   const trimmed = text.trim();
   if (trimmed === '') return { ok: true, hours: null };
 
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) return { ok: false };
+  // "2", "2.5" and ".5" (no leading zero) are all numbers of hours.
+  if (!/^(\d+(\.\d+)?|\.\d+)$/.test(trimmed)) return { ok: false };
 
   const hours = Number(trimmed);
   if (hours <= 0 || hours > MAX_ESTIMATE_HOURS) return { ok: false };
