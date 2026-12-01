@@ -1,8 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CourseSpikeSummary } from '../lib/difficulty';
 import { attendanceStatus, AttendanceTone } from '../lib/tasks';
-import { Semester } from '../lib/types';
+import { Course, Semester } from '../lib/types';
 import { hoursLabel, weeklyLoad } from '../lib/workload';
 import { theme } from '../theme';
 
@@ -26,6 +26,8 @@ type Props = {
   semester: Semester;
   /** From courseSpikes(semester), so the screen works it out once. */
   summaries: CourseSpikeSummary[];
+  /** Asks to take a course out of the semester. Without it, cards show no Remove. */
+  onRemove?: (course: Course) => void;
 };
 
 /**
@@ -34,7 +36,7 @@ type Props = {
  * heavy colour. The strip is the course's shape at a glance; the line under
  * it says the peak in words, so colour is never the only signal.
  */
-export function CourseCards({ semester, summaries }: Props) {
+export function CourseCards({ semester, summaries, onRemove }: Props) {
   return (
     <View testID="courses" style={styles.list}>
       {summaries.map((summary) => {
@@ -88,6 +90,18 @@ export function CourseCards({ semester, summaries }: Props) {
                 <Text style={styles.weeks}>{` · week ${summary.peakWeek}: ${hoursLabel(summary.peakHours).replace(' hrs', ' hours').replace(' hr', ' hour')}`}</Text>
               </Text>
             )}
+            {onRemove && (
+              <Pressable
+                testID={`remove-course-${course.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${course.code} from your semester`}
+                hitSlop={8}
+                onPress={() => onRemove(course)}
+                style={styles.remove}
+              >
+                <Text style={styles.removeText}>Remove course</Text>
+              </Pressable>
+            )}
           </View>
         );
       })}
@@ -97,6 +111,8 @@ export function CourseCards({ semester, summaries }: Props) {
 
 const styles = StyleSheet.create({
   list: { gap: theme.space.sm },
+  remove: { alignSelf: 'flex-end', paddingVertical: theme.space.xs },
+  removeText: { fontSize: 12, fontWeight: '600', color: theme.muted },
   card: {
     backgroundColor: theme.surface,
     borderRadius: 14,

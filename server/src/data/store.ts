@@ -55,6 +55,13 @@ export interface Store {
   /** A duplicate returns the existing course without enrolling the caller. */
   createCourse(userId: string, course: NewCourse): Promise<CourseCreation>;
   listCourses(userId: string): Promise<Course[]>;
+  /**
+   * Takes a course out of the student's semester: their enrollment, their
+   * tasks for it, their check-in answer, and the Moodle imports of those tasks.
+   * The course stays in the catalog. Returns the ids of the tasks removed, or
+   * null when the student does not take the course.
+   */
+  leaveCourse(userId: string, courseId: string): Promise<string[] | null>;
   getCourse(userId: string, id: string): Promise<Course | null>;
 
   listTasks(userId: string, filters: TaskFilters): Promise<Task[]>;

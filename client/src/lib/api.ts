@@ -781,6 +781,22 @@ export async function enrollInCourse(id: string): Promise<Course> {
   return json;
 }
 
+/**
+ * POST /courses/:id/leave. Takes the course out of the student's semester,
+ * with their work for it, and returns the ids of the tasks the server removed.
+ */
+export async function leaveCourse(id: string): Promise<string[]> {
+  const response = await send('/courses/' + encodeURIComponent(id) + '/leave', { method: 'POST' });
+  if (!response.ok) {
+    throw new Error((await serverErrorMessage(response)) ?? `The server answered ${response.status}`);
+  }
+  const json: unknown = await response.json();
+  if (!isObject(json) || !Array.isArray(json.removedTaskIds) || !json.removedTaskIds.every((id) => typeof id === 'string')) {
+    throw new Error('The server sent invalid data');
+  }
+  return json.removedTaskIds as string[];
+}
+
 /** POST /courses. An existing code requires a separate, explicit enrollment. */
 export async function createCourse(input: { code: string; name: string }): Promise<
   { created: true; course: Course } | { created: false; course: Course }

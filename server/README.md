@@ -240,6 +240,7 @@ curl -b cookies.txt http://localhost:3000/semester
 |---|---|---|---|---|
 | GET | `/catalog?q=TEXT` | Search shared codes and names, ranked exact code then code prefix then other matches; at most 10, each with enrolled | 200 | 400 for missing, blank or unusable q |
 | POST | `/courses/:id/enroll` | Join a catalog course; joining again is unchanged | 200 with the course | 404 for an unknown catalog id |
+| POST | `/courses/:id/leave` | Take a course out of the student's semester, with their tasks for it, their check-in answer and the Moodle imports of those tasks; the course stays in the catalog | 200 with `{ removedTaskIds }` | 404 when the student does not take it |
 | POST | `/courses` | Trim code and name, create a new course and enroll the caller | 201 with the course | 400 for invalid text; 409 with error and existing course for a duplicate code |
 | GET | `/semester` | Shared calendar with this student's capacity, weeks with their own hours (`weekHours`), enrolled courses and tasks; new accounts are empty with capacity 15 | 200 | |
 | POST | `/semester/sample` | Enroll in five sample courses, copy 36 tasks; use capacity 15 only when unset | 201 with the whole semester | 409 if any enrollment or task already exists |
