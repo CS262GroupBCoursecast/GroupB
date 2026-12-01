@@ -93,7 +93,7 @@ export function attendanceStatus(course: Course): { label: string; tone: Attenda
   if (left === null) return { label: 'no policy', tone: 'none' };
   if (left === 0) return { label: '0 left', tone: 'heavy' };
 
-  const label = `${left} absence${left === 1 ? '' : 's'}`;
+  const label = `${left} absence${left === 1 ? '' : 's'} left`;
   return { label, tone: left <= 2 ? 'moderate' : 'calm' };
 }
 

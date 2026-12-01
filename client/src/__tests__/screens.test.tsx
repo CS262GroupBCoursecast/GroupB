@@ -68,7 +68,7 @@ describe('Courses screen', () => {
     renderWith(<CoursesScreen />);
     const courses = within(screen.getByTestId('courses'));
     expect(courses.getByText('no policy')).toBeTruthy();
-    expect(courses.getByText('3 absences')).toBeTruthy();
+    expect(courses.getByText('3 absences left')).toBeTruthy();
   });
 });
 

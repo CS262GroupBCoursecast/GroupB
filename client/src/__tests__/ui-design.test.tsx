@@ -172,7 +172,7 @@ describe('Courses screen: course chips', () => {
     renderApp();
     expect(chips().getByText('no policy')).toBeTruthy();
     expect(chips().getByText('0 left')).toBeTruthy();
-    expect(chips().getByText('3 absences')).toBeTruthy();
+    expect(chips().getByText('3 absences left')).toBeTruthy();
   });
 
   it('describes each chip fully for screen readers', () => {
