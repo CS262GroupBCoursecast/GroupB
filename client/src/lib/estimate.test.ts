@@ -6,6 +6,17 @@ describe('parseEstimate', () => {
     expect(parseEstimate('2.5')).toEqual({ ok: true, hours: 2.5 });
   });
 
+  // TJ's bug list: "0.5" was accepted but ".5" was not.
+  it('reads hours written without a leading zero', () => {
+    expect(parseEstimate('.5')).toEqual({ ok: true, hours: 0.5 });
+    expect(parseEstimate(' .25 ')).toEqual({ ok: true, hours: 0.25 });
+  });
+
+  it('still rejects a lone dot or a trailing dot with nothing after it', () => {
+    expect(parseEstimate('.')).toEqual({ ok: false });
+    expect(parseEstimate('..5')).toEqual({ ok: false });
+  });
+
   it('ignores surrounding spaces', () => {
     expect(parseEstimate('  6 ')).toEqual({ ok: true, hours: 6 });
   });
