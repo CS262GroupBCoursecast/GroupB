@@ -122,18 +122,23 @@ function CourseSearch() {
           {courseRow(existing)}
         </> : <>
           <TextInput accessibilityLabel="Course code" placeholder="Course code" value={code}
-            onChangeText={setCode} editable={!busy} autoCorrect={false} style={styles.input} />
+            onChangeText={(text) => { setCode(text); setError(null); }} editable={!busy} autoCorrect={false} style={styles.input} />
           <TextInput accessibilityLabel="Course name" placeholder="Course name" value={name}
-            onChangeText={setName} editable={!busy} style={styles.input} />
+            onChangeText={(text) => { setName(text); setError(null); }} editable={!busy} style={styles.input} />
           <Text style={styles.note}>Code: up to 40 characters. Name: up to 200 characters.</Text>
-          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !code.trim() || !name.trim() }}
-            disabled={busy || !code.trim() || !name.trim()} style={styles.button}
-            onPress={() => void save(async () => {
-              const result = await createCourse({ code: code.trim(), name: name.trim() });
-              if (result.created) return result.course;
-              if (mounted.current) setExisting(result.course);
-              return null;
-            })}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }}
+            disabled={busy} style={styles.button}
+            onPress={() => {
+              // Say what is missing rather than ignoring the tap.
+              if (!code.trim()) { setError('Enter the course code to save it.'); return; }
+              if (!name.trim()) { setError('Enter the course name to save it.'); return; }
+              void save(async () => {
+                const result = await createCourse({ code: code.trim(), name: name.trim() });
+                if (result.created) return result.course;
+                if (mounted.current) setExisting(result.course);
+                return null;
+              });
+            }}>
             <Text style={styles.buttonText}>Save course</Text>
           </Pressable>
         </>}

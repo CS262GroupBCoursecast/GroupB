@@ -95,6 +95,20 @@ it('prefills the code and creates a course', async () => {
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
   expect(screen.getByTestId('count').props.children).toBe(3);
 });
+// TJ's bug list: Save course with an empty name did nothing and said nothing.
+it('says which field is missing instead of silently refusing to save', async () => {
+  mockFetch.mockResolvedValueOnce(response(200, []));
+  setup(); await search('CS 300');
+  fireEvent.press(screen.getByText('Create a new course'));
+  fireEvent.press(screen.getByText('Save course'));
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter the course name to save it.');
+  fireEvent.changeText(screen.getByLabelText('Course code'), ' ');
+  fireEvent.changeText(screen.getByLabelText('Course name'), 'Algorithms');
+  fireEvent.press(screen.getByText('Save course'));
+  expect(screen.getByRole('alert')).toHaveTextContent('Enter the course code to save it.');
+  expect(mockFetch).toHaveBeenCalledTimes(1); // only the search, never a save
+});
+
 it('offers an explicit Join after a duplicate instead of adding it automatically', async () => {
   mockFetch.mockResolvedValueOnce(response(200, []))
     .mockResolvedValueOnce(response(409, { error: 'Code exists', course }))
