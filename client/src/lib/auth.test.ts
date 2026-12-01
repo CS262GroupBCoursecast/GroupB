@@ -63,7 +63,7 @@ describe('signing in with the server', () => {
 
     await expect(auth.signIn('student@example.edu', 'wrong-password')).resolves.toEqual({
       ok: false,
-      message: 'Invalid email or password',
+      message: "That email and password don't match. Check your email for typos, or create an account.",
     });
   });
 
@@ -73,7 +73,7 @@ describe('signing in with the server', () => {
 
     await expect(auth.signIn('a@b.edu', 'wrong-password')).resolves.toEqual({
       ok: false,
-      message: 'Wrong email or password.',
+      message: "That email and password don't match. Check your email for typos, or create an account.",
     });
   });
 
@@ -83,7 +83,7 @@ describe('signing in with the server', () => {
 
     await expect(auth.signIn('a@b.edu', 'wrong-password')).resolves.toEqual({
       ok: false,
-      message: 'Wrong email or password.',
+      message: "That email and password don't match. Check your email for typos, or create an account.",
     });
   });
 
