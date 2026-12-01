@@ -72,6 +72,22 @@ async listCourses(userId: string) {
   return structuredClone(db.courses.filter(course => enrolled.has(course.id)));
 }
 
+async leaveCourse(userId: string, courseId: string) {
+  if (!db.enrollments.some(row => row.userId === userId && row.courseId === courseId)) return null;
+  const removed = db.tasks.filter(task => task.userId === userId && task.courseId === courseId).map(task => task.id);
+  const gone = new Set(removed);
+  db.tasks = db.tasks.filter(task => !(task.userId === userId && task.courseId === courseId));
+  const imports = { ...details.calendarImports[userId] };
+  for (const [eventId, row] of Object.entries(imports)) if (gone.has(row.taskId)) delete imports[eventId];
+  details.calendarImports[userId] = imports;
+  if (details.checkins[userId]) {
+    const { [courseId]: _answer, ...rest } = details.checkins[userId];
+    details.checkins[userId] = rest;
+  }
+  db.enrollments = db.enrollments.filter(row => !(row.userId === userId && row.courseId === courseId));
+  return removed;
+}
+
 async getCourse(userId: string, id: string) {
   return (await this.listCourses(userId)).find(course => course.id === id) ?? null;
 }

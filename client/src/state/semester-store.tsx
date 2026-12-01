@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorView, LoadingView } from '../components/ServerStatus';
-import { fetchSemester, loadSampleSemester, saveWeekHours, saveWeeklyCapacity, TaskChange, updateTask } from '../lib/api';
+import { fetchSemester, leaveCourse, loadSampleSemester, saveWeekHours, saveWeeklyCapacity, TaskChange, updateTask } from '../lib/api';
 import { Course, Semester, Task, WeekHours } from '../lib/types';
 
 /**
@@ -25,6 +25,11 @@ type SemesterStore = {
   loadSample: () => Promise<void>;
   /** Adds a course the server has already enrolled. */
   addCourse: (course: Course) => void;
+  /**
+   * Takes a course, and every task for it, out of the semester. Saves first;
+   * rejects, changing nothing, when it could not be removed.
+   */
+  removeCourse: (courseId: string) => Promise<void>;
   toggleDone: (taskId: string) => void;
   /**
    * Saves a task's hours or due week (US-44), then uses them
@@ -81,6 +86,16 @@ const keepWeekOnDevice: SaveWeek = async (current, week, hours) =>
 /** With the server, PATCH /semester/weeks/:week keeps them and says what it holds. */
 const saveWeekOnServer: SaveWeek = (_current, week, hours) => saveWeekHours(week, hours);
 
+/** Takes a course out somewhere, and returns the ids of the tasks that went with it. */
+type LeaveCourse = (semester: Semester, courseId: string) => Promise<string[]>;
+
+/** Like keepOnDevice: with no server, the course goes only on this device. */
+const leaveOnDevice: LeaveCourse = async (semester, courseId) =>
+  semester.tasks.filter((t) => t.courseId === courseId).map((t) => t.id);
+
+/** With the server, POST /courses/:id/leave removes it and says which tasks went. */
+const leaveOnServer: LeaveCourse = (_semester, courseId) => leaveCourse(courseId);
+
 /**
  * What the app is given at the top. With no `initial`, the semester is
  * fetched from the server, behind a loading screen and an error screen with
@@ -101,6 +116,7 @@ export function SemesterProvider({
         saveCapacity={keepOnDevice}
         persistTask={keepTaskOnDevice}
         saveWeek={keepWeekOnDevice}
+        leave={leaveOnDevice}
         fromServer={false}
       >
         {children}
@@ -145,6 +161,7 @@ function SemesterFromServer({ children }: { children: React.ReactNode }) {
       saveCapacity={saveWeeklyCapacity}
       persistTask={saveTaskOnServer}
       saveWeek={saveWeekOnServer}
+      leave={leaveOnServer}
       fetchSample={loadSampleSemester}
       fromServer
     >
@@ -160,6 +177,7 @@ function SemesterState({
   saveCapacity,
   persistTask,
   saveWeek,
+  leave,
   fromServer,
   fetchSample,
 }: {
@@ -168,6 +186,7 @@ function SemesterState({
   saveCapacity: SaveCapacity;
   persistTask: SaveTask;
   saveWeek: SaveWeek;
+  leave: LeaveCourse;
   fromServer: boolean;
   fetchSample?: () => Promise<Semester>;
 }) {
@@ -218,6 +237,15 @@ function SemesterState({
         },
         addCourse: (course: Course) => setSemester((current) => current.courses.some((item) => item.id === course.id)
           ? current : { ...current, courses: [...current.courses, course] }),
+        // Saved first, so a course only disappears once it was really removed.
+        removeCourse: async (courseId: string) => {
+          const removed = await leave(semester, courseId);
+          setSemester((current) => ({
+            ...current,
+            courses: current.courses.filter((c) => c.id !== courseId),
+            tasks: current.tasks.filter((t) => t.courseId !== courseId && !removed.includes(t.id)),
+          }));
+        },
         toggleDone: (taskId: string) =>
           changeTask(taskId, (task) => ({ done: !task.done })),
         // Saved first, so the forecast only changes to what was kept.
@@ -239,7 +267,7 @@ function SemesterState({
         },
       };
     },
-    [semester, saveCapacity, persistTask, saveWeek, fetchSample, loadingSample, sampleError, fromServer]
+    [semester, saveCapacity, persistTask, saveWeek, leave, fetchSample, loadingSample, sampleError, fromServer]
   );
 
   return (

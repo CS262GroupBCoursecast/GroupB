@@ -65,6 +65,32 @@ async createCourse(userId: string, input: NewCourse) {
   return { created: row.created, course: toCourse(row) };
 }
 
+// Not one transaction: each step only deletes, and the enrollment goes last,
+// so a failure part way leaves the course still joined and leaving again
+// finishes the job.
+async leaveCourse(userId: string, courseId: string) {
+  const { data: joined, error: joinedError } = await this.client.from('enrollments')
+    .select('course_id').eq('user_id', userId).eq('course_id', courseId);
+  if (joinedError) throw new DatabaseError(`Failed to load enrollment: ${joinedError.message}`);
+  if (joined.length === 0) return null;
+
+  const { data: taskRows, error: taskError } = await this.client.from('tasks')
+    .select('id').eq('user_id', userId).eq('course_id', courseId);
+  if (taskError) throw new DatabaseError(`Failed to load the course's tasks: ${taskError.message}`);
+  const removed = (taskRows as { id: string }[]).map((row) => row.id);
+
+  if (removed.length > 0) {
+    const { error } = await this.client.from('calendar_imports').delete().eq('user_id', userId).in('task_id', removed);
+    if (error) throw new DatabaseError(`Failed to forget calendar imports: ${error.message}`);
+  }
+  const steps: [string, string][] = [['tasks', 'tasks'], ['course_checkins', 'check-in'], ['enrollments', 'enrollment']];
+  for (const [table, what] of steps) {
+    const { error } = await this.client.from(table).delete().eq('user_id', userId).eq('course_id', courseId);
+    if (error) throw new DatabaseError(`Failed to remove the ${what}: ${error.message}`);
+  }
+  return removed;
+}
+
 async listCourses(userId: string) {
   const { data, error } = await this.client
     .from('courses')

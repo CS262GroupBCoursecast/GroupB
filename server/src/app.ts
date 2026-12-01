@@ -188,6 +188,21 @@ app.post('/courses/:id/enroll', async (req, res) => {
   res.json(course);
 });
 
+/**
+ * POST /courses/:id/leave
+ * Takes the course out of the student's semester, with their work for it.
+ * The course stays in the catalog. 404 when they do not take it. POST, not
+ * DELETE, because CORS allows only GET, POST, PATCH and OPTIONS.
+ */
+app.post('/courses/:id/leave', async (req, res) => {
+  const removedTaskIds = await store.leaveCourse(studentId(res), req.params.id);
+  if (removedTaskIds === null) {
+    res.status(404).json({ error: 'Course not found' });
+    return;
+  }
+  res.json({ removedTaskIds });
+});
+
 app.post('/courses', async (req, res) => {
   const input = courseInput(req.body);
   if (!input) {

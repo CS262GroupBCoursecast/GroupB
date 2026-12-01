@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptySemesterScreen } from '../../components/EmptyState';
@@ -10,6 +10,7 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { SpikeNotice } from '../../components/SpikeNotice';
 import { capacityByWeek } from '../../lib/capacity';
 import { SyllabusReminder } from '../../components/SyllabusReminder';
+import { confirmAction } from '../../lib/confirm';
 import { busyCourseCount, courseSpikes, LOOKAHEAD_WEEKS, upcomingSpikes } from '../../lib/difficulty';
 import { useSemester } from '../../state/semester-store';
 import { theme } from '../../theme';
@@ -48,7 +49,8 @@ function SectionTitle({
  */
 export default function CoursesScreen() {
   const router = useRouter();
-  const { semester, fromServer } = useSemester();
+  const { semester, fromServer, removeCourse } = useSemester();
+  const [removeProblem, setRemoveProblem] = useState<string | null>(null);
   if (semester.courses.length === 0) {
     return <EmptySemesterScreen title="Courses" message="Start with courses, then add their syllabi to build your semester." />;
   }
@@ -85,7 +87,29 @@ export default function CoursesScreen() {
             <Text style={styles.addText}>Add a course</Text>
           </Pressable>
         )}
-        <CourseCards semester={semester} summaries={summaries} />
+        <CourseCards
+          semester={semester}
+          summaries={summaries}
+          onRemove={(course) => {
+            const count = semester.tasks.filter((t) => t.courseId === course.id).length;
+            confirmAction({
+              title: `Remove ${course.code}?`,
+              message: `This takes it and its ${count} ${count === 1 ? 'assignment' : 'assignments'} out of your semester. You can add the course again later, but not its assignments.`,
+              confirmText: 'Remove',
+              onConfirm: () => {
+                setRemoveProblem(null);
+                removeCourse(course.id).catch((error: Error) =>
+                  setRemoveProblem(`Could not remove ${course.code}. ${error.message}`)
+                );
+              },
+            });
+          }}
+        />
+        {removeProblem !== null && (
+          <Text accessibilityRole="alert" style={styles.problem}>
+            {removeProblem}
+          </Text>
+        )}
 
         {notices.length > 0 && (
           <>
@@ -110,6 +134,7 @@ export default function CoursesScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
   content: { padding: theme.space.md, gap: theme.space.md, paddingBottom: theme.space.xl },
+  problem: { color: theme.heavy, fontSize: 13 },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
