@@ -187,9 +187,9 @@ describe('buildProposals', () => {
   it('proposes each event as a task, soonest first, with its week and course', () => {
     const result = buildProposals(events, courses, [], new Set(), start);
     expect(result.proposals).toEqual([
-      { eventId: 'a', title: 'Quiz 1', dueWeek: 1, courseId: 'math251', alreadyInSemester: false },
-      { eventId: 'c', title: 'Club meeting', dueWeek: 2, courseId: null, alreadyInSemester: false },
-      { eventId: 'b', title: 'Lab 3', dueWeek: 3, courseId: 'cs262', alreadyInSemester: false },
+      { eventId: 'a', title: 'Quiz 1', dueWeek: 1, courseId: 'math251', moodleCourse: 'MATH251', alreadyInSemester: false },
+      { eventId: 'c', title: 'Club meeting', dueWeek: 2, courseId: null, moodleCourse: null, alreadyInSemester: false },
+      { eventId: 'b', title: 'Lab 3', dueWeek: 3, courseId: 'cs262', moodleCourse: 'CS262-A', alreadyInSemester: false },
     ]);
   });
 
@@ -216,6 +216,15 @@ describe('buildProposals', () => {
     ];
     const lab = buildProposals(events, courses, tasks, new Set(), start).proposals.find((p) => p.eventId === 'b');
     expect(lab?.alreadyInSemester).toBe(false);
+  });
+
+  // TJ's bug list: with every course exported at once, nothing said which Moodle
+  // course an event came from, so same-named assignments could not be told apart.
+  it("keeps Moodle's own name for the event's course, even when it matches none of the student's", () => {
+    const other = [ev('z', 'Essay 1 is due', '2026-09-10T10:00:00Z', ['ENGL101-B FA26', 'Writing'])];
+    const [proposal] = buildProposals(other, courses, [], new Set(), start).proposals;
+    expect(proposal.courseId).toBeNull();
+    expect(proposal.moodleCourse).toBe('ENGL101-B FA26');
   });
 
   it('proposes an event only once when the file repeats it', () => {

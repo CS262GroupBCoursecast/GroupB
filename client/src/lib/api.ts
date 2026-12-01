@@ -520,6 +520,8 @@ export type CalendarProposal = {
   dueWeek: number;
   /** The course it was matched to, or null when the student has to place it. */
   courseId: string | null;
+  /** Moodle's own name for its course ("CS262-A FA26"), or null when Moodle gives none. */
+  moodleCourse?: string | null;
   /** The same course already has a task with this title in this week. */
   alreadyInSemester: boolean;
 };
@@ -554,7 +556,8 @@ export async function fetchCalendarEvents(): Promise<CalendarProposals> {
         typeof p.eventId === 'string' &&
         typeof p.title === 'string' &&
         typeof p.dueWeek === 'number' &&
-        (p.courseId === null || typeof p.courseId === 'string')
+        (p.courseId === null || typeof p.courseId === 'string') &&
+        (p.moodleCourse === undefined || p.moodleCourse === null || typeof p.moodleCourse === 'string')
     )
   ) {
     throw new Error('The server sent something that is not a list of calendar events');

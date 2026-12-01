@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import React from 'react';
 import CalendarScreen from '../app/calendar';
 import WeekScreen from '../app/(tabs)/week';
@@ -36,9 +36,9 @@ jest.setTimeout(30000);
 
 const loaded: CalendarProposals = {
   proposals: [
-    { eventId: 'e1', title: 'Lab 9', dueWeek: 3, courseId: 'c1', alreadyInSemester: false },
-    { eventId: 'e2', title: 'Club social', dueWeek: 4, courseId: null, alreadyInSemester: false },
-    { eventId: 'e3', title: 'Midterm', dueWeek: 6, courseId: 'c2', alreadyInSemester: true },
+    { eventId: 'e1', title: 'Lab 9', dueWeek: 3, courseId: 'c1', moodleCourse: 'CS262-A FA26', alreadyInSemester: false },
+    { eventId: 'e2', title: 'Club social', dueWeek: 4, courseId: null, moodleCourse: null, alreadyInSemester: false },
+    { eventId: 'e3', title: 'Midterm', dueWeek: 6, courseId: 'c2', moodleCourse: 'MATH251-B FA26', alreadyInSemester: true },
   ],
   alreadyAdded: 2,
   outsideSemester: 1,
@@ -93,6 +93,20 @@ describe('what the review shows', () => {
     expect(screen.getByRole('button', { name: 'Put Lab 9 in CS 262' })).toBeSelected();
     expect(screen.getByText('Which course?')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Put Club social in CS 262' })).not.toBeSelected();
+  });
+
+  // TJ's bug list: exporting every course at once gave no sign of which Moodle
+  // course each event came from, and the course choice sat between two
+  // assignments with nothing to say which one it belonged to.
+  it("says which Moodle course each event came from, inside that event's own card", async () => {
+    await renderReview();
+    expect(screen.getByTestId('calendar-event-0')).toHaveTextContent(/From Moodle: CS262-A FA26/);
+    expect(screen.getByTestId('calendar-event-2')).toHaveTextContent(/From Moodle: MATH251-B FA26/);
+    // An event with no course in Moodle says so rather than showing nothing.
+    expect(screen.getByTestId('calendar-event-1')).toHaveTextContent(/No course in Moodle/);
+    // The course choice and the assignment it is for are in the same card.
+    expect(screen.getByTestId('calendar-event-1')).toHaveTextContent(/Which course\?/);
+    expect(within(screen.getByTestId('calendar-event-1')).getByTestId('draft-title-1').props.value).toBe('Club social');
   });
 
   it('never marks an unplaced event ready to add', async () => {
