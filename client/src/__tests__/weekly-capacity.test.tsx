@@ -47,7 +47,7 @@ function renderScreens(initial?: typeof atWeek5) {
 function expectBothPills(word: string) {
   const pills = screen.getAllByTestId('load-pill');
   expect(pills).toHaveLength(2);
-  pills.forEach((pill) => expect(pill).toHaveTextContent(word));
+  pills.forEach((pill) => expect(pill).toHaveTextContent(`${word} week`));
 }
 
 function changeHoursTo(text: string) {

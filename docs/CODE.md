@@ -362,7 +362,7 @@ The courses on the Courses tab, one card each: code and name, absences left (a s
 
 ### `src/components/ScreenHeader.tsx`, `LoadPill.tsx`
 
-Every tab draws its own header with `ScreenHeader`: a small line naming the semester ("Fall 2026"), a large title, and whatever belongs beside it. Given `week`, it shows `WeekChip` under the title, "Week 3 of 15" from `semester.currentWeek` and `WEEKS_IN_SEMESTER` (US-46); every tab passes it. `LoadPill` is one word for this week against capacity, **Light**, **Busy** or **Heavy**. A dot and a light tint carry the same load colour as the bars; the word itself is in ink, because the load colours are too light to read as small text.
+Every tab draws its own header with `ScreenHeader`: a small line naming the semester ("Fall 2026"), a large title, and whatever belongs beside it. Given `week`, it shows `WeekChip` under the title, "Week 3 of 15" from `semester.currentWeek` and `WEEKS_IN_SEMESTER` (US-46); every tab passes it. `LoadPill` names **Light week**, **Busy week** or **Heavy week** (#243), so Light cannot be mistaken for display mode. Its spoken label is "This week is light/busy/heavy". `WeekFigures` keeps its existing spoken summary without repeating "week". A dot and a light tint carry the same load colour as the bars; the words themselves stay in ink at the existing 13-point size. Expo web fixture-mode checks at 390 px confirmed Busy week and the longer Heavy week fit next to Help and Log out without wrapping or reducing the font.
 
 ### `src/components/SummaryRow.tsx`
 
@@ -588,7 +588,7 @@ The server does not require these scripts when running with
 ## Tests
 
 
-Client: 1244 tests across 66 suites. Server: 917 passing tests across 42 suites, with 4 optional hosted-database checks skipped. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
+Client: 1280 passing tests across 70 suites. Server: 927 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December on the #243 branch). No tests were added; existing week-label assertions were updated. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
 
 ```bash
 npm test                      # all of them
@@ -608,7 +608,7 @@ npx jest --watch              # while you work
 | `src/lib/syllabus-api.test.ts` | 24 | `extractSyllabusText`: posting the PDF, passing the server's message on when it refuses one, replies that are the wrong shape, and an unreachable server |
 | `src/__tests__/screens.test.tsx` | 11 | both screens render; checking off work; the two screens together |
 | `src/__tests__/tabs.test.tsx` | 4 | the tab bar: opens on Forecast, switches to This week and to Courses, and `/week` still lands on its tab |
-| `src/__tests__/forecast-focus.test.tsx` | 13 | Option A (#96): what Forecast keeps and what moved to Courses, the singular/plural Heads up and Busiest weeks rows, the Light, Busy and Heavy label with its spoken name (its dot in the load colour, its word in ink), and the Later this semester row |
+| `src/__tests__/forecast-focus.test.tsx` | 13 | Option A (#96), #243: what Forecast keeps and what moved to Courses, singular/plural rows, Light week/Busy week/Heavy week and "This week is light/busy/heavy" (dot in the load colour, words in ink), and Later this semester; the three updated header cases failed on the old words |
 | `src/__tests__/plain-words.test.tsx` | 4 | heavy-week and clear-state sentences, allocated hours, and studying/reading start actions with now or a future week |
 | `src/__tests__/front-door.test.tsx` | 14 | Log in is the front door: the app opens on it, keeps every screen behind it, opens Forecast with the semester loaded after signing in, and comes back to it on log out. Log out also works while the semester is loading and after it fails to load, and the next sign-in loads it again. US-20: a saved session opens the app straight away, the splash screen stays up until the check is done, a wrong password stays on Log in, a new account opens the app, Log out ends the session on the server, and a 401 comes back to Log in with a notice |
 | `src/__tests__/contrast.test.ts` | 9 | every text colour against both backgrounds at WCAG AA (4.5 to 1), and that the measurement matches WCAG's |

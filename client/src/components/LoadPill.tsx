@@ -4,14 +4,14 @@ import { LoadBand, loadBand } from '../lib/workload';
 import { loadColor, theme } from '../theme';
 
 export const WORDS: Record<LoadBand, string> = {
-  calm: 'Light',
-  moderate: 'Busy',
-  heavy: 'Heavy',
+  calm: 'Light week',
+  moderate: 'Busy week',
+  heavy: 'Heavy week',
 };
 
 /**
- * One word for how a week sits against capacity: Fits, Busy or Over, so the
- * header says it before any number. The dot and the tint carry the load
+ * A short label for how a week sits against capacity: Light week, Busy week
+ * or Heavy week, so the header says it before any number. The dot and the tint carry the load
  * colour; the word is in ink, because the load colours are too light to read
  * as small text on their own tint (Busy was 2.4 to 1).
  */
@@ -23,7 +23,7 @@ export function LoadPill({ hours, capacity }: { hours: number; capacity: number 
     <View
       testID="load-pill"
       accessible
-      accessibilityLabel={`This week: ${WORDS[band].toLowerCase()}`}
+      accessibilityLabel={`This week is ${WORDS[band].replace(' week', '').toLowerCase()}`}
       // The band colour at about 13% opacity (two hex digits of alpha).
       style={[styles.pill, { backgroundColor: `${color}22` }]}
     >
