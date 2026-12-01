@@ -57,6 +57,10 @@ describe('US-23: store how long a finished assignment took', () => {
 
     expect(addReviewMock).toHaveBeenCalledWith('c1', { title: 'Discussion post', hours: 2.5 });
     expect(screen.getByTestId('hours-review-saved')).toBeTruthy();
+    // TJ's bug list: the hours are saved, but nothing uses them to estimate for
+    // other students yet, so the message must not promise that it does.
+    expect(screen.getByTestId('hours-review-saved')).not.toHaveTextContent(/help estimate/);
+    expect(screen.getByTestId('hours-review-saved')).toHaveTextContent(/your hours were saved/);
     expect(screen.queryByTestId('hours-review-input')).toBeNull();
   });
 
