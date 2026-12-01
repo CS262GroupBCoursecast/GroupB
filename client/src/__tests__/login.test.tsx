@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import SemesterScreen from '../app/(tabs)/index';
 import LoginScreen from '../app/login';
 import { SemesterProvider } from '../state/semester-store';
@@ -40,6 +40,15 @@ describe('US-27: the login screen', () => {
     expect(screen.getByLabelText('Email address')).toBeTruthy();
     expect(screen.getByLabelText('Password')).toBeTruthy();
     expect(screen.getByTestId('login-submit')).toHaveTextContent('Log in');
+  });
+
+  // TJ's bug list: the logo was only the app icon, never shown in the app, and
+  // the "Crunch Week" name on the sign-in page was small.
+  it('shows the logo and the app name at a readable size', () => {
+    renderLogin();
+    expect(screen.getByLabelText('Crunch Week logo')).toBeTruthy();
+    const name = screen.getByText('CRUNCH WEEK');
+    expect(StyleSheet.flatten(name.props.style).fontSize).toBeGreaterThanOrEqual(18);
   });
 
   it('hides the password characters', () => {
