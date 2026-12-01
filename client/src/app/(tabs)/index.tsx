@@ -126,6 +126,11 @@ export default function SemesterScreen() {
   const period = wall && crunchPeriodAt(loads, capacityOf, wall.week);
   const recommendation =
     wall && recommendStart(semester.tasks, wall.week, semester.weeklyCapacity);
+  // Which class the recommended assignment is for: "Midterm 1" alone could be any course.
+  const courseLabel = (courseId: string | undefined) => {
+    const course = semester.courses.find((c) => c.id === courseId);
+    return course ? `${course.code} · ${course.name}` : undefined;
+  };
   const spikeSummaries = courseSpikes(semester);
   const notices = upcomingSpikes(spikeSummaries, semester.currentWeek);
   const busyCourses = busyCourseCount(notices);
@@ -220,6 +225,7 @@ export default function SemesterScreen() {
           capacity={wall ? capacityOf(wall.week) : semester.weeklyCapacity}
           currentWeek={semester.currentWeek}
           recommendation={recommendation}
+          recommendationCourse={courseLabel(recommendation?.task.courseId)}
           onPlan={() => router.push('/week')}
         />
 
