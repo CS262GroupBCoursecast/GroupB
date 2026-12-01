@@ -143,7 +143,7 @@ describe('what the details show', () => {
     expect(screen.getByTestId('task-title')).toHaveTextContent('Midterm');
     expect(screen.getByText('MATH 251 · Linear Algebra')).toBeTruthy();
     expect(screen.getByLabelText('Due: Week 6')).toBeTruthy();
-    expect(screen.getByLabelText('Hours: 8 hours')).toBeTruthy();
+    expect(screen.getByLabelText('Estimated hours: 8 hours')).toBeTruthy();
     expect(screen.getByLabelText('Status: To do')).toBeTruthy();
   });
 
@@ -159,7 +159,7 @@ describe('what the details show', () => {
 
   it('says a task has no hours yet, and leaves the box empty', () => {
     renderDetail('post');
-    expect(screen.getByLabelText('Hours: Not set yet')).toBeTruthy();
+    expect(screen.getByLabelText('Estimated hours: Not set yet')).toBeTruthy();
     expect(screen.getByTestId('task-hours-input').props.value).toBe('');
   });
 
@@ -202,7 +202,7 @@ describe('what the details show', () => {
       tasks: wallSemester.tasks.map((t) => (t.id === 'exam' ? { ...t, estimatedHours: 1 } : t)),
     };
     renderDetail('exam', one);
-    expect(screen.getByLabelText('Hours: 1 hour')).toBeTruthy();
+    expect(screen.getByLabelText('Estimated hours: 1 hour')).toBeTruthy();
   });
 });
 
@@ -216,7 +216,7 @@ describe('changing the hours', () => {
     pressSave();
 
     expect(await screen.findByTestId('task-saved')).toBeTruthy();
-    expect(screen.getByLabelText('Hours: 12 hours')).toBeTruthy();
+    expect(screen.getByLabelText('Estimated hours: 12 hours')).toBeTruthy();
     expect(screen.getByLabelText('Week 6, 22 hours')).toBeTruthy();
   });
 
@@ -224,14 +224,14 @@ describe('changing the hours', () => {
     renderDetail('exam');
     typeHours('2.5');
     pressSave();
-    expect(await screen.findByLabelText('Hours: 2.5 hours')).toBeTruthy();
+    expect(await screen.findByLabelText('Estimated hours: 2.5 hours')).toBeTruthy();
   });
 
   it('clears the hours when the box is left blank', async () => {
     renderDetail('exam');
     typeHours('');
     pressSave();
-    expect(await screen.findByLabelText('Hours: Not set yet')).toBeTruthy();
+    expect(await screen.findByLabelText('Estimated hours: Not set yet')).toBeTruthy();
     expect(screen.getByLabelText('Week 6, 10 hours')).toBeTruthy();
   });
 
@@ -242,7 +242,7 @@ describe('changing the hours', () => {
     expect(screen.getByTestId('task-problem')).toHaveTextContent(
       'Enter hours more than 0 and up to 100, or leave them blank.'
     );
-    expect(screen.getByLabelText('Hours: 8 hours')).toBeTruthy();
+    expect(screen.getByLabelText('Estimated hours: 8 hours')).toBeTruthy();
     expect(screen.getByLabelText('Week 6, 18 hours')).toBeTruthy();
   });
 
@@ -250,7 +250,7 @@ describe('changing the hours', () => {
     renderDetail('exam');
     typeHours('100');
     pressSave();
-    expect(await screen.findByLabelText('Hours: 100 hours')).toBeTruthy();
+    expect(await screen.findByLabelText('Estimated hours: 100 hours')).toBeTruthy();
   });
 
   it('clears an old problem once the details are saved', async () => {
@@ -318,7 +318,7 @@ describe('changing the due week', () => {
     typeHours('12');
     typeIn('week', '99');
     pressSave();
-    expect(screen.getByLabelText('Hours: 8 hours')).toBeTruthy();
+    expect(screen.getByLabelText('Estimated hours: 8 hours')).toBeTruthy();
   });
 });
 
@@ -355,7 +355,7 @@ describe('saving on the server', () => {
     typeHours('12');
     pressSave();
 
-    expect(await screen.findByLabelText('Hours: 11 hours')).toBeTruthy();
+    expect(await screen.findByLabelText('Estimated hours: 11 hours')).toBeTruthy();
     expect(screen.getByLabelText('Due: Week 7')).toBeTruthy();
   });
 
@@ -366,7 +366,7 @@ describe('saving on the server', () => {
     typeHours('');
     pressSave();
 
-    expect(await screen.findByLabelText('Hours: Not set yet')).toBeTruthy();
+    expect(await screen.findByLabelText('Estimated hours: Not set yet')).toBeTruthy();
     expect(mockUpdateTask).toHaveBeenCalledWith('exam', { estimatedHours: null });
   });
 
@@ -382,7 +382,7 @@ describe('saving on the server', () => {
       'Could not save, so nothing has changed. Could not reach the server at http://x'
     );
     expect(screen.getByLabelText('Due: Week 6')).toBeTruthy();
-    expect(screen.getByLabelText('Hours: 8 hours')).toBeTruthy();
+    expect(screen.getByLabelText('Estimated hours: 8 hours')).toBeTruthy();
     expect(screen.getByLabelText('Week 6, 18 hours')).toBeTruthy();
     expect(screen.queryByTestId('task-saved')).toBeNull();
   });
@@ -454,3 +454,16 @@ describe('Add estimate on the row saves on the server too', () => {
     expect(screen.queryByText('3 hrs')).toBeNull();
   });
 });
+
+// TJ's bug list: the details just said "Hours", which did not say whose hours or of what.
+describe('explaining the hours on an assignment', () => {
+  it('calls them estimated hours and says what to count', () => {
+    renderDetail('exam');
+    // Both the figure and the box to change it say "Estimated hours".
+    expect(screen.getAllByText('Estimated hours')).toHaveLength(2);
+    expect(screen.getByTestId('task-hours-help')).toHaveTextContent(
+      /how long you expect it to take you, outside class/
+    );
+  });
+});
+
