@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useOptionalSession } from '../state/session';
 import { theme } from '../theme';
 
@@ -10,7 +10,24 @@ function logOutLabel(email: string | null): string {
 }
 
 /**
- * Signs the student out, which takes them back to the Log in screen (the
+ * Asks before signing out (usability test, 30 Nov 2026: one tap next to Help
+ * ended the session). On a phone this is the system dialog; on the web, where
+ * Alert shows nothing, it is the browser's own confirm.
+ */
+function confirmLogOut(email: string | null, signOut: () => void) {
+  if (Platform.OS === 'web') {
+    const confirm = (globalThis as { confirm?: (message: string) => boolean }).confirm;
+    if (confirm === undefined || confirm(email ? `Log out of ${email}?` : 'Log out?')) signOut();
+    return;
+  }
+  Alert.alert('Log out?', email ? `You are signed in as ${email}.` : 'You will need to log in again.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Log out', style: 'destructive', onPress: signOut },
+  ]);
+}
+
+/**
+ * Signs the student out, after asking, which takes them back to the Log in screen (the
  * root layout only shows the app to someone signed in). Draws nothing when
  * the screen is shown without a session, as it is in tests and previews.
  */
@@ -24,7 +41,7 @@ export function LogOutButton() {
       accessibilityRole="button"
       accessibilityLabel={logOutLabel(session.email)}
       hitSlop={10}
-      onPress={session.signOut}
+      onPress={() => confirmLogOut(session.email, session.signOut)}
     >
       <Ionicons name="log-out-outline" size={26} color={theme.accent} />
     </Pressable>

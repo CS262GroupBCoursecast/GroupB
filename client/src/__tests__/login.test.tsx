@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { Text } from 'react-native';
+import { Alert, Text } from 'react-native';
 import SemesterScreen from '../app/(tabs)/index';
 import LoginScreen from '../app/login';
 import { SemesterProvider } from '../state/semester-store';
@@ -103,8 +103,13 @@ describe('Log out', () => {
       </SessionProvider>
     );
 
+    // Log out asks first (see log-out-confirm.test.tsx); confirm it.
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((b) => b.text === 'Log out')?.onPress?.();
+    });
     fireEvent.press(screen.getByLabelText('Log out student@example.edu'));
     expect(screen.getByTestId('signed-in-as')).toHaveTextContent('nobody');
+    alert.mockRestore();
   });
 
   it('is not drawn when the screen has no session around it', () => {
