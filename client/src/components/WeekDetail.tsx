@@ -29,7 +29,7 @@ export function WeekDetail({ week, hours, assignments, courses, footer }: Props)
       </Text>
 
       {assignments.length === 0 ? (
-        <Text style={styles.empty}>Nothing lands in week {week}.</Text>
+        <Text style={styles.empty}>No work in week {week}.</Text>
       ) : (
         assignments.map(({ task, hours: share }) => (
           <View key={task.id} style={styles.row}>

@@ -81,10 +81,10 @@ describe('US-25 (visual depiction): where assignments fall on which weeks', () =
     expect(detail().getByText('CS 262')).toBeTruthy();
   });
 
-  it('says so when nothing lands in the week', () => {
+  it('says there is no work in an empty week (US-43 wording, not "lands")', () => {
     renderSemester();
     fireEvent.press(screen.getByTestId('week-bar-12'));
-    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Nothing lands in week 12/);
+    expect(screen.getByTestId('week-detail')).toHaveTextContent(/No work in week 12\./);
   });
 
   it('leaves out finished work', () => {
