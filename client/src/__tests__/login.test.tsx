@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import SemesterScreen from '../app/(tabs)/index';
 import LoginScreen from '../app/login';
 import { SemesterProvider } from '../state/semester-store';
@@ -47,8 +47,7 @@ describe('US-27: the login screen', () => {
   it('shows the logo and the app name at a readable size', () => {
     renderLogin();
     expect(screen.getByLabelText('Crunch Week logo')).toBeTruthy();
-    const name = screen.getByText('CRUNCH WEEK');
-    expect(StyleSheet.flatten(name.props.style).fontSize).toBeGreaterThanOrEqual(18);
+    expect(screen.getByText('CRUNCH WEEK')).toHaveStyle({ fontSize: 18 });
   });
 
   it('hides the password characters', () => {
