@@ -125,10 +125,34 @@ async function providerReason(response: Response, prompt: string, settings: stri
       safe = safe.split(setting).join('[redacted]');
       safe = safe.split(encodeURIComponent(setting)).join('[redacted]');
     }
-    // Providers sometimes echo offending input in the reason. Suppress even
-    // partial/changed-case echoes, accepting less detailed diagnostics over text leaks.
-    const promptWords = new Set((prompt.match(/[\p{L}\p{N}_]+/gu) ?? []).map((w) => w.toLowerCase()));
-    return safe.replace(/[\p{L}\p{N}_]+/gu, (w) => promptWords.has(w.toLowerCase()) ? '[redacted]' : w)
+    // Match four-word windows, not individual shared words: a real prompt
+    // contains ordinary diagnostic words such as "not" and "the" too.
+    const promptWords = (prompt.match(/[\p{L}\p{N}_]+/gu) ?? []).map((w) => w.toLowerCase());
+    const promptRuns = new Set<string>();
+    for (let i = 0; i + 4 <= promptWords.length; i++) {
+      promptRuns.add(promptWords.slice(i, i + 4).join('\0'));
+    }
+    const words = [...safe.matchAll(/[\p{L}\p{N}_]+/gu)];
+    const echoed = new Set<number>();
+    for (let i = 0; i + 4 <= words.length; i++) {
+      const run = words.slice(i, i + 4).map((w) => w[0].toLowerCase()).join('\0');
+      if (promptRuns.has(run)) {
+        for (let j = i; j < i + 4; j++) echoed.add(j);
+      }
+    }
+    // Overlapping windows form one redacted run, including its punctuation.
+    let redacted = '';
+    let copiedThrough = 0;
+    for (let i = 0; i < words.length; i++) {
+      if (!echoed.has(i)) continue;
+      const start = words[i].index!;
+      while (echoed.has(i + 1)) i++;
+      const end = words[i].index! + words[i][0].length;
+      redacted += safe.slice(copiedThrough, start) + '[redacted]';
+      copiedThrough = end;
+    }
+    redacted += safe.slice(copiedThrough);
+    return redacted
       .replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
   } catch {
     return unavailable;

@@ -1,4 +1,5 @@
 import { createModelClient, ModelError, readModelText } from '../ai/model';
+import { buildPrompt } from '../ai/syllabus-reading';
 
 /**
  * The model client (issue #145). fetch is replaced here, so no service is
@@ -87,9 +88,34 @@ describe('createModelClient', () => {
     expect(warning).toHaveBeenCalledWith('[ai] provider answered 422: Unsupported parameter response_format');
   });
 
+  it.each([
+    ['Model not found', 'Model not found'],
+    [`The model \`${ENV.AI_MODEL}\` does not exist or you do not have access to it.`,
+      'The model `[redacted]` does not exist or you do not have access to it.'],
+  ])('preserves readable provider diagnostics with a real syllabus prompt: %s', async (message, expected) => {
+    const prompt = buildPrompt('CS 262 Software Engineering\nQuizzes on Friday after class\nProject due in week 12');
+    const client = createModelClient(ENV as NodeJS.ProcessEnv, jest.fn().mockResolvedValue(reply(JSON.stringify({ error: { message } }), 400)) as typeof fetch);
+    await expect(client!.complete(prompt)).rejects.toThrow(ModelError);
+    expect(warning).toHaveBeenCalledWith(`[ai] provider answered 400: ${expected}`);
+  });
+
+  it.each([
+    ['QUiZZES on Friday AFTER class', '[redacted]'],
+    ['Quizzes, on Friday; after', '[redacted]'],
+    ['Quizzes on Friday', 'Quizzes on Friday'],
+    ['Quizzes Friday after class', 'Quizzes Friday after class'],
+    ['Quizzes on Friday after class; then Project due in week 12', '[redacted]; then [redacted]'],
+  ])('redacts only consecutive prompt runs of at least four words: %s', async (echo, expected) => {
+    const prompt = buildPrompt('CS 262 Software Engineering\nQuizzes on Friday after class\nProject due in week 12');
+    const message = `Rejected input: ${echo}. Try again.`;
+    const client = createModelClient(ENV as NodeJS.ProcessEnv, jest.fn().mockResolvedValue(reply(JSON.stringify({ error: { message } }), 400)) as typeof fetch);
+    await expect(client!.complete(prompt)).rejects.toThrow(ModelError);
+    expect(warning).toHaveBeenCalledWith(`[ai] provider answered 400: Rejected input: ${expected}. Try again.`);
+  });
+
   it('redacts settings and echoed prompt fragments, flattens control characters and bounds the log', async () => {
     const prompt = 'Read private syllabus: ZEBRA987 quizzes on Friday';
-    const message = `Rejected ${ENV.AI_API_KEY} ${ENV.AI_BASE_URL} ${ENV.AI_MODEL}\nZEBRA987 Friday\u001b[31m ` + 'x'.repeat(800);
+    const message = `Rejected ${ENV.AI_API_KEY} ${ENV.AI_BASE_URL} ${ENV.AI_MODEL}\nZEBRA987 quizzes on Friday\u001b[31m ` + 'x'.repeat(800);
     const client = createModelClient(ENV as NodeJS.ProcessEnv, jest.fn().mockResolvedValue(reply(JSON.stringify({ error: { message } }), 400)) as typeof fetch);
     const error = await client!.complete(prompt).catch((e: Error) => e);
     expect(error).toBeInstanceOf(ModelError);
