@@ -5,9 +5,12 @@ import WeekScreen from '../app/(tabs)/week';
 import { SemesterProvider } from '../state/semester-store';
 import { wallSemester } from '../testing/fixtures';
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
+
+beforeEach(() => mockPush.mockReset());
 
 /** Both screens under one provider, which is how the app runs them. */
 function renderApp() {
@@ -67,6 +70,25 @@ describe('US-12: include an estimated number of hours on a task', () => {
     await addEstimate('3');
     expect(screen.getByTestId('week-hours')).toHaveTextContent(/3 \/ 10 hrs/);
     expect(screen.getByLabelText('Week 3, 3 hours')).toBeTruthy();
+  });
+
+  // TJ's bug list: after Add estimate, tapping the box opened the assignment's
+  // details instead of letting the student type.
+  it('lets the student tap into the hours box without opening the details', () => {
+    renderApp();
+    fireEvent.press(screen.getByTestId('estimate-open-post'));
+    expect(mockPush).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('estimate-input-post'));
+    fireEvent(screen.getByTestId('estimate-input-post'), 'focus');
+    expect(mockPush).not.toHaveBeenCalled();
+    // The box is not inside the area that opens the details at all.
+    expect(within(screen.getByTestId('open-post')).queryByTestId('estimate-input-post')).toBeNull();
+  });
+
+  it('still opens the details from the title', () => {
+    renderApp();
+    fireEvent.press(postRow().getByText('Discussion post'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id: 'post' } });
   });
 
   it('accepts half hours', async () => {

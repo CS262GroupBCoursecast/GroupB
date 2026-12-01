@@ -30,7 +30,7 @@ type Props = {
 
 /**
  * One assignment as a row: category tile, title and details, and a circular
- * checkbox. Tapping the tile or the words opens the details (US-44). A circle reads as a state to toggle rather than an action
+ * checkbox. Tapping the tile or the title opens the details (US-44). A circle reads as a state to toggle rather than an action
  * competing with the title for attention.
  */
 export function TaskRow({
@@ -44,64 +44,80 @@ export function TaskRow({
   markedDone = false,
   onUndo,
 }: Props) {
+  /** The line under the title: overdue, course, hours (or the estimate box), start now. */
+  const meta = (estimateBox: React.ReactNode) => (
+    <View style={styles.meta}>
+      {overdueSince !== null && (
+        <Text style={[styles.metaText, styles.overdue]}>Was week {overdueSince}</Text>
+      )}
+      <Text style={styles.metaText}>{courseCode}</Text>
+      {task.estimatedHours !== null ? (
+        <Text style={styles.metaText}>{hoursLabel(task.estimatedHours)}</Text>
+      ) : (
+        estimateBox
+      )}
+      {startNow && <Text style={[styles.metaText, styles.startNow]}>Start this week</Text>}
+    </View>
+  );
+
   return (
     <View testID={`row-${task.id}`} style={styles.row}>
       {/*
-        Tapping anywhere on the tile or the words opens the details (US-44).
-        The whole area is only a bigger target: screen readers reach the same
-        action through the title, so the Add estimate and Undo buttons inside
-        stay reachable on their own.
+        Tapping the tile or the title opens the details (US-44). The line under
+        the title opens them too, except while it holds the Add estimate box:
+        a text box inside something that opens on press would open the details
+        when tapped instead of taking the hours (TJ's bug list), so that line
+        sits outside the pressable area. Screen readers reach the same action
+        through the title.
       */}
-      <Pressable
-        testID={`open-${task.id}`}
-        accessible={false}
-        disabled={onOpen === undefined}
-        onPress={onOpen}
-        style={styles.openArea}
-      >
-        <CategoryTile category={task.category} />
+      <View style={styles.openArea}>
+        <Pressable
+          testID={`open-${task.id}`}
+          accessible={false}
+          disabled={onOpen === undefined}
+          onPress={onOpen}
+          style={styles.openTop}
+        >
+          <CategoryTile category={task.category} />
 
-        <View style={styles.main}>
-          <View style={styles.titleRow}>
-            <Text
-              style={[styles.title, markedDone && styles.titleDone]}
-              accessibilityRole={onOpen ? 'button' : undefined}
-              accessibilityLabel={onOpen ? `${task.title}, ${courseCode}` : undefined}
-              accessibilityHint={onOpen ? 'Opens its details' : undefined}
-              onPress={onOpen}
-            >
-              {task.title}
-            </Text>
-            {onOpen && <Ionicons name="chevron-forward" size={14} color={theme.faint} />}
-          </View>
-          <View style={styles.meta}>
-            {overdueSince !== null && (
-              <Text style={[styles.metaText, styles.overdue]}>Was week {overdueSince}</Text>
-            )}
-            <Text style={styles.metaText}>{courseCode}</Text>
-            {task.estimatedHours !== null ? (
-              <Text style={styles.metaText}>{hoursLabel(task.estimatedHours)}</Text>
-            ) : (
-              <EstimateEditor taskId={task.id} title={task.title} onSave={onEstimate} />
-            )}
-            {startNow && <Text style={[styles.metaText, styles.startNow]}>Start this week</Text>}
-          </View>
-          {markedDone && (
-            <View style={styles.meta}>
-              <Text style={[styles.metaText, styles.markedDone]}>Marked done</Text>
-              <Pressable
-                testID={`row-undo-${task.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Undo marking ${task.title} done`}
-                hitSlop={8}
-                onPress={onUndo}
+          <View style={styles.main}>
+            <View style={styles.titleRow}>
+              <Text
+                style={[styles.title, markedDone && styles.titleDone]}
+                accessibilityRole={onOpen ? 'button' : undefined}
+                accessibilityLabel={onOpen ? `${task.title}, ${courseCode}` : undefined}
+                accessibilityHint={onOpen ? 'Opens its details' : undefined}
+                onPress={onOpen}
               >
-                <Text style={styles.undo}>Undo</Text>
-              </Pressable>
+                {task.title}
+              </Text>
+              {onOpen && <Ionicons name="chevron-forward" size={14} color={theme.faint} />}
             </View>
-          )}
-        </View>
-      </Pressable>
+            {task.estimatedHours !== null && meta(null)}
+          </View>
+        </Pressable>
+
+        {task.estimatedHours === null && (
+          <View style={styles.below}>
+            {meta(<EstimateEditor taskId={task.id} title={task.title} onSave={onEstimate} />)}
+          </View>
+        )}
+
+        {markedDone && (
+          <View style={[styles.meta, styles.below]}>
+            <Text style={[styles.metaText, styles.markedDone]}>Marked done</Text>
+            <Pressable
+              testID={`row-undo-${task.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Undo marking ${task.title} done`}
+              hitSlop={8}
+              onPress={onUndo}
+            >
+              <Text style={styles.undo}>Undo</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
 
       {/* A faint tick inside the circle says what tapping it does. */}
       {/* Once ticked, the circle fills in, and tapping it again is the same as Undo. */}
@@ -124,6 +140,9 @@ export function TaskRow({
   );
 }
 
+/** The category tile's width plus the gap after it, so lines under the title line up with it. */
+const TILE_INDENT = 32 + theme.space.sm;
+
 const styles = StyleSheet.create({
   row: {
     backgroundColor: theme.surface,
@@ -135,7 +154,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: theme.space.sm,
   },
-  openArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  openArea: { flex: 1, gap: 2 },
+  openTop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  // Lines under the title that sit outside the pressable area line up with the title.
+  below: { paddingLeft: TILE_INDENT },
   main: { flex: 1, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   title: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: theme.ink },
