@@ -50,7 +50,7 @@ export function HoursReview({ task, onClose }: Props) {
 
       {saved ? (
         <Text testID="hours-review-saved" style={styles.thanks}>
-          Thanks, your hours were saved. They help estimate this assignment for other students.
+          Thanks, your hours were saved with this course.
         </Text>
       ) : (
         <>
