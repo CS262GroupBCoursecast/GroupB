@@ -51,6 +51,7 @@ const READING: AiReading = {
 };
 
 beforeEach(() => {
+  jest.clearAllMocks();
   statusMock.mockReset();
   readMock.mockReset();
   extractMock.mockReset();
@@ -201,7 +202,7 @@ describe('syllabus usability fixes (#236 and #237)', () => {
     fireEvent.changeText(screen.getByTestId('syllabus-input'), ' \n\t ');
     expect(screen.getByTestId('syllabus-find')).toBeEnabled();
 
-    await act(async () => fireEvent.press(screen.getByTestId('syllabus-find')));
+    await act(async () => { fireEvent.press(screen.getByTestId('syllabus-find')); });
 
     expect(readMock).not.toHaveBeenCalled();
     expect(extractMock).not.toHaveBeenCalled();
@@ -211,7 +212,7 @@ describe('syllabus usability fixes (#236 and #237)', () => {
 
   it('clears the empty-input message as soon as the student types', async () => {
     await renderScreen(true);
-    await act(async () => fireEvent.press(screen.getByTestId('syllabus-find')));
+    await act(async () => { fireEvent.press(screen.getByTestId('syllabus-find')); });
     expect(screen.getByText('Paste your syllabus or choose a PDF first.')).toBeTruthy();
 
     fireEvent.changeText(screen.getByTestId('syllabus-input'), 'Week');
@@ -222,13 +223,13 @@ describe('syllabus usability fixes (#236 and #237)', () => {
 
   it('keeps the empty-input message on picker cancel, but clears it when a PDF is selected', async () => {
     await renderScreen(true);
-    await act(async () => fireEvent.press(screen.getByTestId('syllabus-find')));
+    await act(async () => { fireEvent.press(screen.getByTestId('syllabus-find')); });
     pickPdfMock.mockResolvedValueOnce(null).mockResolvedValueOnce(new Blob(['%PDF-1.7']));
     extractMock.mockReturnValue(new Promise(() => {}));
 
-    await act(async () => fireEvent.press(screen.getByTestId('syllabus-pdf')));
+    await act(async () => { fireEvent.press(screen.getByTestId('syllabus-pdf')); });
     expect(screen.getByText('Paste your syllabus or choose a PDF first.')).toBeTruthy();
-    await act(async () => fireEvent.press(screen.getByTestId('syllabus-pdf')));
+    await act(async () => { fireEvent.press(screen.getByTestId('syllabus-pdf')); });
 
     expect(screen.queryByText('Paste your syllabus or choose a PDF first.')).toBeNull();
     expect(extractMock).toHaveBeenCalledTimes(1);
