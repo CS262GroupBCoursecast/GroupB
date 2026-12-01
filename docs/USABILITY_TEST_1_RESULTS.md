@@ -184,4 +184,23 @@ Smaller wording and bug fixes from TJ's list: #219, #220, #221, #223, #228, #229
 
 ## Issues filed for round 2
 
-See the GitHub issues opened from this test (linked here once they are created).
+**Before round 2:**
+
+| Issue | Problem |
+|---|---|
+| #235 | AI syllabus reading failed with a 400 on every attempt |
+| #236 | Find assignments with an empty box shows a developer message |
+| #237 | Keyboard covers the results after Find assignments |
+| #238 | The syllabus screen doesn't say what to do or how to check the results |
+| #239 | A mistyped email at sign-up locks the student out |
+| #240 | The done check mark isn't recognized as a button |
+| #241 | The Forecast chart has no hours scale |
+| #242 | Buttons and chart controls are too small |
+| #243 | "Light" at the top could mean light mode |
+| #244 | "3 absences left" shows on a course the student just joined |
+| #245 | The "start early" suggestion isn't noticed |
+| #246 | Bar colors on Courses don't match Forecast |
+| #247 | Update the usability test script and setup for round 2 |
+
+**Later (requests to weigh):** #248 show what an assignment is about, #249 fit the whole semester or scroll the
+chart, #250 notifications, #251 dark mode, #252 what "Forgot password?" should do.
