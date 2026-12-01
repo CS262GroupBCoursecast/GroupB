@@ -168,16 +168,16 @@ describe('Courses screen: course chips', () => {
     expect(chips().getByText('PHIL 153')).toBeTruthy();
   });
 
-  it('reads "no policy" for a course with no attendance policy, and "0 left" at zero', () => {
+  it('does not show shared attendance badges, including zero and missing policies', () => {
     renderApp();
-    expect(chips().getByText('no policy')).toBeTruthy();
-    expect(chips().getByText('0 left')).toBeTruthy();
-    expect(chips().getByText('3 absences left')).toBeTruthy();
+    expect(chips().queryByText('no policy')).toBeNull();
+    expect(chips().queryByText('0 left')).toBeNull();
+    expect(chips().queryByText('3 absences left')).toBeNull();
   });
 
   it('describes each chip fully for screen readers', () => {
     renderApp();
-    expect(chips().getByLabelText('MATH 251 Linear Algebra, no policy')).toBeTruthy();
+    expect(chips().getByLabelText('MATH 251 Linear Algebra')).toBeTruthy();
   });
 });
 

@@ -64,11 +64,11 @@ describe('Courses screen', () => {
     expect(courses.getByText('MATH 251')).toBeTruthy();
   });
 
-  it('says when a course has no attendance policy', () => {
+  it('does not display shared attendance on course cards', () => {
     renderWith(<CoursesScreen />);
     const courses = within(screen.getByTestId('courses'));
-    expect(courses.getByText('no policy')).toBeTruthy();
-    expect(courses.getByText('3 absences left')).toBeTruthy();
+    expect(courses.queryByText('no policy')).toBeNull();
+    expect(courses.queryByText('3 absences left')).toBeNull();
   });
 });
 
