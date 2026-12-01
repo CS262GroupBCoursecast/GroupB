@@ -24,7 +24,7 @@
  */
 
 import React, { useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from '../state/session';
 import { theme } from '../theme';
 
@@ -125,6 +125,13 @@ export default function LoginScreen() {
       automaticallyAdjustKeyboardInsets
     >
       <View style={styles.intro}>
+        {/* The app icon, so the logo is seen in the app and not only on the home screen. */}
+        <Image
+          source={require('../../assets/images/icon.png')}
+          accessibilityLabel="Crunch Week logo"
+          accessibilityRole="image"
+          style={styles.logo}
+        />
         <Text style={styles.brand}>CRUNCH WEEK</Text>
         <Text style={styles.title}>{wording.title}</Text>
         <Text style={styles.subtitle}>Your semester, all in one place.</Text>
@@ -246,7 +253,8 @@ const styles = StyleSheet.create({
     gap: theme.space.lg,
   },
   intro: { gap: theme.space.xs },
-  brand: { color: theme.accent, fontSize: 12, fontWeight: '700', letterSpacing: 2 },
+  logo: { width: 64, height: 64, borderRadius: 14 },
+  brand: { color: theme.accent, fontSize: 18, fontWeight: '800', letterSpacing: 2 },
   title: { color: theme.ink, fontSize: 28, fontWeight: '700' },
   subtitle: { color: theme.muted, fontSize: 14 },
   card: {

@@ -42,6 +42,14 @@ describe('US-27: the login screen', () => {
     expect(screen.getByTestId('login-submit')).toHaveTextContent('Log in');
   });
 
+  // TJ's bug list: the logo was only the app icon, never shown in the app, and
+  // the "Crunch Week" name on the sign-in page was small.
+  it('shows the logo and the app name at a readable size', () => {
+    renderLogin();
+    expect(screen.getByLabelText('Crunch Week logo')).toBeTruthy();
+    expect(screen.getByText('CRUNCH WEEK')).toHaveStyle({ fontSize: 18 });
+  });
+
   it('hides the password characters', () => {
     renderLogin();
     expect(screen.getByTestId('login-password').props.secureTextEntry).toBe(true);
