@@ -14,7 +14,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
 
-const reply = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body }) as Response;
+const reply = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => JSON.parse(JSON.stringify(body)) }) as Response;
 const originalFetch = globalThis.fetch;
 const fetchMock = jest.fn();
 let stored: Semester;
@@ -106,7 +106,7 @@ describe('the labelled row pill', () => {
     const view = render(<TaskRow {...props} />);
     const pill = screen.getByTestId('done-exam');
     expect(within(pill).getByText('Done')).toBeTruthy();
-    expect(pill).toHaveAccessibilityValue({});
+    expect(pill).toHaveAccessibleName('Mark Midterm done');
     expect(pill).not.toBeChecked();
     fireEvent.press(pill);
     expect(onDone).toHaveBeenCalledTimes(1);

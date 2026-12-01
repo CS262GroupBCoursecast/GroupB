@@ -370,16 +370,17 @@ export async function addTasks(tasks: NewTask[]): Promise<Task[]> {
   }
   return json as Task[];
 }
-/** What the task details can change (US-44): either or both, the rest stay. */
+/** Editable task fields: completion, hours and due week; the rest stay. */
 export type TaskChange = {
+  done?: boolean;
   /** null clears the hours. */
   estimatedHours?: number | null;
   dueWeek?: number;
 };
 
 /**
- * PATCH /tasks/:id (US-44). Saves a task's changed fields (its hours, which
- * null clears, or its due week) and returns the task as the server now holds
+ * PATCH /tasks/:id. Saves a task's changed fields (done, hours, which null
+ * clears, or due week) and returns the task as the server now holds
  * it. Rejects with a message the user can read.
  */
 export async function updateTask(id: string, change: TaskChange): Promise<Task> {
@@ -399,6 +400,7 @@ export async function updateTask(id: string, change: TaskChange): Promise<Task> 
     json.id !== id ||
     typeof json.title !== 'string' ||
     typeof json.dueWeek !== 'number' ||
+    typeof json.done !== 'boolean' ||
     !(json.estimatedHours === null || typeof json.estimatedHours === 'number')
   ) {
     throw new Error('The server sent invalid task data');

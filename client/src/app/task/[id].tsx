@@ -1,7 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CategoryTile } from '../../components/CategoryTile';
+import { HoursReview } from '../../components/HoursReview';
 import { CATEGORY_INFO } from '../../lib/categories';
 import { MAX_ESTIMATE_HOURS } from '../../lib/estimate';
 import { checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
@@ -81,7 +83,7 @@ function Field({
  */
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { semester, saveTask } = useSemester();
+  const { semester, saveTask, toggleDone } = useSemester();
   const task = semester.tasks.find((t) => t.id === id);
 
   const [text, setText] = useState<TaskEditText>(
@@ -90,6 +92,9 @@ export default function TaskDetailScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingDone, setSavingDone] = useState(false);
+  const [doneProblem, setDoneProblem] = useState<string | null>(null);
+  const [showHoursReview, setShowHoursReview] = useState(false);
 
   if (task === undefined) {
     return (
@@ -133,6 +138,19 @@ export default function TaskDetailScreen() {
     }
   };
 
+  const changeDone = async () => {
+    setSavingDone(true);
+    setDoneProblem(null);
+    try {
+      await toggleDone(task.id);
+      setShowHoursReview(!task.done);
+    } catch (error) {
+      setDoneProblem(`Could not save, so nothing has changed. ${(error as Error).message}`);
+    } finally {
+      setSavingDone(false);
+    }
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <View style={styles.top}>
@@ -154,6 +172,25 @@ export default function TaskDetailScreen() {
         <Detail testID="task-status" label="Status" value={task.done ? 'Done' : 'To do'} />
         <Detail testID="task-hours" label="Estimated hours" value={hoursText(task.estimatedHours)} />
       </View>
+
+      <Pressable
+        testID="task-toggle-done"
+        accessibilityRole="button"
+        accessibilityLabel={task.done ? 'Mark as not done' : 'Mark as done'}
+        accessibilityState={{ disabled: savingDone || saving }}
+        disabled={savingDone || saving}
+        onPress={changeDone}
+        style={[styles.completion, task.done && styles.completionOutline, (savingDone || saving) && styles.saveOff]}
+      >
+        <Ionicons name="checkmark" size={20} color={task.done ? theme.accent : theme.surface} />
+        <Text style={[styles.completionText, task.done && styles.completionOutlineText]}>
+          {savingDone ? 'Saving…' : task.done ? 'Mark as not done' : 'Mark as done'}
+        </Text>
+      </Pressable>
+      {doneProblem !== null && <Text accessibilityLiveRegion="polite" style={styles.problem}>{doneProblem}</Text>}
+      {showHoursReview && task.done && (
+        <HoursReview task={task} closeOnSave onClose={() => setShowHoursReview(false)} />
+      )}
 
       <View style={styles.card}>
         <Text style={styles.label}>Change the details</Text>
@@ -183,8 +220,8 @@ export default function TaskDetailScreen() {
           testID="task-save"
           accessibilityRole="button"
           accessibilityLabel={`Save changes to ${task.title}`}
-          accessibilityState={{ disabled: saving }}
-          disabled={saving}
+          accessibilityState={{ disabled: saving || savingDone }}
+          disabled={saving || savingDone}
           onPress={save}
           style={[styles.save, saving && styles.saveOff]}
         >
@@ -207,6 +244,14 @@ export default function TaskDetailScreen() {
 
 const styles = StyleSheet.create({
   page: { padding: theme.space.md, gap: theme.space.md },
+  completion: {
+    minHeight: 44, borderRadius: 22, borderWidth: 1.5, borderColor: theme.accent,
+    backgroundColor: theme.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: theme.space.sm, padding: theme.space.sm,
+  },
+  completionOutline: { backgroundColor: theme.surface },
+  completionText: { color: theme.surface, fontSize: 15, fontWeight: '700' },
+  completionOutlineText: { color: theme.accent },
   missing: { fontSize: 15, color: theme.muted },
   top: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   names: { flex: 1, gap: 2 },
