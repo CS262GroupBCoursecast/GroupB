@@ -43,6 +43,27 @@ afterEach(() => {
 });
 
 describe('signing in with the server', () => {
+  it('uses neutral login wording for the Better Auth error code even without 401', async () => {
+    const { client, auth } = setUp();
+    client.signIn.email.mockReturnValue(Promise.resolve({ data: null, error: { status: 400, code: 'INVALID_EMAIL_OR_PASSWORD' } }));
+    await expect(auth.signIn('a@b.edu', 'password')).resolves.toEqual({
+      ok: false, message: "That email and password don't match. Check your email for typos, or create an account.",
+    });
+  });
+
+  it('recognizes the invalid-email-or-password answer at another status', async () => {
+    const { client, auth } = setUp();
+    client.signIn.email.mockReturnValue(refused(400, 'Invalid email or password'));
+    await expect(auth.signIn('a@b.edu', 'password')).resolves.toEqual({
+      ok: false, message: "That email and password don't match. Check your email for typos, or create an account.",
+    });
+  });
+
+  it('keeps a sign-up 401 message unchanged', async () => {
+    const { client, auth } = setUp();
+    client.signUp.email.mockReturnValue(refused(401, 'Invalid email or password'));
+    await expect(auth.signUp('Student', 'a@b.edu', 'password')).resolves.toEqual({ ok: false, message: 'Invalid email or password' });
+  });
   it('sends the email and password, and returns who signed in', async () => {
     const { client, auth } = setUp();
     client.signIn.email.mockReturnValue(ok(student));
@@ -57,7 +78,7 @@ describe('signing in with the server', () => {
     });
   });
 
-  it('shows the server message for a wrong password (401), as the login design says', async () => {
+  it('uses neutral typo guidance for a login refusal (401)', async () => {
     const { client, auth } = setUp();
     client.signIn.email.mockReturnValue(refused(401, 'Invalid email or password'));
 

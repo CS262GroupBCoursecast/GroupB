@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import LoginScreen from '../app/login';
-import { Auth } from '../lib/auth';
+import { Auth, AuthResult } from '../lib/auth';
 import { SessionProvider } from '../state/session';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -9,8 +9,8 @@ const mismatch = "That email and password don't match. Check your email for typo
 function fakeAuth() {
   return {
     checksPasswords: true,
-    signIn: jest.fn(async (email: string) => ({ ok: true as const, email })),
-    signUp: jest.fn(async (_name: string, email: string) => ({ ok: true as const, email })),
+    signIn: jest.fn(async (email: string): Promise<AuthResult> => ({ ok: true, email })),
+    signUp: jest.fn(async (_name: string, email: string): Promise<AuthResult> => ({ ok: true, email })),
     signOut: jest.fn(async () => {}),
     requestOptions: jest.fn(async () => ({})),
   } satisfies Auth;
@@ -80,7 +80,7 @@ describe('sign-up email checks', () => {
   });
   it('keeps sign-up errors unchanged, including invalid-email-or-password text', async () => {
     const auth = await open('student@calvin.edu');
-    auth.signUp.mockImplementation(async () => ({ ok: false, message: 'Invalid email or password' }) as never);
+    auth.signUp.mockResolvedValue({ ok: false, message: 'Invalid email or password' });
     await submit(); expect(screen.getByTestId('login-message')).toHaveTextContent('Invalid email or password');
     expect(screen.queryByText(mismatch)).toBeNull();
   });

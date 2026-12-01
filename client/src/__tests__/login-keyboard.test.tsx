@@ -74,7 +74,7 @@ describe('the keyboard and the login message', () => {
       fireEvent.press(screen.getByTestId('login-submit'));
     });
 
-    expect(screen.getByTestId('login-message')).toHaveTextContent('Invalid email or password');
+    expect(screen.getByTestId('login-message')).toHaveTextContent("That email and password don't match. Check your email for typos, or create an account.");
     expect(dismiss).toHaveBeenCalledTimes(1);
   });
 

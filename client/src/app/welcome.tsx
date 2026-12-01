@@ -1,9 +1,10 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Welcome } from '../components/Welcome';
 import { useSemester } from '../state/semester-store';
+import { useOptionalSession } from '../state/session';
 import { theme } from '../theme';
 
 /**
@@ -13,6 +14,8 @@ import { theme } from '../theme';
  */
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { fromSignUp } = useLocalSearchParams<{ fromSignUp?: string }>();
+  const session = useOptionalSession();
   const { semester, setWeeklyCapacity } = useSemester();
 
   // Back to wherever the student came from, or Forecast if there is nowhere.
@@ -27,6 +30,8 @@ export default function WelcomeScreen() {
           onSaveHours={setWeeklyCapacity}
           onAddCourse={() => router.replace('/add-course')}
           onClose={close}
+          accountEmail={fromSignUp === '1' ? session?.email : null}
+          onStartOver={session?.restartSignUp}
         />
       </ScrollView>
     </SafeAreaView>
