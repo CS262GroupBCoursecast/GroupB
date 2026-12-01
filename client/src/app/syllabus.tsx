@@ -305,7 +305,7 @@ export default function SyllabusScreen() {
         style={styles.input}
       />
 
-      {inputError !== null && <Text style={styles.error}>{inputError}</Text>}
+      {inputError !== null && <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.error}>{inputError}</Text>}
 
       <Pressable
         testID="syllabus-find"

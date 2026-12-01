@@ -206,7 +206,9 @@ describe('syllabus usability fixes (#236 and #237)', () => {
 
     expect(readMock).not.toHaveBeenCalled();
     expect(extractMock).not.toHaveBeenCalled();
-    expect(screen.getByText('Paste your syllabus or choose a PDF first.')).toBeTruthy();
+    const inputError = screen.getByText('Paste your syllabus or choose a PDF first.');
+    expect(inputError).toHaveProp('accessibilityLiveRegion', 'polite');
+    expect(inputError).toHaveProp('accessibilityRole', 'alert');
     expect(screen.queryByTestId('syllabus-review-banner')).toBeNull();
   });
 
