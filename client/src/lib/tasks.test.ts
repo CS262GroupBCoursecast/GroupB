@@ -206,12 +206,12 @@ describe('attendanceStatus', () => {
   });
 
   it('warns when only one or two absences are left', () => {
-    expect(attendanceStatus(withAbsences(3, 2))).toEqual({ label: '1 absence', tone: 'moderate' });
-    expect(attendanceStatus(withAbsences(4, 2))).toEqual({ label: '2 absences', tone: 'moderate' });
+    expect(attendanceStatus(withAbsences(3, 2))).toEqual({ label: '1 absence left', tone: 'moderate' });
+    expect(attendanceStatus(withAbsences(4, 2))).toEqual({ label: '2 absences left', tone: 'moderate' });
   });
 
   it('is calm with three or more left', () => {
-    expect(attendanceStatus(withAbsences(4, 1))).toEqual({ label: '3 absences', tone: 'calm' });
+    expect(attendanceStatus(withAbsences(4, 1))).toEqual({ label: '3 absences left', tone: 'calm' });
   });
 });
 
