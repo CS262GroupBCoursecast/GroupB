@@ -205,6 +205,7 @@ export default function SemesterScreen() {
               (task) => !task.done && task.estimatedHours === null && task.dueWeek === openWeek
             )}
             courses={semester.courses}
+            onOpen={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
             footer={
               <WeekHoursEditor
                 key={openWeek}
