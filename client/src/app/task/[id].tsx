@@ -152,7 +152,7 @@ export default function TaskDetailScreen() {
         {spread !== null && <Detail testID="task-spread" label="Worked on" value={spread} />}
         <Detail testID="task-kind" label="Kind" value={kind} />
         <Detail testID="task-status" label="Status" value={task.done ? 'Done' : 'To do'} />
-        <Detail testID="task-hours" label="Hours" value={hoursText(task.estimatedHours)} />
+        <Detail testID="task-hours" label="Estimated hours" value={hoursText(task.estimatedHours)} />
       </View>
 
       <View style={styles.card}>
@@ -167,7 +167,7 @@ export default function TaskDetailScreen() {
             problem={problem !== null}
           />
           <Field
-            label="Hours"
+            label="Estimated hours"
             testID="task-hours-input"
             value={text.hours}
             onChange={type('hours')}
@@ -175,9 +175,9 @@ export default function TaskDetailScreen() {
             problem={problem !== null}
           />
         </View>
-        <Text style={styles.help}>
-          Week 1 to {WEEKS_IN_SEMESTER}. Hours more than 0 and up to {MAX_ESTIMATE_HOURS}; leave them blank if you
-          do not know yet.
+        <Text testID="task-hours-help" style={styles.help}>
+          Estimated hours: how long you expect it to take you, outside class. More than 0 and up to{' '}
+          {MAX_ESTIMATE_HOURS}; leave it blank if you do not know yet. Due week: 1 to {WEEKS_IN_SEMESTER}.
         </Text>
         <Pressable
           testID="task-save"

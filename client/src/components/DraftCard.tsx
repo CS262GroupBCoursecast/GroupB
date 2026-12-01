@@ -43,7 +43,7 @@ export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemo
           style={styles.field} />
       </View>
       <View style={styles.fieldGroup}>
-        <Text style={styles.label}>Hours</Text>
+        <Text style={styles.label}>Est. hours</Text>
         <TextInput testID={`draft-hours-${index}`} accessibilityLabel={`Estimated hours of assignment ${number}`}
           value={draft.hours} onChangeText={(value) => onChange('hours', value)} placeholder="?"
           placeholderTextColor={theme.faint} keyboardType="decimal-pad" style={styles.field} />

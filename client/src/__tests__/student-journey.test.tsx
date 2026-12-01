@@ -122,7 +122,7 @@ describe('one semester behind every screen', () => {
 
   it('a first estimate on This week puts the work on the Forecast and in its details', async () => {
     renderApp('post');
-    expect(screen.getByLabelText('Hours: Not set yet')).toBeTruthy();
+    expect(screen.getByLabelText('Estimated hours: Not set yet')).toBeTruthy();
     expect(screen.getByLabelText('Week 3, 0 hours')).toBeTruthy();
 
     const row = within(screen.getByTestId('row-post'));
@@ -132,7 +132,7 @@ describe('one semester behind every screen', () => {
     await act(async () => {});
 
     expect(screen.getByLabelText('Week 3, 2 hours')).toBeTruthy(); // Forecast
-    expect(screen.getByLabelText('Hours: 2 hours')).toBeTruthy(); // details
+    expect(screen.getByLabelText('Estimated hours: 2 hours')).toBeTruthy(); // details
     expect(screen.getByTestId('week-hours')).toHaveTextContent(/^.*2.*\/ 10 hrs/); // This week
   });
 });
