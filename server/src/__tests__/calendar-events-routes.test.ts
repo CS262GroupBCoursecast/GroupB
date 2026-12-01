@@ -61,10 +61,10 @@ describe('GET /calendar/events', () => {
     expect(res.status).toBe(200);
     expect(fetchFn).toHaveBeenCalledWith(LINK, expect.objectContaining({ redirect: 'manual' }));
     expect(res.body.proposals).toEqual([
-      { eventId: 'e3', title: 'Club social', dueWeek: 3, courseId: null, alreadyInSemester: false },
-      { eventId: 'e4', title: 'Lab 2', dueWeek: 3, courseId: 'cs336', alreadyInSemester: false },
-      { eventId: 'e1', title: 'Lab 9', dueWeek: 4, courseId: 'cs262', alreadyInSemester: false },
-      { eventId: 'e2', title: 'Quiz 3', dueWeek: 5, courseId: 'math251', alreadyInSemester: false },
+      { eventId: 'e3', title: 'Club social', dueWeek: 3, courseId: null, moodleCourse: null, alreadyInSemester: false },
+      { eventId: 'e4', title: 'Lab 2', dueWeek: 3, courseId: 'cs336', moodleCourse: 'CS336', alreadyInSemester: false },
+      { eventId: 'e1', title: 'Lab 9', dueWeek: 4, courseId: 'cs262', moodleCourse: 'CS262-A FA26', alreadyInSemester: false },
+      { eventId: 'e2', title: 'Quiz 3', dueWeek: 5, courseId: 'math251', moodleCourse: 'MATH251-B FA26', alreadyInSemester: false },
     ]);
     expect(res.body.outsideSemester).toBe(1);
     expect(res.body.alreadyAdded).toBe(0);

@@ -20,6 +20,8 @@ type Row = {
   draft: Draft;
   /** The course it goes in, or null until the student places it. */
   courseId: string | null;
+  /** Moodle's own name for the event's course, shown so events from different classes can be told apart. */
+  moodleCourse: string | null;
   alreadyInSemester: boolean;
 };
 
@@ -60,6 +62,7 @@ export default function CalendarScreen() {
             eventId: p.eventId,
             draft: { title: p.title, week: String(p.dueWeek), hours: '' },
             courseId: p.courseId,
+            moodleCourse: p.moodleCourse ?? null,
             alreadyInSemester: p.alreadyInSemester,
           }))
         );
@@ -175,7 +178,12 @@ export default function CalendarScreen() {
       )}
 
       {rows.map((row, i) => (
-        <View key={row.eventId} style={styles.row}>
+        // One card per event, so the course choice clearly belongs to the
+        // assignment inside the same card (TJ's bug list).
+        <View key={row.eventId} testID={`calendar-event-${i}`} style={styles.row}>
+          <Text style={styles.moodle}>
+            {row.moodleCourse !== null ? `From Moodle: ${row.moodleCourse}` : 'No course in Moodle'}
+          </Text>
           <View style={styles.courses}>
             <Text style={styles.label}>{row.courseId === null ? 'Which course?' : 'Course'}</Text>
             {semester.courses.map((course) => (
@@ -242,7 +250,16 @@ const styles = StyleSheet.create({
   bannerText: { color: theme.accent, fontWeight: '700' },
   text: { color: theme.ink, fontSize: 14 },
   faint: { color: theme.muted, fontSize: 13 },
-  row: { gap: theme.space.xs },
+  row: {
+    gap: theme.space.xs,
+    padding: theme.space.sm,
+    borderWidth: 1,
+    borderColor: theme.rule,
+    borderRadius: theme.radius,
+    backgroundColor: theme.surface,
+    marginBottom: theme.space.sm,
+  },
+  moodle: { color: theme.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.3 },
   courses: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.xs },
   label: { color: theme.muted, fontSize: 13, fontWeight: '600' },
   chip: { borderWidth: 1, borderColor: theme.rule, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },

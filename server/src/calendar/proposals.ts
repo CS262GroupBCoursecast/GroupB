@@ -69,6 +69,12 @@ export type Proposal = {
   title: string;
   dueWeek: number;
   courseId: string | null;
+  /**
+   * Moodle's own name for the event's course (its first CATEGORIES entry, such as
+   * "CS262-A FA26"), or null when it has none. Shown so the student can tell which
+   * class an event is from when they export every course at once.
+   */
+  moodleCourse: string | null;
   /** True when the same course already has a task with this title in this week (from the syllabus). */
   alreadyInSemester: boolean;
 };
@@ -116,7 +122,8 @@ export function buildProposals(
       tasks.some(
         (task) => task.courseId === courseId && task.dueWeek === dueWeek && task.title.trim().toLowerCase() === title.toLowerCase()
       );
-    proposals.push({ eventId: event.uid, title, dueWeek, courseId, alreadyInSemester });
+    const moodleCourse = event.categories.map((c) => c.trim()).find((c) => c !== '') ?? null;
+    proposals.push({ eventId: event.uid, title, dueWeek, courseId, moodleCourse, alreadyInSemester });
   }
 
   proposals.sort((a, b) => a.dueWeek - b.dueWeek || a.title.localeCompare(b.title));
