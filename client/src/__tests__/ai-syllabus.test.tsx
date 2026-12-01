@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { Keyboard, ScrollView } from 'react-native';
 import SyllabusScreen from '../app/syllabus';
 import { addTasks, AiReading, extractSyllabusText, getAiStatus, readSyllabusWithAi } from '../lib/api';
 import { pickPdf } from '../lib/pick-pdf';
@@ -56,6 +57,8 @@ beforeEach(() => {
   pickPdfMock.mockReset();
   addTasksMock.mockReset();
 });
+
+afterEach(() => jest.restoreAllMocks());
 
 async function renderScreen(aiAvailable: boolean) {
   statusMock.mockResolvedValue(aiAvailable);
@@ -158,17 +161,17 @@ describe('with an AI on the server', () => {
     expect(screen.getByTestId('draft-title-0')).toBeTruthy();
   });
 
-  it('falls back to the simple scanner, and says so, when the AI fails', async () => {
-    readMock.mockRejectedValue(new Error('The AI service could not be reached. Try again in a moment.'));
+  it('falls back with plain words, never the AI status code or server reason', async () => {
+    readMock.mockRejectedValue(new Error('The AI service answered 400. Send the syllabus text as { "text": "..." }.'));
     await renderScreen(true);
 
     await pasteAndFind('Week 4: Lab report (3 hours)\nWeek 9 - Final project');
 
     expect(screen.getByTestId('syllabus-ai-note')).toBeTruthy();
-    // It says why, in the server's own words.
     expect(screen.getByTestId('syllabus-ai-note').props.children).toBe(
-      'Reading with AI did not work this time (The AI service could not be reached. Try again in a moment.), so the simple scanner was used instead.'
+      "Couldn't read this with AI, so the basic reader was used. Check the results below."
     );
+    expect(screen.queryByText(/400|Send the syllabus text/)).toBeNull();
     expect(screen.getByTestId('draft-title-0').props.value).toBe('Lab report');
     expect(screen.getByTestId('draft-week-0').props.value).toBe('4');
     expect(screen.getByTestId('draft-hours-0').props.value).toBe('3');
@@ -188,6 +191,95 @@ describe('with an AI on the server', () => {
     expect(readMock).toHaveBeenCalledWith(SYLLABUS);
     expect(screen.getByTestId('draft-title-1').props.value).toBe('Sprint 1 review');
     expect(screen.getByTestId('syllabus-input').props.value).toBe(SYLLABUS); // the text stays visible
+  });
+});
+
+describe('syllabus usability fixes (#236 and #237)', () => {
+  it.each([true, false])('keeps empty Find enabled, explains locally and makes no reading request (AI %s)', async (available) => {
+    readMock.mockResolvedValue(READING);
+    await renderScreen(available);
+    fireEvent.changeText(screen.getByTestId('syllabus-input'), ' \n\t ');
+    expect(screen.getByTestId('syllabus-find')).toBeEnabled();
+
+    await act(async () => fireEvent.press(screen.getByTestId('syllabus-find')));
+
+    expect(readMock).not.toHaveBeenCalled();
+    expect(extractMock).not.toHaveBeenCalled();
+    expect(screen.getByText('Paste your syllabus or choose a PDF first.')).toBeTruthy();
+    expect(screen.queryByTestId('syllabus-review-banner')).toBeNull();
+  });
+
+  it('clears the empty-input message as soon as the student types', async () => {
+    await renderScreen(true);
+    await act(async () => fireEvent.press(screen.getByTestId('syllabus-find')));
+    expect(screen.getByText('Paste your syllabus or choose a PDF first.')).toBeTruthy();
+
+    fireEvent.changeText(screen.getByTestId('syllabus-input'), 'Week');
+
+    expect(screen.queryByText('Paste your syllabus or choose a PDF first.')).toBeNull();
+    expect(readMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the empty-input message on picker cancel, but clears it when a PDF is selected', async () => {
+    await renderScreen(true);
+    await act(async () => fireEvent.press(screen.getByTestId('syllabus-find')));
+    pickPdfMock.mockResolvedValueOnce(null).mockResolvedValueOnce(new Blob(['%PDF-1.7']));
+    extractMock.mockReturnValue(new Promise(() => {}));
+
+    await act(async () => fireEvent.press(screen.getByTestId('syllabus-pdf')));
+    expect(screen.getByText('Paste your syllabus or choose a PDF first.')).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByTestId('syllabus-pdf')));
+
+    expect(screen.queryByText('Paste your syllabus or choose a PDF first.')).toBeNull();
+    expect(extractMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('dismisses the keyboard immediately on Find (AI %s)', async (available) => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    readMock.mockReturnValue(pending().promise);
+    await renderScreen(available);
+
+    await pasteAndFind();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('scrolls to the start of newly laid-out results (AI %s)', async (available) => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    const slow = pending();
+    readMock.mockReturnValue(slow.promise);
+    await renderScreen(available);
+    await pasteAndFind();
+    expect(scrollTo).not.toHaveBeenCalled();
+    if (available) await act(async () => slow.finish(READING));
+
+    fireEvent(screen.getByTestId('syllabus-results'), 'layout', { nativeEvent: { layout: { y: 420 } } });
+
+    expect(scrollTo).toHaveBeenCalledWith({ y: 420, animated: true });
+    // Editing/relayout must not keep jumping back up while the student reviews.
+    fireEvent.changeText(screen.getByTestId('draft-title-0'), 'Edited title');
+    fireEvent(screen.getByTestId('syllabus-results'), 'layout', { nativeEvent: { layout: { y: 425 } } });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('scrolls again for same-size replacement results, ignoring an old layout callback', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    readMock.mockResolvedValue(READING);
+    await renderScreen(true);
+    await pasteAndFind();
+    const oldLayout = screen.getByTestId('syllabus-results').props.onLayout;
+    fireEvent(screen.getByTestId('syllabus-results'), 'layout', { nativeEvent: { layout: { y: 420 } } });
+    const slow = pending();
+    readMock.mockReturnValue(slow.promise);
+    await pasteAndFind();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    await act(async () => slow.finish(READING));
+
+    act(() => oldLayout({ nativeEvent: { layout: { y: 999 } } }));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    fireEvent(screen.getByTestId('syllabus-results'), 'layout', { nativeEvent: { layout: { y: 420 } } });
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 420, animated: true });
   });
 });
 
