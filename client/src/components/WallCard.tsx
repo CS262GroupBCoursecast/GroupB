@@ -15,6 +15,8 @@ type Props = {
   currentWeek: number;
   /** What to start to ease the wall, when there is something to start. */
   recommendation: StartRecommendation | null;
+  /** The course the recommended assignment belongs to, as "CS 262 · Software Engineering". */
+  recommendationCourse?: string;
   /** Opens the planning view for the week. */
   onPlan: () => void;
 };
@@ -34,6 +36,7 @@ export function WallCard({
   capacity,
   currentWeek,
   recommendation,
+  recommendationCourse,
   onPlan,
 }: Props) {
   if (wall === null) {
@@ -65,6 +68,11 @@ export function WallCard({
 
       {recommendation !== null ? (
         <View testID="start-recommendation" style={styles.stack}>
+          {recommendationCourse !== undefined && recommendationCourse !== '' && (
+            <Text testID="start-recommendation-course" style={styles.course}>
+              {recommendationCourse}
+            </Text>
+          )}
           <Text style={styles.headline}>
             {startPhrase(recommendation.task)}{' '}
             {recommendation.startWeek <= currentWeek
@@ -107,6 +115,7 @@ export function WallCard({
 }
 
 const styles = StyleSheet.create({
+  course: { color: ON_ACCENT_SOFT, fontSize: 13, fontWeight: '700' },
   card: {
     backgroundColor: theme.accent,
     borderRadius: 14,

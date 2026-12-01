@@ -34,6 +34,12 @@ describe('US-15: a suggested week for starting a larger assignment', () => {
     );
   });
 
+  // TJ's bug list: "Midterm 1" could be from any class, so the card names the course.
+  it('names the course the assignment belongs to', () => {
+    renderSemester();
+    expect(screen.getByTestId('start-recommendation-course')).toHaveTextContent('CS 262 · Software Engineering');
+  });
+
   it('gives the assignment’s estimated hours', () => {
     renderSemester();
     expect(screen.getByTestId('start-recommendation')).toHaveTextContent(
