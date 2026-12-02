@@ -3,6 +3,7 @@ import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Welcome } from '../components/Welcome';
+import { useKeepAboveKeyboard } from '../lib/keep-above-keyboard';
 import { useSemester } from '../state/semester-store';
 import { theme } from '../theme';
 
@@ -18,15 +19,27 @@ export default function WelcomeScreen() {
   // Back to wherever the student came from, or Forecast if there is nowhere.
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+  // The hours card, Save button included, moves above the keyboard (#260). The
+  // card sits inside Welcome, whose top is the top of the scroll content.
+  const { scrollRef, onLayout, onScroll, onFormLayout } = useKeepAboveKeyboard();
+
   return (
     <SafeAreaView style={styles.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={scrollRef}
+        onLayout={onLayout}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <Welcome
           capacity={semester.weeklyCapacity}
           courseCount={semester.courses.length}
           onSaveHours={setWeeklyCapacity}
           onAddCourse={() => router.replace('/add-course')}
           onClose={close}
+          onHoursLayout={onFormLayout}
         />
       </ScrollView>
     </SafeAreaView>

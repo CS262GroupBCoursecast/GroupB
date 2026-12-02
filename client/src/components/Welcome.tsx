@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { theme } from '../theme';
 
@@ -14,6 +14,8 @@ type Props = {
   onAddCourse: () => void;
   /** Leaves the welcome, from Skip or Later. */
   onClose: () => void;
+  /** Where the hours card is, so the screen can keep it above the keyboard (#260). */
+  onHoursLayout?: (e: LayoutChangeEvent) => void;
 };
 
 const STEPS = 3;
@@ -27,7 +29,7 @@ const STEPS = 3;
  * step. The words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words
  * we use"): allocated time, heavy week.
  */
-export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClose }: Props) {
+export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClose, onHoursLayout }: Props) {
   const [step, setStep] = useState(1);
   const [text, setText] = useState(String(capacity));
   const [problem, setProblem] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
       )}
 
       {step === 2 && (
-        <View style={styles.card}>
+        <View testID="welcome-hours-card" onLayout={onHoursLayout} style={styles.card}>
           <Text accessibilityRole="header" style={styles.title}>
             How many hours do you set aside for schoolwork each week?
           </Text>

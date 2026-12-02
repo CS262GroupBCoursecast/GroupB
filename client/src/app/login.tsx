@@ -25,6 +25,7 @@
 
 import React, { useState } from 'react';
 import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useKeepAboveKeyboard } from '../lib/keep-above-keyboard';
 import { useSession } from '../state/session';
 import { theme } from '../theme';
 
@@ -115,9 +116,15 @@ export default function LoginScreen() {
   };
 
   const notice = noticeRead ? null : session.notice;
+  // The whole card, button included, moves above the keyboard (#260).
+  const { scrollRef, onLayout, onScroll, onFormLayout } = useKeepAboveKeyboard();
 
   return (
     <ScrollView
+      ref={scrollRef}
+      onLayout={onLayout}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -143,7 +150,7 @@ export default function LoginScreen() {
         </Text>
       ) : null}
 
-      <View style={styles.card}>
+      <View testID="login-card" onLayout={onFormLayout} style={styles.card}>
         {/* At the top of the form, above every field: the field being typed in always
             stays above the keyboard, so the message does too (issue #157). */}
         {message ? (
