@@ -263,6 +263,14 @@ Who is signed in (US-20), in a React context: `checking` (still looking for a sa
 
 For #239, `restartSignUp()` retains the current email in a temporary `signUpEmail`, signs out and lets the protected navigator open the fresh Create account form. Normal sign-out and a successful sign-in/sign-up clear that prefill. No password or name is retained, and no server account is deleted.
 
+### Touch targets (#242)
+
+`theme.touchTarget` supplies a 44 by 44 point minimum visible area. Weekly and one-week hours Change, Save, Cancel and reset controls use it; both hours inputs are at least 44 points high. Help and Log out keep their existing symbols in centered 44-point boxes, replacing invisible hit padding. Small estimate, calendar, check-in, reminder, course-removal, welcome and review actions share the same minimum. Wording, colors and behavior do not change.
+
+The audit also checked the existing full-width course cards, primary form buttons, summary rows, welcome/empty-state actions, login controls, draft Remove and the 56-point tab bar; their existing dimensions already meet the minimum. Completed-task undo keeps its 30-point icon plus 10 points of hit padding. TaskRow changes are limited to its open area and inline Undo; the done control and assignment-details screen belong to #240 and are not changed here. WeekStrip bars remain excluded pending #249.
+
+`src/__tests__/touch-targets.test.tsx` has three tests that failed before the change: visible Help/Log out boxes, weekly-hours controls, and one-week controls (including reset). They assert real style dimensions rather than counting hit padding as visible growth.
+
 ### `src/components/WeekStrip.tsx`
 
 The bar chart. Fifteen bars, height proportional to projected hours, colour from `loadColor` in `theme.ts`, and a dashed line at the student's capacity so "over the line" is literal.

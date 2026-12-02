@@ -136,6 +136,7 @@ const styles = StyleSheet.create({
   content: { padding: theme.space.md, gap: theme.space.md, paddingBottom: theme.space.xl },
   problem: { color: theme.heavy, fontSize: 13 },
   add: {
+      ...theme.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

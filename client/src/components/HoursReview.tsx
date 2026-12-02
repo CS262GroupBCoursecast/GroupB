@@ -86,7 +86,7 @@ export function HoursReview({ task, onClose, closeOnSave = false }: Props) {
         </>
       )}
 
-      <Pressable testID="hours-review-close" accessibilityRole="button" onPress={onClose} hitSlop={8}>
+      <Pressable testID="hours-review-close" accessibilityRole="button" onPress={onClose} style={theme.touchTarget}>
         <Text style={styles.link}>{saved ? 'Close' : 'Skip'}</Text>
       </Pressable>
     </View>
@@ -117,6 +117,7 @@ const styles = StyleSheet.create({
   },
   unit: { color: theme.muted, fontSize: 14 },
   button: {
+    ...theme.touchTarget,
     marginLeft: 'auto',
     backgroundColor: theme.accent,
     borderRadius: 999,

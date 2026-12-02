@@ -152,10 +152,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
-  button: { backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md, paddingVertical: 10 },
+  button: { ...theme.touchTarget, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md, paddingVertical: 10 },
   off: { opacity: 0.6 },
   buttonText: { color: theme.surface, fontSize: 15, fontWeight: '700' },
-  plain: { borderWidth: 1, borderColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md, paddingVertical: 10 },
+  plain: { ...theme.touchTarget, borderWidth: 1, borderColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md, paddingVertical: 10 },
   plainText: { color: theme.accent, fontSize: 15, fontWeight: '700' },
   error: { color: theme.heavy, fontSize: 13 },
 });

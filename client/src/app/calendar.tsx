@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   moodle: { color: theme.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.3 },
   courses: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.xs },
   label: { color: theme.muted, fontSize: 13, fontWeight: '600' },
-  chip: { borderWidth: 1, borderColor: theme.rule, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  chip: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.rule, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   chipOn: { borderColor: theme.accent, backgroundColor: theme.accentSoft },
   chipText: { color: theme.muted, fontSize: 12, fontWeight: '600' },
   chipTextOn: { color: theme.accent },

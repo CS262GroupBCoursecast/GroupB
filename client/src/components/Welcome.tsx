@@ -64,7 +64,7 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
           Step {step} of {STEPS}
         </Text>
         {step < STEPS && (
-          <Pressable testID="welcome-skip" accessibilityRole="button" hitSlop={10} onPress={onClose}>
+          <Pressable testID="welcome-skip" accessibilityRole="button" style={theme.touchTarget} onPress={onClose}>
             <Text style={styles.link}>Skip</Text>
           </Pressable>
         )}
@@ -150,7 +150,7 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
           <Pressable testID="welcome-add-course" accessibilityRole="button" onPress={onAddCourse} style={styles.button}>
             <Text style={styles.buttonText}>Add a course</Text>
           </Pressable>
-          <Pressable testID="welcome-later" accessibilityRole="button" hitSlop={10} onPress={onClose}>
+          <Pressable testID="welcome-later" accessibilityRole="button" style={theme.touchTarget} onPress={onClose}>
             <Text style={styles.later}>Later</Text>
           </Pressable>
           <Text style={styles.help}>You can open this again from the ? on Forecast.</Text>

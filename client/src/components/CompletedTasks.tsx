@@ -67,6 +67,7 @@ export function CompletedTasks({ tasks, courseCode, onUndo }: Props) {
 const styles = StyleSheet.create({
   wrap: { gap: theme.space.sm },
   toggle: {
+    ...theme.touchTarget,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

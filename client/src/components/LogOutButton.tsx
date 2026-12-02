@@ -40,7 +40,7 @@ export function LogOutButton() {
       testID="log-out"
       accessibilityRole="button"
       accessibilityLabel={logOutLabel(session.email)}
-      hitSlop={10}
+      style={[theme.touchTarget, { alignItems: 'center' }]}
       onPress={() => confirmLogOut(session.email, session.signOut)}
     >
       <Ionicons name="log-out-outline" size={26} color={theme.accent} />
@@ -62,7 +62,7 @@ export function LogOutLink() {
       testID="log-out"
       accessibilityRole="button"
       accessibilityLabel={logOutLabel(session.email)}
-      hitSlop={10}
+      style={theme.touchTarget}
       onPress={session.signOut}
     >
       <Text style={styles.link}>Log out</Text>

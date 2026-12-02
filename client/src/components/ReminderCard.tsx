@@ -71,8 +71,8 @@ const styles = StyleSheet.create({
   text: { color: theme.ink, fontSize: 14, lineHeight: 20 },
   count: { color: theme.muted, fontSize: 12 },
   buttons: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, marginTop: theme.space.xs },
-  button: { backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md, paddingVertical: 8 },
+  button: { ...theme.touchTarget, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md, paddingVertical: 8 },
   buttonText: { color: theme.surface, fontSize: 14, fontWeight: '700' },
-  plain: { paddingVertical: 8 },
+  plain: { ...theme.touchTarget, paddingVertical: 8 },
   plainText: { color: theme.accent, fontSize: 14, fontWeight: '700' },
 });

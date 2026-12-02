@@ -142,7 +142,7 @@ function CourseSearch() {
             <Text style={styles.buttonText}>Save course</Text>
           </Pressable>
         </>}
-        <Pressable accessibilityRole="button" disabled={busy} onPress={() => {
+        <Pressable accessibilityRole="button" disabled={busy} style={theme.touchTarget} onPress={() => {
           version.current++;
           setCreating(false);
           setExisting(null);

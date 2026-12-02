@@ -68,7 +68,7 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave }: Prop
           testID="own-week-hours-change"
           accessibilityRole="button"
           accessibilityLabel={`Change the hours you set aside in week ${week}, now ${hours}`}
-          hitSlop={10}
+          style={theme.touchTarget}
           onPress={() => {
             setText(String(hours));
             setProblem(null);
@@ -84,7 +84,7 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave }: Prop
             accessibilityLabel={`Use your weekly ${weeklyCapacity} hours in week ${week}`}
             accessibilityState={{ busy: saving }}
             disabled={saving}
-            hitSlop={10}
+            style={theme.touchTarget}
             onPress={() => void keep(null)}
           >
             <Text style={styles.link}>Use my weekly hours</Text>
@@ -131,7 +131,7 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave }: Prop
         <Pressable
           testID="own-week-hours-cancel"
           accessibilityRole="button"
-          hitSlop={10}
+          style={theme.touchTarget}
           onPress={() => setEditing(false)}
         >
           <Text style={styles.cancel}>Cancel</Text>
@@ -164,6 +164,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', color: theme.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   input: {
+    minHeight: 44,
     width: 72,
     borderWidth: 1,
     borderColor: theme.rule,
@@ -176,6 +177,7 @@ const styles = StyleSheet.create({
   },
   inputProblem: { borderColor: theme.heavy },
   save: {
+    ...theme.touchTarget,
     backgroundColor: theme.accent,
     borderRadius: 999,
     paddingHorizontal: theme.space.md,

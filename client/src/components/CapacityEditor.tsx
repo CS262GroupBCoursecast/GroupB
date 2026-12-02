@@ -64,7 +64,7 @@ export function CapacityEditor({ capacity, onSave }: Props) {
           testID="capacity-change"
           accessibilityRole="button"
           accessibilityLabel={`Change the hours you set aside each week, now ${capacity}`}
-          hitSlop={10}
+          style={theme.touchTarget}
           onPress={open}
         >
           <Text style={styles.link}>Change</Text>
@@ -105,7 +105,7 @@ export function CapacityEditor({ capacity, onSave }: Props) {
         <Pressable
           testID="capacity-cancel"
           accessibilityRole="button"
-          hitSlop={10}
+          style={theme.touchTarget}
           onPress={() => setEditing(false)}
         >
           <Text style={styles.cancel}>Cancel</Text>
@@ -144,6 +144,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', color: theme.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   input: {
+    minHeight: 44,
     width: 72,
     borderWidth: 1,
     borderColor: theme.rule,
@@ -156,6 +157,7 @@ const styles = StyleSheet.create({
   },
   inputProblem: { borderColor: theme.heavy },
   save: {
+    ...theme.touchTarget,
     backgroundColor: theme.accent,
     borderRadius: 999,
     paddingHorizontal: theme.space.md,

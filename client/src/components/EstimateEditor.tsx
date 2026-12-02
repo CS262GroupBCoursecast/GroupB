@@ -52,6 +52,7 @@ export function EstimateEditor({ taskId, title, onSave }: Props) {
         accessibilityRole="button"
         accessibilityLabel={`Add estimate for ${title}`}
         onPress={() => setEditing(true)}
+        style={theme.touchTarget}
       >
         <Text style={styles.link}>Add estimate</Text>
       </Pressable>
@@ -82,6 +83,7 @@ export function EstimateEditor({ taskId, title, onSave }: Props) {
           accessibilityState={{ busy: saving }}
           disabled={saving}
           onPress={save}
+          style={theme.touchTarget}
         >
           <Text style={styles.link}>{saving ? 'Saving…' : 'Save'}</Text>
         </Pressable>
@@ -90,6 +92,7 @@ export function EstimateEditor({ taskId, title, onSave }: Props) {
           accessibilityRole="button"
           accessibilityLabel={`Cancel estimate for ${title}`}
           onPress={() => setEditing(false)}
+          style={theme.touchTarget}
         >
           <Text style={styles.cancel}>Cancel</Text>
         </Pressable>

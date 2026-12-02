@@ -53,6 +53,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '700', color: theme.ink },
   note: { fontSize: 14, color: theme.muted, textAlign: 'center' },
   button: {
+    ...theme.touchTarget,
     paddingVertical: theme.space.sm,
     paddingHorizontal: theme.space.lg,
     borderRadius: theme.radius,

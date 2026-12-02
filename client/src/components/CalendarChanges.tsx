@@ -114,9 +114,9 @@ const styles = StyleSheet.create({
   row: { gap: theme.space.xs, paddingVertical: theme.space.xs, borderBottomWidth: 1, borderBottomColor: theme.rule },
   text: { fontSize: 14, color: theme.ink },
   buttons: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md },
-  button: { backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md, paddingVertical: 8 },
+  button: { ...theme.touchTarget, backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md, paddingVertical: 8 },
   off: { opacity: 0.6 },
   buttonText: { color: theme.surface, fontSize: 13, fontWeight: '700' },
-  plain: { paddingVertical: 8 },
+  plain: { ...theme.touchTarget, paddingVertical: 8 },
   plainText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
 });
