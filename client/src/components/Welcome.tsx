@@ -102,7 +102,7 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
           <Text accessibilityRole="header" style={styles.title}>
             How many hours do you set aside for schoolwork each week?
           </Text>
-          <Text style={styles.body}>This is your allocated time. Count the time outside class. You can change it later on Forecast.</Text>
+          <Text testID="welcome-hours-note" style={styles.body}>Time outside class. You can change it anytime.</Text>
           <TextInput
             testID="welcome-hours"
             accessibilityLabel="Hours you set aside each week"
