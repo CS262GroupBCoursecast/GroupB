@@ -364,7 +364,7 @@ US-26. A card at the end of the Courses tab that says "Keep your syllabi up to d
 
 ### `src/components/CourseCards.tsx`
 
-The courses on the Courses tab, one card each: code and name, absences left (a status dot from `attendanceStatus`), a small 15-week strip of that course's own hours with its spike weeks in the heavy colour, and the peak in words ("Busiest in weeks 5, 6 and 7 · week 7: 14 hours"). It replaces the old course chips and difficulty list. Text and accessibility labels carry the meaning, so colour is never the only signal.
+The courses on the Courses tab, one card each: code and name, absences left (a status dot from `attendanceStatus`), a small 15-week strip of that course's own hours with its spike weeks in `theme.accent` and other weeks in `theme.rule` (#246), and the peak in words ("Busiest in weeks 5, 6 and 7 · week 7: 14 hours"). A course's spike means a large share of the week's time, not necessarily more work than the student has available, so its bars no longer use red. Forecast load thresholds/colours and attendance-status dots are unchanged. It replaces the old course chips and difficulty list. Text and accessibility labels carry the meaning, so colour is never the only signal. At 390 px in Expo web fixture mode, CS 262's card showed two accent peak bars and no red bars, with its existing busiest-weeks text intact.
 
 ### `src/components/ScreenHeader.tsx`, `LoadPill.tsx`
 
@@ -647,7 +647,7 @@ npx jest --watch              # while you work
 | `src/lib/api-session.test.ts` | 57 | US-20 on every route the app calls: the cookie and `credentials: 'omit'`, a 401 ending the session, other refusals and no connection not ending it, nothing added in sample-data mode, renewal responses delivered with the sent cookie, and 401 handled before renewal storage |
 | `src/__tests__/input-processing.test.ts` | 16 | US-24 told as the story: scan a syllabus, see the forecast and crunch change, crowd estimates, nothing mutated. Runs the real workload functions, nothing mocked |
 | `src/lib/difficulty.test.ts` | 7 | course spike threshold, peaks, ignored work, project spreading, lookahead and notice limit, and counting each busy course once |
-| `src/__tests__/difficulty-summary.test.tsx` | 6 | the Heads up cards (week, course, hours, label, empty state) and the course cards (busiest weeks in words and labels, hours and a course with no standout weeks) |
+| `src/__tests__/difficulty-summary.test.tsx` | 7 | Heads up cards and course cards (busiest weeks, labels, hours, no standout weeks); #246 adds a 4-of-10-hour spike case asserting accent, never red, while other weeks stay rule-coloured; it failed against the old red bar |
 | `src/__tests__/syllabus-reminder.test.tsx` | 6 | US-26: the reminder's text and screen reader label, the Dismiss button, and that it shows on the Courses screen in place of the old one-line text |
 | `src/__tests__/syllabus-text.test.tsx` | 7 |  US-28: choosing a course, the assignments found shown in edit boxes with their week and hours, the lines it could not read, the empty case, that nothing is added to the semester, and the button on the Courses screen |
 | `src/__tests__/undo-done.test.tsx` | 7 | US-31: the Completed line and its count, opening and closing it, moving a task there and back, the hours returning to this week and the forecast, the line going away after the last undo, and nothing drawn when no task is done. Queries by role and name, so the open and checked states are tested too |

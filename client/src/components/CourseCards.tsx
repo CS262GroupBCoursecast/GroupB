@@ -32,8 +32,8 @@ type Props = {
 
 /**
  * One card per course: its code and name, how many absences are left, and a
- * small 15-week strip of that course's own load with its heavy weeks in the
- * heavy colour. The strip is the course's shape at a glance; the line under
+ * small 15-week strip of that course's own load with its spike weeks in the
+ * accent colour. The strip is the course's shape at a glance; the line under
  * it says the peak in words, so colour is never the only signal.
  */
 export function CourseCards({ semester, summaries, onRemove }: Props) {
@@ -72,7 +72,7 @@ export function CourseCards({ semester, summaries, onRemove }: Props) {
                     styles.bar,
                     {
                       height: Math.max(2, (load.hours / tallest) * MINI_STRIP_HEIGHT),
-                      backgroundColor: spikeWeeks.has(load.week) ? theme.heavy : theme.rule,
+                      backgroundColor: spikeWeeks.has(load.week) ? theme.accent : theme.rule,
                     },
                   ]}
                 />
