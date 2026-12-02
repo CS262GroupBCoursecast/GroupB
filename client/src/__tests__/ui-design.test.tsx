@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import React from 'react';
 import CoursesScreen from '../app/(tabs)/courses';
 import SemesterScreen from '../app/(tabs)/index';
@@ -76,9 +76,9 @@ describe('This week: grouped rows', () => {
     expect(screen.getByTestId('items-left')).toHaveTextContent(/5 items/);
   });
 
-  it('counts down as work is checked off', () => {
+  it('counts down as work is checked off', async () => {
     renderApp();
-    fireEvent.press(screen.getByTestId('done-rd'));
+    await act(async () => { fireEvent.press(screen.getByTestId('done-rd')); });
     expect(screen.getByTestId('items-left')).toHaveTextContent(/4 items/);
   });
 
@@ -109,11 +109,11 @@ describe('This week: grouped rows', () => {
     expect(row('rd').getByText('PHIL 153')).toBeTruthy();
     expect(row('rd').getByText('2 hrs')).toBeTruthy();
   });
-  it('marks work done with a checkbox labelled by the work it completes', () => {
+  it('marks work done with a checkbox labelled by the work it completes', async () => {
     renderApp();
     const box = screen.getByLabelText('Mark Reading response done');
     expect(box.props.accessibilityRole).toBe('checkbox');
-    fireEvent.press(box);
+    await act(async () => { fireEvent.press(box); });
 
     // US-45: it stays, marked done, until the hours question is skipped.
     expect(screen.getByTestId('row-rd')).toBeTruthy();

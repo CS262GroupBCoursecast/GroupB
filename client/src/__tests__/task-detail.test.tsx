@@ -108,9 +108,9 @@ describe('the row opens the details', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id: 'post' } });
   });
 
-  it('still ticks a task off from the row, without opening it', () => {
+  it('still ticks a task off from the row, without opening it', async () => {
     renderWeek();
-    fireEvent.press(screen.getByRole('checkbox', { name: 'Mark Discussion post done' }));
+    await act(async () => { fireEvent.press(screen.getByRole('checkbox', { name: 'Mark Discussion post done' })); });
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getByText('Marked done')).toBeTruthy();
   });

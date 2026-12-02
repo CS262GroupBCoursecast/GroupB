@@ -94,13 +94,13 @@ describe('Courses: what used to crowd Forecast', () => {
   });
 });
 
-describe('Headers: how this week sits, in one word', () => {
+describe('Headers: how this week sits, in a week label', () => {
   // wallSemester: week 3 has nothing due, week 5 holds 10 of 10 hours,
   // and week 6 holds 18.
   it.each([
-    [3, 'Light', theme.calm],
-    [5, 'Busy', theme.moderate],
-    [6, 'Heavy', theme.heavy],
+    [3, 'Light week', theme.calm],
+    [5, 'Busy week', theme.moderate],
+    [6, 'Heavy week', theme.heavy],
   ])('in week %i says %s', (week, word, bandColor) => {
     render(
       <SemesterProvider initial={{ ...wallSemester, currentWeek: week }}>
@@ -108,7 +108,7 @@ describe('Headers: how this week sits, in one word', () => {
       </SemesterProvider>
     );
     expect(screen.getByTestId('load-pill')).toHaveTextContent(word);
-    expect(screen.getByLabelText(`This week: ${word.toLowerCase()}`)).toBeTruthy();
+    expect(screen.getByLabelText(`This week is ${word.replace(' week', '').toLowerCase()}`)).toBeTruthy();
     // The dot carries the load colour; the word stays in ink so it can be read.
     expect(screen.getByTestId('load-pill-dot')).toHaveStyle({ backgroundColor: bandColor });
     expect(screen.getByText(word)).toHaveStyle({ color: theme.ink });

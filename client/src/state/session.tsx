@@ -20,6 +20,9 @@ type Session = {
   /** Resolves to the message to show, or to null once signed up and signed in. */
   signUp: (name: string, email: string, password: string) => Promise<string | null>;
   signOut: () => void;
+  /** Prefills only the fresh sign-up form after correcting a new account's email. */
+  signUpEmail: string | null;
+  restartSignUp: () => void;
   /**
   * True right after this student created their account, until the welcome
   * (US-47) has been opened for them. Signing in or a kept session never sets it.
@@ -59,6 +62,7 @@ export function SessionProvider({
   initialEmail?: string | null;
 }) {
   const [state, setState] = useState<State>(() => openingState(auth, initialEmail));
+  const [signUpEmail, setSignUpEmail] = useState<string | null>(null);
 
   // Look for a session kept from last time, once, when the app opens.
   useEffect(() => {
@@ -99,8 +103,14 @@ export function SessionProvider({
   }, [auth]);
 
   const value = useMemo<Session>(() => {
-    const signedInAs = (email: string, newAccount = false) =>
+    const signedInAs = (email: string, newAccount = false) => {
+      setSignUpEmail(null);
       setState({ status: 'signedIn', email, notice: null, newAccount });
+    };
+    const leave = () => {
+      setState({ status: 'signedOut', email: null, notice: null, newAccount: false });
+      void auth.signOut();
+    };
     return {
       checking: state.status === 'checking',
       signedIn: state.status === 'signedIn',
@@ -121,14 +131,19 @@ export function SessionProvider({
       },
       signOut: () => {
         // Leave at once; ending the session on the server never fails loudly.
-        setState({ status: 'signedOut', email: null, notice: null, newAccount: false });
-        void auth.signOut();
+        setSignUpEmail(null);
+        leave();
+      },
+      signUpEmail,
+      restartSignUp: () => {
+        setSignUpEmail(state.email);
+        leave();
       },
 
       newAccount: state.newAccount,
      welcomed: () => setState((current) => ({ ...current, newAccount: false })),
     };
-  }, [auth, state]);
+  }, [auth, state, signUpEmail]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

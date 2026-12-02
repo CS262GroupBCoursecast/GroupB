@@ -29,8 +29,8 @@ function renderWeek() {
 }
 
 /** Ticks "Discussion post" (CS 262, due this week) done. */
-function tickDone() {
-  fireEvent.press(screen.getByRole('checkbox', { name: 'Mark Discussion post done' }));
+async function tickDone() {
+  await act(async () => { fireEvent.press(screen.getByRole('checkbox', { name: 'Mark Discussion post done' })); });
 }
 
 async function saveHours(text: string) {
@@ -41,18 +41,18 @@ async function saveHours(text: string) {
 }
 
 describe('US-23: store how long a finished assignment took', () => {
-  it('asks how long it took as soon as a task is ticked done', () => {
+  it('asks how long it took as soon as a task is ticked done', async () => {
     renderWeek();
     expect(screen.queryByTestId('hours-review')).toBeNull();
 
-    tickDone();
+    await tickDone();
     expect(screen.getByText('Discussion post is done.')).toBeTruthy();
     expect(screen.getByText('How long did it take you?')).toBeTruthy();
   });
 
   it("sends the hours to the server as a review of the task's course, and says thanks", async () => {
     renderWeek();
-    tickDone();
+    await tickDone();
     await saveHours('2.5');
 
     expect(addReviewMock).toHaveBeenCalledWith('c1', { title: 'Discussion post', hours: 2.5 });
@@ -66,7 +66,7 @@ describe('US-23: store how long a finished assignment took', () => {
 
   it('does not send blank or impossible hours, and says why', async () => {
     renderWeek();
-    tickDone();
+    await tickDone();
     await saveHours('');
     await saveHours('0');
     await saveHours('150');
@@ -79,16 +79,16 @@ describe('US-23: store how long a finished assignment took', () => {
   it("shows the server's message and keeps the box when saving fails", async () => {
     addReviewMock.mockRejectedValue(new Error('Could not reach the server at http://localhost:3000'));
     renderWeek();
-    tickDone();
+    await tickDone();
     await saveHours('2.5');
 
     expect(screen.getByText('Could not reach the server at http://localhost:3000')).toBeTruthy();
     expect(screen.getByTestId('hours-review-input')).toBeTruthy();
   });
 
-  it('Skip hides the question without saving anything', () => {
+  it('Skip hides the question without saving anything', async () => {
     renderWeek();
-    tickDone();
+    await tickDone();
     fireEvent.press(screen.getByText('Skip'));
 
     expect(screen.queryByTestId('hours-review')).toBeNull();

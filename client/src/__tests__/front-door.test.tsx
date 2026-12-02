@@ -150,7 +150,7 @@ describe('Accounts at the front door (US-20)', () => {
     await renderApp();
     logIn();
 
-    expect(await screen.findByText('Invalid email or password')).toBeTruthy();
+    expect(await screen.findByText("That email and password don't match. Check your email for typos, or create an account.")).toBeTruthy();
     expect(screen.queryByText(/Forecast for/)).toBeNull();
   });
 

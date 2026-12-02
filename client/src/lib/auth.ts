@@ -11,7 +11,7 @@
 /** What every Better Auth call answers: data when the server agrees, error when it refuses. */
 type Answer<T> = {
   data: T | null;
-  error: { status: number; message?: string } | null;
+  error: { status: number; message?: string; code?: string } | null;
 };
 
 type SignedInUser = { user: { email: string } };
@@ -92,17 +92,26 @@ const MESSAGE_FOR_STATUS: Record<number, string> = {
   422: 'An account with this email already exists.',
 };
 
+export const LOGIN_MISMATCH_MESSAGE = "That email and password don't match. Check your email for typos, or create an account.";
+
+/** Neutral wording for login only, without revealing whether an account exists. */
+export function loginRefusalMessage(message: string, status?: number, code = ''): string {
+  const mismatch = /(?:invalid|wrong)[\s_-]+email[\s_-]+or[\s_-]+password/i;
+  return status === 401 || mismatch.test(message) || mismatch.test(code)
+    ? LOGIN_MISMATCH_MESSAGE : message;
+}
+
 /** The message a student sees for a refused sign-in or sign-up. */
 function refusalMessage(error: { status: number; message?: string }, noConnection: string): string {
   // No status (0 or missing) means the request never got an answer: no connection.
   if (!error.status) return noConnection;
-  // The design says to show the server's message, which already reads well.
+  // Sign-up and non-credential errors keep the server's message.
   if (error.message) return error.message;
   return MESSAGE_FOR_STATUS[error.status] ?? `The server answered ${error.status}. Please try again.`;
 }
 
 /** Turns one Better Auth call into an AuthResult, whatever happens to the request. */
-async function attempt(call: () => Promise<Answer<SignedInUser>>, noConnection: string): Promise<AuthResult> {
+async function attempt(call: () => Promise<Answer<SignedInUser>>, noConnection: string, login = false): Promise<AuthResult> {
   let answer: Answer<SignedInUser>;
   try {
     answer = await call();
@@ -111,7 +120,8 @@ async function attempt(call: () => Promise<Answer<SignedInUser>>, noConnection: 
     return { ok: false, message: noConnection };
   }
   if (answer.error !== null) {
-    return { ok: false, message: refusalMessage(answer.error, noConnection) };
+    const message = refusalMessage(answer.error, noConnection);
+    return { ok: false, message: login ? loginRefusalMessage(message, answer.error.status, answer.error.code) : message };
   }
   if (!answer.data?.user?.email) {
     return { ok: false, message: 'The server sent an answer the app did not understand. Please try again.' };
@@ -139,7 +149,7 @@ export function createServerAuth(
   return {
     checksPasswords: true,
 
-    signIn: (email, password) => attempt(() => client.signIn.email({ email, password }), noConnection),
+    signIn: (email, password) => attempt(() => client.signIn.email({ email, password }), noConnection, true),
 
     signUp: (name, email, password) =>
       attempt(() => client.signUp.email({ name, email, password }), noConnection),
