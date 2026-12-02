@@ -5,7 +5,9 @@ import { wholeHours } from '../lib/workload';
 import { loadColor, Theme, useStyles, useTheme } from '../theme';
 import { CapacityEditor } from './CapacityEditor';
 
-const STRIP_HEIGHT = 110;
+const STRIP_HEIGHT = 140;
+const SCALE_WIDTH = 30;
+const CAPACITY_LABEL_WIDTH = 32;
 
 /**
  * The semester at a glance: one bar per week, height by projected hours,
@@ -42,25 +44,28 @@ export function WeekStrip({
   const peak = Math.max(capacity, ...loads.map((l) => Math.max(l.hours, capacityOf(l.week))));
   const styles = useStyles(makeStyles);
   const theme = useTheme();
+  const step = peak <= 20 ? 5 : 10;
+  // Do not round the peak: the bars and every annotation share the old scale.
+  const ticks = Array.from({ length: Math.floor(peak / step) + 1 }, (_, i) => i * step);
+  const selectedIndex = loads.findIndex((load) => load.week === selectedWeek);
+  const selected = loads[selectedIndex];
 
   return (
     <View>
-      <View style={styles.strip}>
-        {/* One piece of dashed line per week, so it steps at a week with its own hours (#148). */}
-        {loads.map((load, i) => (
-          <View
-            key={`line-${load.week}`}
-            testID={`capacity-line-${load.week}`}
-            style={[
-              styles.capacityLine,
-              {
-                left: `${(i / loads.length) * 100}%`,
-                width: `${100 / loads.length}%`,
-                bottom: (capacityOf(load.week) / peak) * STRIP_HEIGHT,
-              },
-            ]}
-          />
-        ))}
+      <View style={styles.plotRow}>
+        <View testID="hours-scale" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.scale}>
+          {ticks.map((tick) => (
+            <Text key={tick} testID={`hours-tick-${tick}`}
+              style={[styles.scaleLabel, { bottom: tick / peak * STRIP_HEIGHT - 7 }]}>
+              {tick === 0 ? '0' : `${tick} h`}
+            </Text>
+          ))}
+        </View>
+        <View style={styles.strip}>
+          {ticks.map((tick) => (
+            <View key={tick} testID={`hours-grid-${tick}`} accessible={false} pointerEvents="none"
+              style={[styles.grid, { bottom: tick / peak * STRIP_HEIGHT }]} />
+          ))}
         {loads.map((load) => (
           <View key={load.week} style={styles.column}>
             <Pressable
@@ -84,6 +89,35 @@ export function WeekStrip({
             />
           </View>
         ))}
+          {/* Real filled dashes also render on iOS, unlike a one-sided dashed border.
+              Draw after and above the bars without taking their taps. */}
+          {loads.map((load, i) => (
+            <View key={`line-${load.week}`} testID={`capacity-line-${load.week}`}
+              pointerEvents="none" accessible={false}
+              style={[styles.capacityLine, {
+                left: `${i / loads.length * 100}%`, width: `${100 / loads.length}%`,
+                bottom: capacityOf(load.week) / peak * STRIP_HEIGHT,
+              }]}>
+              {[0, 1, 2].map((dash) => (
+                <View key={dash} testID={`capacity-dash-${load.week}-${dash}`} style={styles.dash} />
+              ))}
+            </View>
+          ))}
+          {selected && (
+            <Text testID="selected-week-hours" accessible={false} pointerEvents="none"
+              style={[styles.selectedHours, {
+                left: `${(selectedIndex + 0.5) / loads.length * 100}%`,
+                bottom: Math.max(2, selected.hours / peak * STRIP_HEIGHT) + 4,
+              }]}>
+              {wholeHours(selected.hours)} h
+            </Text>
+          )}
+        </View>
+        <View style={styles.capacityLabelGutter} accessible={false} importantForAccessibility="no-hide-descendants">
+          <Text testID="capacity-label" style={[styles.capacityLabel, { bottom: capacity / peak * STRIP_HEIGHT - 7 }]}>
+            {capacity} h
+          </Text>
+        </View>
       </View>
 
       <View style={styles.axis}>
@@ -120,7 +154,16 @@ export function WeekStrip({
 
 const makeStyles = (theme: Theme) => StyleSheet.create(
 {
+  plotRow: { flexDirection: 'row', paddingTop: 20 },
+  scale: { width: SCALE_WIDTH, height: STRIP_HEIGHT },
+  scaleLabel: { position: 'absolute', right: 5, fontSize: 11, lineHeight: 14, color: theme.muted },
+  grid: { position: 'absolute', left: 0, right: 0, height: 0.5, backgroundColor: theme.rule },
+  capacityLabelGutter: { width: CAPACITY_LABEL_WIDTH, height: STRIP_HEIGHT },
+  capacityLabel: { position: 'absolute', right: 0, fontSize: 11, lineHeight: 14, color: theme.muted },
+  selectedHours: { position: 'absolute', marginLeft: -16, width: 32, zIndex: 3,
+    backgroundColor: theme.surface, textAlign: 'center', fontSize: 11, lineHeight: 14, color: theme.ink },
   strip: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'flex-end',
     height: STRIP_HEIGHT,
@@ -129,14 +172,16 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
   },
   capacityLine: {
     position: 'absolute',
-    borderTopWidth: 1,
-    borderTopColor: theme.faint,
-    borderStyle: 'dashed',
+    flexDirection: 'row',
+    height: 1.5,
+    zIndex: 2,
+    elevation: 2,
   },
-  column: { flex: 1, paddingHorizontal: 1.5, justifyContent: 'flex-end' },
+  dash: { height: 1.5, flex: 1, marginHorizontal: 0.75, backgroundColor: theme.muted },
+  column: { flex: 1, paddingHorizontal: 1.5, justifyContent: 'flex-end', zIndex: 1 },
   bar: { width: '100%', borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   barSelected: { borderWidth: 1.5, borderColor: theme.ink },
-  axis: { flexDirection: 'row', marginTop: theme.space.xs },
+  axis: { flexDirection: 'row', marginTop: theme.space.xs, marginLeft: SCALE_WIDTH, marginRight: CAPACITY_LABEL_WIDTH },
   axisColumn: { flex: 1, alignItems: 'center' },
   axisLabel: {
     textAlign: 'center',

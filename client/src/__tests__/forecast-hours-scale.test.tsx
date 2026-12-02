@@ -1,0 +1,122 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import React from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+import Forecast from '../app/(tabs)/index';
+import { WeekHoursEditor } from '../components/WeekHoursEditor';
+import { WeekStrip } from '../components/WeekStrip';
+import { SemesterProvider } from '../state/semester-store';
+import { wallSemester } from '../testing/fixtures';
+import { theme } from '../theme';
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
+describe('Forecast hours scale (#241)', () => {
+  it.each([
+    [10, [0, 5, 10]],
+    [20, [0, 5, 10, 15, 20]],
+    [27, [0, 10, 20]],
+    [30, [0, 10, 20, 30]],
+  ])('uses round ticks without changing the actual peak %s scale', (peak, ticks) => {
+    render(<WeekStrip loads={[{ week: 1, hours: peak }]} capacity={5} currentWeek={1}
+      selectedWeek={1} wallWeek={null} onSelectWeek={jest.fn()} />);
+    expect(screen.getByTestId('hours-scale', { includeHiddenElements: true }).props.accessible).toBe(false);
+    expect(screen.getByTestId('hours-scale', { includeHiddenElements: true }).props.importantForAccessibility).toBe('no-hide-descendants');
+    for (const tick of ticks) {
+      expect(screen.getByTestId(`hours-tick-${tick}`, { includeHiddenElements: true })).toHaveTextContent(tick === 0 ? '0' : `${tick} h`);
+      expect(screen.getByTestId(`hours-grid-${tick}`)).toHaveStyle({ bottom: tick / peak * 140, height: 0.5 });
+    }
+    expect(screen.getByTestId('week-bar-1')).toHaveStyle({ height: 140 });
+    expect(screen.queryByTestId(`hours-grid-${ticks[ticks.length - 1] + (peak <= 20 ? 5 : 10)}`)).toBeNull();
+  });
+
+  it('keeps stepped capacity dashes above bars without blocking taps', () => {
+    const select = jest.fn();
+    render(<WeekStrip loads={[{ week: 1, hours: 9 }, { week: 2, hours: 30 }]}
+      capacity={15} capacityOf={(week) => week === 1 ? 5 : 15}
+      currentWeek={1} selectedWeek={1} wallWeek={2} onSelectWeek={select} />);
+    const line = screen.getByTestId('capacity-line-1');
+    expect(line.props.pointerEvents).toBe('none');
+    expect(line).toHaveStyle({ bottom: 5 / 30 * 140, zIndex: 2, elevation: 2 });
+    expect(StyleSheet.flatten(line.props.style).borderTopWidth).toBeUndefined();
+    expect(screen.getByTestId('capacity-dash-1-0')).toHaveStyle({ height: 1.5, backgroundColor: theme.muted });
+    expect(screen.getByTestId('capacity-label', { includeHiddenElements: true })).toHaveTextContent('15 h');
+    expect(screen.getByTestId('selected-week-hours')).toHaveTextContent('9 h');
+    expect(screen.getByTestId('selected-week-hours')).toHaveStyle({ zIndex: 3 });
+    fireEvent.press(screen.getByTestId('week-bar-1'));
+    expect(select).toHaveBeenCalledWith(1);
+    expect(screen.getByTestId('week-bar-1').props.accessibilityLabel).toBe('Week 1, 9 hours, you set aside 5 that week');
+  });
+
+  it('rounds the selected hours and scales to a larger per-week capacity', () => {
+    render(<WeekStrip loads={[{ week: 1, hours: 8.6 }]} capacity={15} capacityOf={() => 40}
+      currentWeek={1} selectedWeek={1} wallWeek={null} onSelectWeek={jest.fn()} />);
+    expect(screen.getByTestId('selected-week-hours')).toHaveTextContent('9 h');
+    expect(screen.getByTestId('week-bar-1')).toHaveStyle({ height: 8.6 / 40 * 140 });
+    expect(screen.getByTestId('hours-grid-40')).toHaveStyle({ bottom: 140 });
+  });
+});
+
+describe('one-week save feedback', () => {
+  it('confirms a successful save, calls back, and hides feedback on a different week', async () => {
+    const props = { week: 9, weeklyCapacity: 15, ownHours: null, onSave: jest.fn(async () => {}), onSaved: jest.fn() };
+    const view = render(<WeekHoursEditor {...props} />);
+    fireEvent.press(screen.getByTestId('own-week-hours-change'));
+    fireEvent.changeText(screen.getByTestId('own-week-hours-input'), '5');
+    fireEvent.press(screen.getByTestId('own-week-hours-save'));
+    await act(async () => {});
+    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent("Saved. Week 9's line is now at 5 hours; the rest stay at 15.");
+    expect(screen.getByTestId('own-week-hours-saved').props.accessibilityLiveRegion).toBe('polite');
+    expect(props.onSaved).toHaveBeenCalledTimes(1);
+    view.rerender(<WeekHoursEditor {...props} week={10} />);
+    expect(screen.queryByTestId('own-week-hours-saved')).toBeNull();
+    view.rerender(<WeekHoursEditor {...props} />);
+    expect(screen.queryByTestId('own-week-hours-saved')).toBeNull();
+  });
+
+  it('confirms clearing back to the weekly number', async () => {
+    const props = { week: 9, weeklyCapacity: 15, ownHours: 5, onSave: jest.fn(async () => {}), onSaved: jest.fn() };
+    render(<WeekHoursEditor {...props} />);
+    fireEvent.press(screen.getByTestId('own-week-hours-clear'));
+    await act(async () => {});
+    expect(props.onSave).toHaveBeenCalledWith(null);
+    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent('Saved. Week 9 uses your weekly 15 hours again.');
+    expect(props.onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not announce or scroll after a failed save', async () => {
+    const props = { week: 9, weeklyCapacity: 15, ownHours: 5, onSave: jest.fn(async () => { throw new Error('offline'); }), onSaved: jest.fn() };
+    render(<WeekHoursEditor {...props} />);
+    fireEvent.press(screen.getByTestId('own-week-hours-clear'));
+    await act(async () => {});
+    expect(screen.queryByTestId('own-week-hours-saved')).toBeNull();
+    expect(props.onSaved).not.toHaveBeenCalled();
+  });
+
+  it('does not announce or scroll an old save after a different week is selected', async () => {
+    let finish!: () => void;
+    const props = { week: 9, weeklyCapacity: 15, ownHours: 5,
+      onSave: () => new Promise<void>((resolve) => { finish = resolve; }), onSaved: jest.fn() };
+    const view = render(<WeekHoursEditor {...props} />);
+    fireEvent.press(screen.getByTestId('own-week-hours-clear'));
+    view.rerender(<WeekHoursEditor {...props} week={10} />);
+    await act(async () => { finish(); });
+    expect(screen.queryByTestId('own-week-hours-saved')).toBeNull();
+    expect(props.onSaved).not.toHaveBeenCalled();
+  });
+
+  it('scrolls Forecast back to the measured chart card after saving', async () => {
+    const scroll = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    try {
+      render(<SemesterProvider initial={wallSemester}><Forecast /></SemesterProvider>);
+      fireEvent(screen.getByTestId('forecast-chart'), 'layout', { nativeEvent: { layout: { y: 120 } } });
+      fireEvent.press(screen.getByTestId('week-bar-9'));
+      fireEvent.press(screen.getByTestId('own-week-hours-change'));
+      fireEvent.changeText(screen.getByTestId('own-week-hours-input'), '5');
+      fireEvent.press(screen.getByTestId('own-week-hours-save'));
+      await act(async () => {});
+      expect(scroll).toHaveBeenCalledWith({ y: 120, animated: true });
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+});
