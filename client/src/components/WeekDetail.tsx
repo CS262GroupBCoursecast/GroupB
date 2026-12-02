@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Course } from '../lib/types';
+import { earlierStart } from '../lib/tasks';
 import { hoursLabel, WeekAssignment, wholeHours } from '../lib/workload';
 import { theme } from '../theme';
 
@@ -10,6 +11,10 @@ type Props = {
   hours: number;
   assignments: WeekAssignment[];
   courses: Course[];
+  currentWeek: number;
+  /** Same week-specific capacity source as the Forecast bars. */
+  capacityOf: (week: number) => number;
+  onOpenTask: (id: string) => void;
   /** Drawn under the assignments: the week's own hours (#148), on Forecast. */
   footer?: React.ReactNode;
 };
@@ -18,7 +23,7 @@ type Props = {
  * Which assignments make up one week of the strip. Tapping a bar shows this,
  * so a tall bar can be traced back to the work that built it.
  */
-export function WeekDetail({ week, hours, assignments, courses, footer }: Props) {
+export function WeekDetail({ week, hours, assignments, courses, footer, currentWeek, capacityOf, onOpenTask }: Props) {
   const courseCode = (id: string) =>
     courses.find((course) => course.id === id)?.code ?? '';
 
@@ -31,15 +36,20 @@ export function WeekDetail({ week, hours, assignments, courses, footer }: Props)
       {assignments.length === 0 ? (
         <Text style={styles.empty}>No work in week {week}.</Text>
       ) : (
-        assignments.map(({ task, hours: share }) => (
-          <View key={task.id} style={styles.row}>
+        assignments.map(({ task, hours: share }) => {
+          const start = earlierStart(task, capacityOf(task.dueWeek));
+          return (
+          <Pressable key={task.id} style={styles.row} accessibilityRole="button"
+            accessibilityLabel={`${task.title}, ${courseCode(task.courseId)}`} onPress={() => onOpenTask(task.id)}>
             <View style={styles.main}>
               <Text style={styles.course}>{courseCode(task.courseId)}</Text>
               <Text style={styles.title}>{task.title}</Text>
+              {start !== null && <Text style={styles.start}>{start <= currentWeek ? 'Start now' : `Start in week ${start}`}</Text>}
             </View>
             <Text style={styles.hours}>{hoursLabel(share)}</Text>
-          </View>
-        ))
+          </Pressable>
+          );
+        })
       )}
       {footer}
     </View>
@@ -63,7 +73,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   empty: { fontSize: 13, color: theme.muted },
+  start: { fontSize: 12, color: theme.accent, marginTop: 2 },
   row: {
+    minHeight: 44,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

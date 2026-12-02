@@ -112,3 +112,10 @@ export function startPhrase(task: Pick<Task, 'title' | 'category'>): string {
   const verb = task.category === 'exam' ? 'studying for' : task.category === 'reading' ? 'reading' : 'working on';
   return `Start ${verb} ${task.title}`;
 }
+
+/** Show start guidance only when an unfinished, estimated task needs an earlier week. */
+export function earlierStart(task: Task, capacity: number): number | null {
+  if (task.done || task.estimatedHours === null) return null;
+  const start = plannedStart(task, capacity);
+  return start < task.dueWeek ? start : null;
+}

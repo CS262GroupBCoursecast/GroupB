@@ -1,4 +1,6 @@
 import React from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Font from 'expo-font';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import Forecast from '../app/(tabs)/index';
 import TaskDetail from '../app/task/[id]';
@@ -9,6 +11,7 @@ import { Semester, Task } from '../lib/types';
 const mockPush = jest.fn();
 let mockId = 'proj';
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => ({ id: mockId }) }));
+beforeAll(async () => { await Font.loadAsync(Ionicons.font); });
 beforeEach(() => { mockPush.mockClear(); mockId = 'proj'; });
 function details(change: Partial<Task> = {}, currentWeek = 3, weekHours: Semester['weekHours'] = []) {
   const task = { ...wallSemester.tasks[0], ...change };
@@ -39,7 +42,7 @@ describe('#245 start guidance', () => {
     expect(screen.queryByTestId('task-start-explanation')).toBeNull();
   });
   it('uses the due week own capacity and wholeHours rounding', () => {
-    details({ estimatedHours: 20.2, spreadWeeks: 1 }, 3, [{ week: 6, hours: 5 }]);
+    details({ estimatedHours: 20.2, spreadWeeks: 1 }, 1, [{ week: 6, hours: 5 }]);
     expect(screen.getByTestId('task-start').props.accessibilityLabel).toBe('Start: Week 2');
     expect(screen.getByText('Starting in week 2 spreads its 21 hours so week 6 fits.')).toBeTruthy();
   });
@@ -63,7 +66,7 @@ describe('#245 start guidance', () => {
     expect(screen.queryByText(/^Start (in week|now)/)).toBeNull();
   });
   it('uses the same own-week capacity in the week list', () => {
-    forecast({ ...wallSemester, weekHours: [{ week: 6, hours: 5 }] });
+    forecast({ ...wallSemester, currentWeek: 1, weekHours: [{ week: 6, hours: 5 }] });
     fireEvent.press(screen.getByTestId('week-bar-6'));
     expect(screen.getByText('Start in week 3')).toBeTruthy();
   });

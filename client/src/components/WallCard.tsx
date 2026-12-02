@@ -19,6 +19,8 @@ type Props = {
   recommendationCourse?: string;
   /** Opens the planning view for the week. */
   onPlan: () => void;
+  /** Opens the assignment named in the recommendation. */
+  onOpenTask: (id: string) => void;
 };
 
 /** White at partial strength, for the quieter text on the teal card. */
@@ -38,6 +40,7 @@ export function WallCard({
   recommendation,
   recommendationCourse,
   onPlan,
+  onOpenTask,
 }: Props) {
   if (wall === null) {
     return (
@@ -73,13 +76,18 @@ export function WallCard({
               {recommendationCourse}
             </Text>
           )}
-          <Text style={styles.headline}>
+          <Pressable accessibilityRole="link" style={styles.recommendationLink}
+            accessibilityLabel={`${startPhrase(recommendation.task)} ${recommendation.startWeek <= currentWeek ? 'now' : `in week ${recommendation.startWeek}`}.`}
+            onPress={() => onOpenTask(recommendation.task.id)}>
+          <Text style={[styles.headline, styles.linkTitle]}>
             {startPhrase(recommendation.task)}{' '}
             {recommendation.startWeek <= currentWeek
               ? 'now'
               : `in week ${recommendation.startWeek}`}
             .
           </Text>
+          <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+          </Pressable>
           <Text style={styles.why}>
             About {wholeHours(recommendation.task.estimatedHours ?? 0)} hours of work.
           </Text>
@@ -115,6 +123,8 @@ export function WallCard({
 }
 
 const styles = StyleSheet.create({
+  recommendationLink: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  linkTitle: { flex: 1, textDecorationLine: 'underline' },
   course: { color: ON_ACCENT_SOFT, fontSize: 13, fontWeight: '700' },
   card: {
     backgroundColor: theme.accent,

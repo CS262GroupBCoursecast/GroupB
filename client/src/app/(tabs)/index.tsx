@@ -125,7 +125,7 @@ export default function SemesterScreen() {
   const wall = nextWall(loads, capacityOf, semester.currentWeek);
   const period = wall && crunchPeriodAt(loads, capacityOf, wall.week);
   const recommendation =
-    wall && recommendStart(semester.tasks, wall.week, semester.weeklyCapacity);
+    wall && recommendStart(semester.tasks, wall.week, capacityOf(wall.week));
   // Which class the recommended assignment is for: "Midterm 1" alone could be any course.
   const courseLabel = (courseId: string | undefined) => {
     const course = semester.courses.find((c) => c.id === courseId);
@@ -207,6 +207,9 @@ export default function SemesterScreen() {
             hours={hoursInWeek(loads, openWeek)}
             assignments={assignmentsInWeek(semester.tasks, openWeek)}
             courses={semester.courses}
+            currentWeek={semester.currentWeek}
+            capacityOf={capacityOf}
+            onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
             footer={
               <WeekHoursEditor
                 key={openWeek}
@@ -227,6 +230,7 @@ export default function SemesterScreen() {
           recommendation={recommendation}
           recommendationCourse={courseLabel(recommendation?.task.courseId)}
           onPlan={() => router.push('/week')}
+          onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
         />
 
         <View style={styles.rows}>

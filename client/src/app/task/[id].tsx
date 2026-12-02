@@ -8,7 +8,9 @@ import { CATEGORY_INFO } from '../../lib/categories';
 import { MAX_ESTIMATE_HOURS } from '../../lib/estimate';
 import { checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
 import { Task, WEEKS_IN_SEMESTER } from '../../lib/types';
-import { hoursLabel } from '../../lib/workload';
+import { capacityByWeek } from '../../lib/capacity';
+import { earlierStart } from '../../lib/tasks';
+import { hoursLabel, wholeHours } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
 import { theme } from '../../theme';
 
@@ -107,6 +109,7 @@ export default function TaskDetailScreen() {
   const course = semester.courses.find((c) => c.id === task.courseId);
   const kind = task.category === undefined ? 'Not sorted' : CATEGORY_INFO[task.category].label;
   const spread = spreadText(task);
+  const start = earlierStart(task, capacityByWeek(semester)(task.dueWeek));
 
   const type = (field: keyof TaskEditText) => (value: string) => {
     setText((current) => ({ ...current, [field]: value }));
@@ -167,11 +170,18 @@ export default function TaskDetailScreen() {
 
       <View style={styles.card}>
         <Detail testID="task-due" label="Due" value={dueText(task, semester.currentWeek)} />
+        {start !== null && <Detail testID="task-start" label="Start" value={start <= semester.currentWeek ? 'Now' : `Week ${start}`} />}
         {spread !== null && <Detail testID="task-spread" label="Worked on" value={spread} />}
         <Detail testID="task-kind" label="Kind" value={kind} />
         <Detail testID="task-status" label="Status" value={task.done ? 'Done' : 'To do'} />
         <Detail testID="task-hours" label="Estimated hours" value={hoursText(task.estimatedHours)} />
       </View>
+
+      {start !== null && (
+        <Text testID="task-start-explanation" style={styles.help}>
+          {start <= semester.currentWeek ? 'Starting now' : `Starting in week ${start}`} spreads its {wholeHours(task.estimatedHours!)} hours so week {task.dueWeek} fits.
+        </Text>
+      )}
 
       <Pressable
         testID="task-toggle-done"
