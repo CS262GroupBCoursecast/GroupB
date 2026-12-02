@@ -154,6 +154,22 @@ export async function loadSampleSemester(): Promise<Semester> {
 }
 
 /**
+ * POST /semester/sample/clear (#262). Takes the sample back out and returns
+ * the semester left. A 409 means it was already cleared (another tap or
+ * device got there first), so the saved semester is fetched instead.
+ */
+export async function clearSampleSemester(): Promise<Semester> {
+  const response = await send('/semester/sample/clear', { method: 'POST' });
+  if (response.status === 409) return fetchSemester();
+  if (!response.ok) {
+    throw new Error((await serverErrorMessage(response)) ?? `The server answered ${response.status}`);
+  }
+  const json: unknown = await response.json();
+  if (!isSemester(json)) throw new Error('The server sent invalid semester data');
+  return json;
+}
+
+/**
  * PATCH /semester (US-32). Saves the hours the student has each week, and
  * returns the hours the server now holds. Rejects with a message the user
  * can read.

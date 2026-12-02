@@ -252,6 +252,12 @@ Issue #240: `toggleDone` saves `{ done }` through the same `saveTask`/`persistTa
 
 `loadSampleSemester()` in `api.ts` sends POST /semester/sample without a body. On 409 it fetches the existing semester instead. Other failures preserve the server message and leave the current semester untouched.
 
+`clearSample()` (#262) takes the sample back out. Like `removeCourse`, it waits for the server and then replaces the semester with the one the server returns; if that fails, it rejects and nothing changes. `canClearSample` is false with `initial`, where the sample is all there is. `clearSampleSemester()` in `api.ts` sends POST /semester/sample/clear; on 409 (already cleared) it fetches the saved semester instead.
+
+### `src/components/SampleBanner.tsx` and `src/lib/sample.ts`
+
+`SampleBanner` sits under the header on Forecast, This week and Courses while the semester holds any sample task (`hasSample` in `lib/sample.ts`, which compares task ids with the sample in `src/data/semester.ts`). It says the semester is the sample and offers Clear sample, which asks first through `confirmAction`. A failure shows the server's message under the button. Tests: `src/__tests__/clear-sample.test.tsx` and `src/lib/clear-sample-api.test.ts`.
+
 ### `src/components/EmptyState.tsx`
 
 `EmptyState` pairs a title and a sentence with actions. `EmptyAction` provides an accessible busy button. `EmptySemesterScreen` shares the sample action and error across Forecast, This week and Courses when there are no courses, replacing their figures and empty sections. Syllabus uses `EmptyState` to explain that a course comes first and offers Go to Courses instead of an empty picker. It does not request AI availability without a course.
@@ -524,6 +530,10 @@ Implements the `Store` interface using `@supabase/supabase-js`. It reads and wri
 ### `server/src/data/task-ids.ts`
 
 `nextTaskId(courseId, taken)` gives each task added through POST /tasks the first free `<course>-syl-N` id. Both stores use it, so an added task gets the same kind of id either way.
+
+### `server/src/data/clear-sample.ts`
+
+`clearSample(store, userId)` (#262) takes the sample back out for `POST /semester/sample/clear`. Because a student's own tasks always get `<course>-syl-N` ids, a task whose id is in the sample is the sample's. Each sample course with no work of the student's own is left through `leaveCourse`; a sample course the student added work to keeps that work and loses only its sample tasks. It returns false (the route's 409) when no sample task is left. It uses only `Store` methods, so it works the same with either store. It is not one transaction: if it stops partway, calling it again finishes. Tests: `server/src/__tests__/clear-sample.test.ts`.
 
 ### `server/src/data/create-store.ts`
 

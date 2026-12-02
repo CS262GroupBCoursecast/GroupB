@@ -8,6 +8,7 @@ import { EmptySemesterScreen } from '../../components/EmptyState';
 import { LoadPill } from '../../components/LoadPill';
 import { LogOutButton } from '../../components/LogOutButton';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { SampleBanner } from '../../components/SampleBanner';
 import { SummaryRow } from '../../components/SummaryRow';
 import { WallCard } from '../../components/WallCard';
 import { WeekDetail } from '../../components/WeekDetail';
@@ -160,6 +161,8 @@ export default function SemesterScreen() {
             </>
           }
         />
+
+        <SampleBanner />
 
         {reminder !== null && (
           <ReminderCard

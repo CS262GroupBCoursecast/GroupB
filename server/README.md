@@ -244,6 +244,7 @@ curl -b cookies.txt http://localhost:3000/semester
 | POST | `/courses` | Trim code and name, create a new course and enroll the caller | 201 with the course | 400 for invalid text; 409 with error and existing course for a duplicate code |
 | GET | `/semester` | Shared calendar with this student's capacity, weeks with their own hours (`weekHours`), enrolled courses and tasks; new accounts are empty with capacity 15 | 200 | |
 | POST | `/semester/sample` | Enroll in five sample courses, copy 36 tasks; use capacity 15 only when unset | 201 with the whole semester | 409 if any enrollment or task already exists |
+| POST | `/semester/sample/clear` | Remove the sample's tasks and every sample course without the student's own work (#262); weekly hours stay | 200 with the semester left | 409 if no sample task is left |
 | GET | `/courses` | All courses | 200 | |
 | GET | `/courses/:id` | One course | 200 | 404 |
 | GET | `/tasks` | All tasks. Filters: `?courseId=`, `?week=`, `?done=true\|false` | 200 | 400 bad `week` or `done` |

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorView, LoadingView } from '../components/ServerStatus';
-import { fetchSemester, leaveCourse, loadSampleSemester, saveWeekHours, saveWeeklyCapacity, TaskChange, updateTask } from '../lib/api';
+import { clearSampleSemester, fetchSemester, leaveCourse, loadSampleSemester, saveWeekHours, saveWeeklyCapacity, TaskChange, updateTask } from '../lib/api';
 import { Course, Semester, Task, WeekHours } from '../lib/types';
 
 /**
@@ -23,6 +23,13 @@ type SemesterStore = {
   loadingSample: boolean;
   sampleError: string | null;
   loadSample: () => Promise<void>;
+  /** True when the sample can be taken back out here (only with the server, #262). */
+  canClearSample: boolean;
+  /**
+   * Takes the sample back out, keeping the student's own work (#262). Saves
+   * first; rejects, changing nothing, when it could not be cleared.
+   */
+  clearSample: () => Promise<void>;
   /** Adds a course the server has already enrolled. */
   addCourse: (course: Course) => void;
   /**
@@ -164,6 +171,7 @@ function SemesterFromServer({ children }: { children: React.ReactNode }) {
       saveWeek={saveWeekOnServer}
       leave={leaveOnServer}
       fetchSample={loadSampleSemester}
+      clearSampleOnServer={clearSampleSemester}
       fromServer
     >
       {children}
@@ -181,6 +189,7 @@ function SemesterState({
   leave,
   fromServer,
   fetchSample,
+  clearSampleOnServer,
 }: {
   children: React.ReactNode;
   initial: Semester;
@@ -190,6 +199,7 @@ function SemesterState({
   leave: LeaveCourse;
   fromServer: boolean;
   fetchSample?: () => Promise<Semester>;
+  clearSampleOnServer?: () => Promise<Semester>;
 }) {
   const [semester, setSemester] = useState<Semester>(initial);
   const [loadingSample, setLoadingSample] = useState(false);
@@ -243,6 +253,12 @@ function SemesterState({
             setLoadingSample(false);
           }
         },
+        canClearSample: clearSampleOnServer !== undefined,
+        // Saved first, like removeCourse: the sample only goes once the server took it out.
+        clearSample: async () => {
+          if (!clearSampleOnServer) return;
+          setSemester(await clearSampleOnServer());
+        },
         addCourse: (course: Course) => setSemester((current) => current.courses.some((item) => item.id === course.id)
           ? current : { ...current, courses: [...current.courses, course] }),
         // Saved first, so a course only disappears once it was really removed.
@@ -281,7 +297,7 @@ function SemesterState({
         },
       };
     },
-    [semester, saveCapacity, persistTask, saveWeek, leave, fetchSample, loadingSample, sampleError, fromServer]
+    [semester, saveCapacity, persistTask, saveWeek, leave, fetchSample, clearSampleOnServer, loadingSample, sampleError, fromServer]
   );
 
   return (

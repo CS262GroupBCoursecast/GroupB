@@ -7,6 +7,7 @@ import { EmptySemesterScreen } from '../../components/EmptyState';
 import { CalendarLinkCard } from '../../components/CalendarLinkCard';
 import { CourseCards } from '../../components/CourseCards';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { SampleBanner } from '../../components/SampleBanner';
 import { SpikeNotice } from '../../components/SpikeNotice';
 import { capacityByWeek } from '../../lib/capacity';
 import { SyllabusReminder } from '../../components/SyllabusReminder';
@@ -80,6 +81,8 @@ export default function CoursesScreen() {
             </Pressable>
           }
         />
+
+        <SampleBanner />
 
         <SectionTitle icon="school" title="Your courses" note="Bars show each course's hours by week" />
         {process.env.EXPO_PUBLIC_USE_FIXTURE !== '1' && (

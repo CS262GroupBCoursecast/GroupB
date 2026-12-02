@@ -418,6 +418,8 @@ One optional row per student holds `weekly_capacity NUMERIC NOT NULL CHECK (week
 
 `GET /semester` starts empty for a new account. `POST /semester/sample` enrolls the student in the five shared catalog courses, copies the 36 tasks with that student's owner ID and uses capacity 15 only if the student has not already chosen their hours. Existing enrollments or tasks produce 409. The `load_sample_semester` function locks the student row and performs the copy in one transaction, so a failure leaves no partial sample and concurrent requests cannot both load it. Only the server's service role may execute it.
 
+`POST /semester/sample/clear` (#262) undoes the sample without a new database function: it deletes the student's sample tasks and leaves each sample course that has none of the student's own tasks, through the same calls as deleting a task and removing a course. Shared catalog courses stay.
+
 On an existing database, `migration_own_semester.sql` removes only tasks whose `user_id` is null before setting the owner column non-null and replacing the primary key. A second run preserves all owned tasks. Courses, saved reviews and other shared course data stay intact. `seed.sql` creates only the calendar and five catalog courses; it does not seed tasks or student enrollments.
 
 ### 3.9 `calendar_links` (#164, US-48)
