@@ -26,12 +26,12 @@ type Props = {
   markedDone?: boolean;
   /** Marks the task not done again. Used while `markedDone` is true. */
   onUndo?: () => void;
+  savingDone?: boolean;
 };
 
 /**
- * One assignment as a row: category tile, title and details, and a circular
- * checkbox. Tapping the tile or the title opens the details (US-44). A circle reads as a state to toggle rather than an action
- * competing with the title for attention.
+ * One assignment as a row: category tile, title/details, and a labelled Done
+ * checkbox. Tapping the tile or title opens the details (US-44).
  */
 export function TaskRow({
   task,
@@ -43,6 +43,7 @@ export function TaskRow({
   onOpen,
   markedDone = false,
   onUndo,
+  savingDone = false,
 }: Props) {
   /** The line under the title: overdue, course, hours (or the estimate box), start now. */
   const meta = (estimateBox: React.ReactNode) => (
@@ -111,6 +112,7 @@ export function TaskRow({
               accessibilityRole="button"
               accessibilityLabel={`Undo marking ${task.title} done`}
               hitSlop={8}
+              disabled={savingDone}
               onPress={onUndo}
             >
               <Text style={styles.undo}>Undo</Text>
@@ -119,22 +121,23 @@ export function TaskRow({
         )}
       </View>
 
-      {/* A faint tick inside the circle says what tapping it does. */}
-      {/* Once ticked, the circle fills in, and tapping it again is the same as Undo. */}
       <Pressable
         testID={`done-${task.id}`}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: markedDone }}
+        accessibilityState={{ checked: markedDone, disabled: savingDone }}
         accessibilityLabel={markedDone ? `Mark ${task.title} not done` : `Mark ${task.title} done`}
         accessibilityHint={markedDone ? 'Puts its hours back on the forecast' : 'Takes its hours off the forecast'}
         hitSlop={10}
+        disabled={savingDone}
+        style={[styles.doneButton, markedDone && styles.doneButtonOn, savingDone && styles.doneButtonBusy]}
         onPress={markedDone ? onUndo : onDone}
       >
         <Ionicons
-          name={markedDone ? 'checkmark-circle' : 'checkmark-circle-outline'}
-          size={30}
-          color={markedDone ? theme.accent : theme.faint}
+          name="checkmark"
+          size={18}
+          color={markedDone ? theme.surface : theme.accent}
         />
+        <Text style={[styles.doneLabel, markedDone && styles.doneLabelOn]}>Done</Text>
       </Pressable>
     </View>
   );
@@ -155,6 +158,15 @@ const styles = StyleSheet.create({
     gap: theme.space.sm,
   },
   openArea: { flex: 1, gap: 2 },
+  doneButton: {
+    minHeight: 44, minWidth: 76, flexShrink: 0, borderRadius: 22,
+    borderWidth: 1.5, borderColor: theme.accent, backgroundColor: theme.surface,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 10,
+  },
+  doneButtonOn: { backgroundColor: theme.accent },
+  doneButtonBusy: { opacity: 0.6 },
+  doneLabel: { color: theme.accent, fontSize: 13, fontWeight: '700' },
+  doneLabelOn: { color: theme.surface },
   openTop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   // Lines under the title that sit outside the pressable area line up with the title.
   below: { paddingLeft: TILE_INDENT },

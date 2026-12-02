@@ -240,7 +240,7 @@ No state library. If you know `useState` and `useContext`, you know this file.
 
 `SemesterState` holds the shared semester and its updates. Initial loading stays in `SemesterFromServer`.
 
-For now `toggleDone` and `setEstimate` change the semester in memory only. Saving them back to the server is a later step.
+Issue #240: `toggleDone` saves `{ done }` through the same `saveTask`/`persistTask` path before changing local state. The task API accepts and validates boolean `done`, and the store adopts the value returned by the server. Failures reject without changing the semester; callers show the error. Repeated taps for one task share its pending save. Undo follows the same path. Fixture mode uses the on-device persistence adapter.
 
 `addTasks` appends tasks the server has already saved (US-30).
 
@@ -299,15 +299,17 @@ US-32. The line under the week strip with **Change** beside it. Change opens a b
 
 ### `src/components/TaskRow.tsx`
 
-One assignment as a row on the This week screen: category tile, title, details (course, hours or "Add estimate", "Was week N", "start now") and a circle with a faint tick, so it reads as the thing to tap. The circle has `accessibilityRole="checkbox"` and a label naming the work it completes.
+One assignment as a row on the This week screen: category tile, title, details (course, hours or "Add estimate", "Was week N", "start now") and a labelled check-icon **Done** pill (minimum 44 points high, about 76 wide, no shrinking). Its outline/text/icon use the accent colour on the surface; `markedDone` fills it with accent and uses white text/icon. The pill has `accessibilityRole="checkbox"` and a label naming the work it completes.
 
-US-44: given `onOpen`, tapping the tile or the words opens the task's details (`app/task/[id].tsx`), and a › after the title says so. The bigger area is `accessible={false}`, so screen readers reach the same action through the title (a button named "Midterm, MATH 251") and can still reach **Add estimate** and **Undo** on their own. The tick circle is outside it.
+US-44: given `onOpen`, tapping the tile or the words opens the task's details (`app/task/[id].tsx`), and a › after the title says so. The bigger area is `accessible={false}`, so screen readers reach the same action through the title (a button named "Midterm, MATH 251") and can still reach **Add estimate** and **Undo** on their own. The Done pill is outside it. Its checkbox role, checked state, labels and hints stay the same; it is disabled while that task is being saved.
 
 ### `src/app/task/[id].tsx`, `src/lib/task-edit.ts`
 
 US-44 (#159). An assignment's details: its title, course, due week (with "overdue" when it is past and not done), the weeks a long task is worked on, its kind, whether it is done, and its hours. One card changes the due week and hours with one **Save**; the title is left out for now. `checkTaskEdit` (`lib/task-edit.ts`) checks them with the server's rules (week 1 to 15, hours more than 0 and up to 100 or blank) and returns only the fields that changed, so nothing is sent when nothing changed. Saving goes through the store's `saveTask`; if it fails, the screen says "Could not save, so nothing has changed." with the reason. The course and kind are not editable.
 
-US-45: with `markedDone`, the row stays where it is but looks finished: the title is struck through, the circle is filled, "Marked done" and an **Undo** link show under the details, and tapping the circle or Undo calls `onUndo`.
+US-45: with `markedDone`, the row stays where it is but looks finished: the title is struck through, the pill is filled, "Marked done" and an **Undo** link show under the details, and tapping the pill or Undo calls `onUndo`.
+
+Issue #240 adds a full-width completion button below the details facts: **Mark as done** (filled accent) or **Mark as not done** (outline), at least 44 points high. Both save through `toggleDone`, update Status only after success, keep the screen open and report a failed save without changing the task. Marking done opens `HoursReview` inline below the button; successful Save or Skip closes the question. Overdue tasks use the same behavior. The existing due-week/hours editor is unchanged.
 
 ### `src/components/CompletedTasks.tsx`
 
@@ -316,6 +318,8 @@ The finished work on the This week screen (US-31). It draws one "Completed (n)" 
 ### `src/components/HoursReview.tsx`
 
 US-23. The card This week shows when a task is ticked done: "How long did it take you?" with an hours box, Save, and Skip. The hours are checked with `parseEstimate` (more than 0, up to 100) before anything is sent, then stored with `addReview`, which the server saves in the `reviews` table. A thank-you replaces the box once saved; the server's message is shown if saving fails.
+
+The optional `closeOnSave` is used by assignment details to close only the inline question after a successful Save. Its default is false: the This week row still shows thanks and then Close, and Skip still closes without saving.
 
 ### `src/app/calendar.tsx`
 
@@ -430,10 +434,10 @@ It calls `weeklyLoad` and `nextWall` on every render. That is fine at this size 
 
 Route: `/week`
 
-Two figures (hours landing this week against capacity, and items left to do), then the outstanding work in `groupThisWeek`'s groups: Overdue, Due this week, Next week. Each `TaskRow` has a circular checkbox calling `toggleDone` and, when the task has no estimate, an **Add estimate** link calling `setEstimate`. Below the groups, `CompletedTasks` lists the done work behind a "Completed (n)" line, so a mistaken tap can be undone with `toggleDone`, and a **Later this semester** row counts the work due after next week and opens Forecast, where each week's bar lists it.
-Ticking a task done takes its hours off the figures and the forecast straight away, but the row stays in its group, marked done with Undo, and the HoursReview card (US-23) is drawn directly under it (US-45). The task moves to Completed only when the card is skipped, or saved and closed. Undo puts it back as not done and hides the card. Ticking a second task moves the first one on.
+Two figures (hours landing this week against capacity, and items left to do), then the outstanding work in `groupThisWeek`'s groups: Overdue, Due this week, Next week. Each `TaskRow` has a labelled Done pill calling `toggleDone` and, when the task has no estimate, an **Add estimate** link calling `saveTask`. Below the groups, `CompletedTasks` lists the done work behind a "Completed (n)" line, so a mistaken tap can be undone with `toggleDone`, and a **Later this semester** row counts the work due after next week and opens Forecast, where each week's bar lists it.
+Once the Done save succeeds, its hours leave the figures and forecast, but the row stays in its group, marked done with Undo, and the HoursReview card (US-23) is drawn directly under it (US-45). The task moves to Completed only when the card is skipped, or saved and closed. Undo puts it back as not done and hides the card. Ticking a second task moves the first one on.
 
-Tick the checkbox and three things happen at once: the task leaves the list, this week's hours drop, and the bar on screen 1 gets shorter. All from that one `done: true`.
+Done and Undo first save through the task API. A failed save keeps the task and figures unchanged and shows the error; successful completion keeps the existing Marked done / Undo and hours-review flow. CompletedTasks and Forecast UI are unchanged.
 
 ### `src/app/(tabs)/courses.tsx`: screen 3, Courses
 
@@ -676,7 +680,8 @@ npx jest --watch              # while you work
 | `src/__tests__/checkin-question.test.tsx` | 8 | #155, AI screen 2: the question and reason above the figures, no card with no question, Yes, the week and hours boxes for the course's open tasks, Save sending only what changed and the forecast redrawing, a bad week refused, None of these, a failed save keeping the card |
 | `src/__tests__/task-detail.test.tsx` | 46 | US-44: the row opening the details by its id and through the title for a screen reader, the tick and Add estimate still working on their own; what the details show (title, course, due, overdue, worked on, kind, status, hours, a missing task); changing the hours and due week, no title box, refusals and nothing saved when a box is wrong; saving on the server first, only what changed, what the server kept, a failed save changing nothing, Saving… and no double save; Add estimate on the row saved on the server, and kept open when it fails |
 | `src/lib/task-edit.test.ts` | 20 | US-44: `editTextFor` and `checkTaskEdit`: only the changed fields, blank hours clearing, and the week and hours limits |
-| `src/lib/update-task-api.test.ts` | 12 | `updateTask`: a JSON PATCH to /tasks/:id with only the given fields, a new due week, null to clear hours, an id kept inside its part of the address, the server's message, a missing task, an unreachable server, and replies that are not that task |
+| `src/__tests__/done-control.test.tsx` | 9 | #240: real mocked-fetch PATCH done true/false, reload persistence, save-before-change, repeated-tap coalescing, errors leaving state unchanged, server-kept done values, labelled row Done/Undo, overdue details Status, inline hours Save/Skip and failed row/detail saves |
+| `src/lib/update-task-api.test.ts` | 17 | `updateTask`: a JSON PATCH to /tasks/:id with only the given fields, a new due week, null to clear hours, an id kept inside its part of the address, the server's message, a missing task, an unreachable server, and replies that are not that task |
 | `src/__tests__/marked-done.test.tsx` | 8 | US-45: the ticked task staying in place marked done with Undo and not yet in Completed, the hours question directly under it, the figures dropping straight away, moving to Completed on Skip and on Save then Close, Undo and the filled circle putting it back, and a second tick moving the first task on |
 | `src/__tests__/current-week.test.tsx` | 22 | US-46: the Week N of 15 chip on Forecast, This week and Courses, following `currentWeek` rather than a fixed number, the semester name kept above the title, the old line gone, and "Now" under the current week on the strip, in its own column, moving with the semester, with every week number still drawn |
 | `src/__tests__/welcome.test.tsx `| 8 | US-47: the welcome's three steps on their own: step 1 text, Skip, the hours box filled with the current hours, saving new hours, the same hours not saved, a bad number and a failed save staying on step 2, Add a course and Later on step 3 | 
