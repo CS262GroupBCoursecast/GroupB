@@ -205,7 +205,7 @@ Every request goes through one helper, `send`, which adds the session (US-20) an
 
 Signing in (US-20), as [LOGIN_DESIGN.md](LOGIN_DESIGN.md) sets out. `auth.ts` holds the rules and does not import Better Auth, so they are tested without a phone or a server. An `Auth` can sign in, sign up, log out, say what each request should carry, and (optionally) `restore` a session kept from last time. There are three:
 
-- `createServerAuth(client, ...)` uses Better Auth's client. A refusal shows the server's own `message` ("Invalid email or password", "User already exists. Use another email.", "Password too short"), with a fallback for each status when there is none, and no connection says `Could not reach the server at <address>. Check your connection and try again.` When the app opens with no connection but a saved session, the student stays signed in; if that session has ended, the first request answers 401 and sends them back to Log in. Log out never fails on the phone: Better Auth's Expo plugin wipes the saved session before it even sends the request.
+- `createServerAuth(client, ...)` uses Better Auth's client. A login refusal with 401 or Better Auth's invalid-email-or-password message/code uses "That email and password don't match. Check your email for typos, or create an account." Sign-up refusals and other errors keep the server's own message, with the existing fallback for a missing message, and no connection says `Could not reach the server at <address>. Check your connection and try again.` When the app opens with no connection but a saved session, the student stays signed in; if that session has ended, the first request answers 401 and sends them back to Log in. Log out never fails on the phone: Better Auth's Expo plugin wipes the saved session before it even sends the request.
 - `localAuth` is sample-data mode: any email and password, nothing kept.
 - `unavailableAuth(reason)` is for a release build with no server address: the app still opens, and every attempt to sign in says why.
 
@@ -260,6 +260,8 @@ For now `toggleDone` and `setEstimate` change the semester in memory only. Savin
 
 Who is signed in (US-20), in a React context: `checking` (still looking for a saved session), `signedIn`, `email`, `notice` (why the student was sent back to Log in, such as a session that ended), `signIn(email, password)`, `signUp(name, email, password)` and `signOut()`. `signIn` and `signUp` resolve to the message to show, or to null once signed in. The `auth` prop says how: the root layout passes `serverAuth()`, or `localAuth` in sample-data mode, which is also the default, so tests need nothing. While signed in with the server, the provider registers the session with `api.ts`, in a layout effect so it is in place before the semester's first request. `useSession()` is for screens that need a session (Log in, the root layout). `useOptionalSession()` returns null outside a `SessionProvider`, so `LogOutButton` simply draws nothing when a screen is shown on its own in tests.
 `newAccount` is true right after `signUp` succeeds (never after `signIn` or a kept session), until `welcomed()` says the welcome has been opened (US-47).
+
+For #239, `restartSignUp()` retains the current email in a temporary `signUpEmail`, signs out and lets the protected navigator open the fresh Create account form. Normal sign-out and a successful sign-in/sign-up clear that prefill. No password or name is retained, and no server account is deleted.
 
 ### `src/components/WeekStrip.tsx`
 
@@ -378,7 +380,7 @@ A row that opens something else: an icon in a tinted circle, a title, one short 
 
 ### `src/components/Welcome.tsx`
 
-The first-run welcome (US-47, #162) in three steps: what the app does, the hours a week (the same rule and messages as `CapacityEditor`, from `lib/capacity.ts`), and Add a course. Skip on steps 1 and 2 and Later on step 3 call `onClose`. It takes the hours and three callbacks as props, so it is tested on its own.
+The first-run welcome (US-47, #162) in three steps: what the app does, the hours a week (the same rule and messages as `CapacityEditor`, from `lib/capacity.ts`), and Add a course. Skip on steps 1 and 2 and Later on step 3 call `onClose`. It takes the hours and callbacks as props, so it is tested on its own. Optional `accountEmail` and `onStartOver` add the new-account check on step 1 only; other steps and Help retain the usual content.
 
 ### `src/components/HelpButton.tsx`
 
@@ -439,15 +441,21 @@ Route: `/courses`
 
 The courses first (`CourseCards`), then **Heads up** (`SpikeNotice`) for the next three weeks, then the syllabus reminder. A **+ Syllabus** button in the header opens the syllabus screen. None of this needs acting on every day, so it lives here instead of crowding Forecast.
 
+### `src/lib/email-check.ts`
+
+Issue #239: a pure, advisory domain check used only after sign-up form validation. It lowercases the domain, finds the nearest of calvin.edu, gmail.com, outlook.com, hotmail.com, yahoo.com and icloud.com within two Levenshtein edits, or notes an uncommon final label. Common endings and any two-letter country code are allowed. It makes no request and never decides whether an address is valid.
+
 ### `src/app/login.tsx` — Log in
 
 Route: `/login`, the first screen of the app (US-27). Log out on Forecast comes back to it.
 
-Two forms on one screen: **Log in** (email and password) and **Create account** (also a name), switched with the link under the button (US-20). Before asking the server it checks that every field is filled in, that the email looks like an email, and, for a new account, that the password has the 8 characters the server asks for. While waiting the button says "Logging in…" or "Creating account…" and cannot be pressed twice. Anything the server refuses shows the server's own message, and a session that ended shows a notice at the top until the student starts typing. On success the root layout opens the app. In sample-data mode a note under the form says any email and password open the app. Anything refused (by the checks or by the server) shows its message in red at the top of the form, above every field, and closes the keyboard (issue #157). The field being typed in always stays above the keyboard, so the message does too, even when a field is tapped again to fix the mistake. Dragging the page also closes the keyboard, and the form scrolls clear of it.
+Two forms on one screen: **Log in** (email and password) and **Create account** (also a name), switched with the link under the button (US-20). Before asking the server it checks that every field is filled in, that the email looks like an email, and, for a new account, that the password has the 8 characters the server asks for. While waiting the button says "Logging in…" or "Creating account…" and cannot be pressed twice. Login credential refusals use the neutral #239 typo guidance; sign-up refusals and other errors keep their current messages. A session that ended shows a notice at the top until the student starts typing. On success the root layout opens the app. In sample-data mode a note under the form says any email and password open the app. Form-validation errors and refused requests show their message in red at the top of the form, above every field, and closes the keyboard (issue #157). The field being typed in always stays above the keyboard, so the message does too, even when a field is tapped again to fix the mistake. Dragging the page also closes the keyboard, and the form scrolls clear of it.
+
+Issue #239: the first Create account tap for a suspicious domain shows a note under Email instead of submitting. Use replaces only the domain; Keep mine hides the note, and either Keep mine then submit or a second submit of the same email proceeds. Editing Email resets the note and acknowledgement. Log in does not run this check. A fresh account-correction form starts in Create account mode with the email from `session.signUpEmail`, and no name or password.
 
 ### `src/app/welcome.tsx` — First run (US-47)
 
-The welcome as a screen, opened as a modal with no header. It gives `Welcome` the semester's weekly hours and `setWeeklyCapacity`, opens Add a course in its place, and goes back (or to Forecast) when closed. `app/(tabs)/_layout.tsx` opens it once for a new account: when the session says `newAccount`, it calls `welcomed()` first and then pushes `/welcome`, so it never opens twice.
+The welcome as a screen, opened as a modal with no header. It gives `Welcome` the semester's weekly hours and `setWeeklyCapacity`, opens Add a course in its place, and goes back (or to Forecast) when closed. `app/(tabs)/_layout.tsx` opens it once for a new account: when the session says `newAccount`, it calls `welcomed()` first and then pushes `/welcome` with `fromSignUp=1`, so it never opens twice. On this first-run route only, step 1 shows "Your account: <email>" above the heading and "Wrong email? Start over". A null email hides the line. Start over calls the session correction path, which signs out and prefills only Email on Create account. Help opens the plain route, so it does not show correction controls.
 
 ### `src/app/syllabus.tsx` — Add a syllabus
 
@@ -628,7 +636,9 @@ npx jest --watch              # while you work
 | `src/__tests__/login-keyboard.test.tsx` | 8 | Issue #157: the keyboard closes when a sign-in, a Create account or the checks before asking the server refuse; it stays open when the screen first opens; the message is drawn at the top of the form, above every field (on Log in and on Create account), and in red; a drag closes the keyboard and the form keeps clear of it |
 | `src/__tests__/layout.test.tsx` | 2 | Issue #163: the root stack gives Add a Syllabus its title and a back button that says "Back", and still hides the stack header on the tabs and on Log in (the stack's screens are stand-ins that record their options) |
 | `src/__tests__/session.test.tsx` | 22 | US-20: the session in sample-data mode and with the server, restoring a saved session (found, none, offline, failing), signing in and up, the cookie on requests from the very first one, a 401 sending the student back to Log in, and Log out |
-| `src/lib/auth.test.ts` | 43 | US-20: the message for each answer (401, 422, 400, 500, no status, no connection), restoring a session (on a phone and on the web), Log out never failing, what each request carries on a phone and on the web, sample-data mode, and a missing server address |
+| `src/lib/email-check.test.ts` | 16 | #239: two-edit/nearest/case-insensitive domain suggestions, every known domain, ordinary endings, country codes, subdomains and an uncommon ending |
+| `src/__tests__/email-check-screen.test.tsx` | 9 | #239: first-tap no-submit note, Use, Keep mine, unchanged-email second-tap override, reset on editing, uncommon endings, login exclusion, form-validation order and unchanged sign-up errors |
+| `src/lib/auth.test.ts` | 46 | US-20: the message for each answer (401, 422, 400, 500, no status, no connection), restoring a session (on a phone and on the web), Log out never failing, what each request carries on a phone and on the web, sample-data mode, and a missing server address, neutral login 401/credential-code wording and unchanged sign-up refusals |
 | `src/lib/auth-client.test.ts` | 28 | US-20 against real Better Auth: the phone's real client talks to a real Better Auth server kept in memory, checking every route and answer in LOGIN_DESIGN.md, that the session survives the app closing, and that Log out ends it on the server and on the phone, with and without a connection, a successful logout sending its cookie without a reported error, the Expo dependencies needed on the phone being installed, ordinary API renewal persisted through the Expo adapter, and late responses after logout or a newer sign-in ignored |
 | `src/lib/api-session.test.ts` | 57 | US-20 on every route the app calls: the cookie and `credentials: 'omit'`, a 401 ending the session, other refusals and no connection not ending it, nothing added in sample-data mode, renewal responses delivered with the sent cookie, and 401 handled before renewal storage |
 | `src/__tests__/input-processing.test.ts` | 16 | US-24 told as the story: scan a syllabus, see the forecast and crunch change, crowd estimates, nothing mutated. Runs the real workload functions, nothing mocked |
@@ -670,7 +680,7 @@ npx jest --watch              # while you work
 | `src/__tests__/marked-done.test.tsx` | 8 | US-45: the ticked task staying in place marked done with Undo and not yet in Completed, the hours question directly under it, the figures dropping straight away, moving to Completed on Skip and on Save then Close, Undo and the filled circle putting it back, and a second tick moving the first task on |
 | `src/__tests__/current-week.test.tsx` | 22 | US-46: the Week N of 15 chip on Forecast, This week and Courses, following `currentWeek` rather than a fixed number, the semester name kept above the title, the old line gone, and "Now" under the current week on the strip, in its own column, moving with the semester, with every week number still drawn |
 | `src/__tests__/welcome.test.tsx `| 8 | US-47: the welcome's three steps on their own: step 1 text, Skip, the hours box filled with the current hours, saving new hours, the same hours not saved, a bad number and a failed save staying on step 2, Add a course and Later on step 3 | 
-|`src/__tests__/first-run.test.tsx `| 7 | US-47 with the real router: a new account lands on the welcome after Create account, Skip goes to Forecast and it does not open again, never after Log in or a kept session, the hours set there reach Forecast, Add a course opens, and Help opens it again |
+| `src/__tests__/first-run.test.tsx` | 10 | US-47 with the real router: a new account lands on the welcome after Create account, Skip goes to Forecast and it does not open again, never after Log in or a kept session, the hours set there reach Forecast, Add a course opens, and Help opens it again, account email on step 1 only, Start over with email-only prefill, and no account controls when Help reopens |
 
 
 
