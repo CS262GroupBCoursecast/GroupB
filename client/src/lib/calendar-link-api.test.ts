@@ -114,7 +114,7 @@ describe('addCalendarEvents (US-49)', () => {
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/calendar\/events$/);
     expect(options.method).toBe('POST');
-    expect(JSON.parse(options.body)).toEqual({ tasks: [task] });
+    expect(JSON.parse(options.body)).toEqual({ tasks: [task], enrichments: [] });
   });
 
   it("passes the server's message on", async () => {

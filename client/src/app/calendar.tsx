@@ -5,6 +5,7 @@ import { DraftBlocker, DraftCard, DraftNotice } from '../components/DraftCard';
 import {
   addCalendarEvents,
   CalendarChange,
+  CalendarEnrichment,
   CalendarProposals,
   fetchCalendarChanges,
   fetchCalendarEvents,
@@ -44,6 +45,7 @@ export default function CalendarScreen() {
   const [loaded, setLoaded] = useState<CalendarProposals | null>(null);
   const [changes, setChanges] = useState<CalendarChange[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
+  const [enrichments, setEnrichments] = useState<CalendarEnrichment[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [errors, setErrors] = useState<(string | null)[]>([]);
   const [status, setStatus] = useState<string | null>(null);
@@ -57,6 +59,7 @@ export default function CalendarScreen() {
         if (cancelled) return;
         setLoaded(result);
         setChanges(changed?.changes ?? []);
+        setEnrichments(result.enrichments ?? []);
         setRows(
           result.proposals.map((p) => ({
             eventId: p.eventId,
@@ -76,6 +79,27 @@ export default function CalendarScreen() {
   }, []);
 
   const code = (id: string | null) => semester.courses.find((c) => c.id === id)?.code ?? '';
+  const taskTitle = (taskId: string) => semester.tasks.find((t) => t.id === taskId)?.title ?? 'an assignment';
+
+  // Accept the shown descriptions (#248): copy each event's description onto
+  // its existing task, then update those tasks locally so the detail shows it.
+  const acceptDescriptions = async (kept: CalendarEnrichment[]) => {
+    if (kept.length === 0 || saving) return;
+    setSaving(true);
+    try {
+      await addCalendarEvents([], kept.map((e) => ({ eventId: e.eventId, taskId: e.taskId })));
+      const byTask = new Map(kept.map((e) => [e.taskId, e.description]));
+      replaceTasks(
+        semester.tasks.filter((t) => byTask.has(t.id)).map((t) => ({ ...t, description: byTask.get(t.id) }))
+      );
+      setEnrichments((current) => current.filter((e) => !kept.includes(e)));
+      setStatus(`Added a description to ${plural(kept.length, 'assignment', 'assignments')}.`);
+    } catch (error) {
+      setStatus((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const edit = (index: number, field: keyof Draft, value: string) =>
     setRows((current) => current.map((row, i) => (i === index ? { ...row, draft: { ...row.draft, [field]: value } } : row)));
@@ -165,7 +189,8 @@ export default function CalendarScreen() {
         </>
       ) : (
         status === null &&
-        changes.length === 0 && (
+        changes.length === 0 &&
+        enrichments.length === 0 && (
           <Text testID="calendar-nothing-new" style={styles.text}>
             Nothing new in your Moodle calendar.
           </Text>
@@ -175,6 +200,30 @@ export default function CalendarScreen() {
         <Text testID="calendar-skipped" style={styles.faint}>
           {`Not shown: ${skipped.join(', and ')}.`}
         </Text>
+      )}
+
+      {enrichments.length > 0 && (
+        <View testID="calendar-descriptions">
+          <Text style={styles.faint}>
+            {`Your Moodle calendar describes ${plural(enrichments.length, 'assignment', 'assignments')} you already have. Add the descriptions without adding duplicates.`}
+          </Text>
+          {enrichments.map((e, i) => (
+            <View key={e.eventId} testID={`calendar-enrich-${i}`} style={styles.row}>
+              <Text style={styles.label}>{taskTitle(e.taskId)}</Text>
+              <Text style={styles.description}>{e.description}</Text>
+              <Pressable
+                testID={`calendar-enrich-add-${i}`}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: saving }}
+                disabled={saving}
+                onPress={() => acceptDescriptions([e])}
+                style={[styles.button, saving && styles.off]}
+              >
+                <Text style={styles.buttonText}>Add description</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
       )}
 
       {rows.map((row, i) => (
@@ -262,6 +311,7 @@ const styles = StyleSheet.create({
   moodle: { color: theme.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.3 },
   courses: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.xs },
   label: { color: theme.muted, fontSize: 13, fontWeight: '600' },
+  description: { color: theme.ink, fontSize: 14, lineHeight: 20 },
   chip: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.rule, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   chipOn: { borderColor: theme.accent, backgroundColor: theme.accentSoft },
   chipText: { color: theme.muted, fontSize: 12, fontWeight: '600' },

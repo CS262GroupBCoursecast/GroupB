@@ -13,7 +13,7 @@ drop function if exists add_student_tasks(text, jsonb);
 drop function if exists search_course_catalog(text, text, text);
 drop function if exists create_catalog_course(text, text, text, text, text);
 drop function if exists load_sample_semester(text, text[], jsonb, numeric);
-drop table if exists calendar_links, calendar_imports;
+drop table if exists calendar_links, calendar_imports, calendar_enrichments;
 drop table if exists course_checkins, week_hours;
 drop table if exists student_settings, enrollments, reviews, tasks, courses, semester;
 drop table if exists "session", "account", "verification", "user";

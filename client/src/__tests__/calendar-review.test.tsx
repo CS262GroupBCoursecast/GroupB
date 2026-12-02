@@ -216,6 +216,33 @@ describe('adding', () => {
   });
 });
 
+// #248 option c: an event that describes an assignment already in the semester
+// is offered as a description to add, not a duplicate task.
+describe('adding a description to an assignment you already have (#248)', () => {
+  const withEnrichment: CalendarProposals = {
+    proposals: [],
+    enrichments: [{ eventId: 'd1', taskId: 'proj', description: 'Build the semester-long software project.', title: 'Big project' }],
+    alreadyAdded: 0,
+    outsideSemester: 0,
+  };
+
+  it('shows the description with an Add description action', async () => {
+    await renderReview(withEnrichment);
+    expect(screen.getByTestId('calendar-enrich-0')).toBeTruthy();
+    expect(screen.getByText('Build the semester-long software project.')).toBeTruthy();
+  });
+
+  it('posts the enrichment and updates the task, without adding a duplicate', async () => {
+    mockAdd.mockResolvedValue([]);
+    await renderReview(withEnrichment);
+    fireEvent.press(screen.getByTestId('calendar-enrich-add-0'));
+    await act(async () => {});
+    expect(mockAdd).toHaveBeenCalledWith([], [{ eventId: 'd1', taskId: 'proj' }]);
+    expect(screen.getByTestId('calendar-status')).toHaveTextContent('Added a description to 1 assignment.');
+    expect(screen.queryByTestId('calendar-enrich-0')).toBeNull();
+  });
+});
+
 describe('the way in, from the Courses card', () => {
   it('offers Review calendar events once a link is saved', async () => {
     mockStatus.mockResolvedValue({ saved: true, savedAt: '2026-11-16T20:00:00.000Z' });

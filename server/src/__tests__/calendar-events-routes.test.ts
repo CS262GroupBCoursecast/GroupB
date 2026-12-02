@@ -107,7 +107,7 @@ describe('GET /calendar/events', () => {
   it('proposes nothing for a calendar with no events', async () => {
     const { api } = await appWith('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n');
     const res = await api.get('/calendar/events');
-    expect(res.body).toEqual({ proposals: [], alreadyAdded: 0, outsideSemester: 0 });
+    expect(res.body).toEqual({ proposals: [], enrichments: [], alreadyAdded: 0, outsideSemester: 0 });
   });
 });
 
@@ -167,8 +167,8 @@ describe('POST /calendar/events', () => {
   });
 
   it.each([
-    ['no list', {}, 'tasks must be a list with at least one task'],
-    ['an empty list', { tasks: [] }, 'tasks must be a list with at least one task'],
+    ['no list', {}, 'Send a list of tasks, enrichments, or both'],
+    ['an empty list', { tasks: [] }, 'Add at least one task or description'],
     ['no event id', { tasks: [{ ...lab9, eventId: '' }] }, 'Task 1: eventId must name the calendar event'],
     ['a course that is not theirs', { tasks: [{ ...lab9, courseId: 'nope' }] }, 'Task 1: courseId must be one of your courses'],
     ['an unplaced event (no course)', { tasks: [{ ...lab9, courseId: null }] }, 'Task 1: courseId must be one of your courses'],
@@ -191,6 +191,78 @@ describe('POST /calendar/events', () => {
     const res = await api.post('/calendar/events').send({ tasks: [lab9, { ...quiz3, dueWeek: 0 }] });
     expect(res.status).toBe(400);
     expect((await store.listTasks(userId, {})).length).toBe(before);
+  });
+});
+
+// #248 option c: an event that describes an assignment the student already has
+// becomes an enrichment, and accepting it copies the description onto that task.
+describe('descriptions from the calendar (#248)', () => {
+  // The sample has "Lab 2: Layout" in CS 336, week 4 (id 336-2). An event with
+  // that exact title in week 4, carrying a description, matches it.
+  const described = (description: string) =>
+    [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:d1',
+      'SUMMARY:Lab 2: Layout is due',
+      'DTSTART:20261126T045900Z',
+      'CATEGORIES:CS336',
+      `DESCRIPTION:${description}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n');
+
+  it('offers a matching event with a description as an enrichment, not a new task', async () => {
+    const { api } = await appWith(described('Build a responsive page layout.'));
+    const res = await api.get('/calendar/events');
+    expect(res.body.proposals).toEqual([]);
+    expect(res.body.enrichments).toEqual([
+      { eventId: 'd1', taskId: '336-2', description: 'Build a responsive page layout.' },
+    ]);
+  });
+
+  it('offers nothing for a matching event with no description', async () => {
+    const { api } = await appWith(described(''));
+    const res = await api.get('/calendar/events');
+    expect(res.body.enrichments).toEqual([]);
+    // With no description to offer, it is the ordinary duplicate warning (#165).
+    expect(res.body.proposals).toEqual([
+      { eventId: 'd1', title: 'Lab 2: Layout', dueWeek: 4, courseId: 'cs336', moodleCourse: 'CS336', alreadyInSemester: true },
+    ]);
+  });
+
+  it('accepting an enrichment copies the description onto the task and records it', async () => {
+    const { api } = await appWith(described('Build a responsive page layout.'));
+    const res = await api.post('/calendar/events').send({ enrichments: [{ eventId: 'd1', taskId: '336-2' }] });
+    expect(res.status).toBe(201);
+    const task = await store.getTask(userId, '336-2');
+    expect(task?.description).toBe('Build a responsive page layout.');
+    await expect(store.listCalendarEnrichments(userId)).resolves.toEqual([{ eventId: 'd1', taskId: '336-2' }]);
+  });
+
+  it('does not offer an enriched event again', async () => {
+    const { api } = await appWith(described('Build a responsive page layout.'));
+    await api.post('/calendar/events').send({ enrichments: [{ eventId: 'd1', taskId: '336-2' }] });
+    const res = await api.get('/calendar/events');
+    expect(res.body.enrichments).toEqual([]);
+  });
+
+  it('refuses an enrichment that names a task that is not the student’s (400)', async () => {
+    const { api } = await appWith(described('x'));
+    const res = await api.post('/calendar/events').send({ enrichments: [{ eventId: 'd1', taskId: 'nope' }] });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Description 1: taskId must be one of your tasks' });
+  });
+
+  it('takes tasks and enrichments together', async () => {
+    const { api } = await appWith(described('Build a responsive page layout.'));
+    const res = await api
+      .post('/calendar/events')
+      .send({ tasks: [{ eventId: 'e1', courseId: 'cs262', title: 'Lab 9', dueWeek: 4 }], enrichments: [{ eventId: 'd1', taskId: '336-2' }] });
+    expect(res.status).toBe(201);
+    expect(res.body.tasks).toHaveLength(1);
+    expect((await store.getTask(userId, '336-2'))?.description).toBe('Build a responsive page layout.');
   });
 });
 

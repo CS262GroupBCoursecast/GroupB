@@ -3,7 +3,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import type { Store, TaskFilters, TaskUpdates, NewReview, NewTask, SemesterUpdates } from './store';
 import { DatabaseError } from './database-error';
 import { semester as sample, DEFAULT_WEEKLY_CAPACITY } from './semester';
-import type { CalendarImport, Category, CheckinAnswer } from '../types';
+import type { CalendarImport, CalendarEnrichment, Category, CheckinAnswer } from '../types';
 
 /** Postgres timestamps arrive as text with an offset; the API uses ISO in UTC. */
 const toIso = (timestamp: string) => new Date(timestamp).toISOString();
@@ -82,6 +82,8 @@ async leaveCourse(userId: string, courseId: string) {
   if (removed.length > 0) {
     const { error } = await this.client.from('calendar_imports').delete().eq('user_id', userId).in('task_id', removed);
     if (error) throw new DatabaseError(`Failed to forget calendar imports: ${error.message}`);
+    const { error: enrichError } = await this.client.from('calendar_enrichments').delete().eq('user_id', userId).in('task_id', removed);
+    if (enrichError) throw new DatabaseError(`Failed to forget calendar enrichments: ${enrichError.message}`);
   }
   const steps: [string, string][] = [['tasks', 'tasks'], ['course_checkins', 'check-in'], ['enrollments', 'enrollment']];
   for (const [table, what] of steps) {
@@ -166,6 +168,7 @@ async getTask(userId: string, id: string) {
     id: data.id,
     courseId: data.course_id,
     title: data.title,
+    description: data.description ?? undefined,
     category: data.category ?? undefined,
     dueWeek: data.due_week,
     estimatedHours: data.estimated_hours,
@@ -217,6 +220,7 @@ async listTasks(userId: string, filters: TaskFilters) {
     id: task.id,
     courseId: task.course_id,
     title: task.title,
+    description: task.description ?? undefined,
     category: task.category ?? undefined,
     dueWeek: task.due_week,
     estimatedHours: task.estimated_hours,
@@ -226,7 +230,7 @@ async listTasks(userId: string, filters: TaskFilters) {
 }
 
 async updateTask(userId: string, id: string, updates: TaskUpdates) {
-  const changes: Record<string, boolean | number | null> = {};
+  const changes: Record<string, boolean | number | string | null> = {};
 
   if (updates.done !== undefined) {
     changes.done = updates.done;
@@ -238,6 +242,10 @@ async updateTask(userId: string, id: string, updates: TaskUpdates) {
 
   if (updates.dueWeek !== undefined) {
     changes.due_week = updates.dueWeek;
+  }
+
+  if (updates.description !== undefined) {
+    changes.description = updates.description;
   }
 
   // Every field is gathered before this check. It used to come before due_week,
@@ -266,6 +274,7 @@ async updateTask(userId: string, id: string, updates: TaskUpdates) {
     id: data.id,
     courseId: data.course_id,
     title: data.title,
+    description: data.description ?? undefined,
     category: data.category ?? undefined,
     dueWeek: data.due_week,
     estimatedHours: data.estimated_hours,
@@ -303,6 +312,7 @@ async addTasks(userId: string, newTasks: NewTask[]) {
     id: task.id,
     courseId: task.course_id,
     title: task.title,
+    description: (task as { description?: string | null }).description ?? undefined,
     category: task.category ?? undefined,
     dueWeek: task.due_week,
     estimatedHours: task.estimated_hours,
@@ -529,6 +539,33 @@ async deleteCalendarImports(userId: string, eventIds: string[]) {
 
   if (error) {
     throw new DatabaseError(`Failed to forget calendar imports: ${error.message}`);
+  }
+}
+
+async listCalendarEnrichments(userId: string) {
+  const { data, error } = await this.client
+    .from('calendar_enrichments')
+    .select('event_uid, task_id')
+    .eq('user_id', userId);
+
+  if (error) {
+    throw new DatabaseError(`Failed to load calendar enrichments: ${error.message}`);
+  }
+
+  return data.map((row) => ({ eventId: row.event_uid, taskId: row.task_id }));
+}
+
+async recordCalendarEnrichments(userId: string, enrichments: CalendarEnrichment[]) {
+  if (enrichments.length === 0) return;
+  const rows = enrichments.map((row) => ({
+    user_id: userId,
+    event_uid: row.eventId,
+    task_id: row.taskId,
+  }));
+  const { error } = await this.client.from('calendar_enrichments').upsert(rows, { onConflict: 'user_id,event_uid' });
+
+  if (error) {
+    throw new DatabaseError(`Failed to record calendar enrichments: ${error.message}`);
   }
 }
 }

@@ -1,6 +1,6 @@
 // server/src/data/db.ts
 import { semester as seed } from './semester';
-import type { CalendarImport, CalendarLink, CourseCheckin, Inputs, Semester, Task } from '../types';
+import type { CalendarImport, CalendarEnrichment, CalendarLink, CourseCheckin, Inputs, Semester, Task } from '../types';
 
 /**
  * The catalog and calendar are shared. Enrollments, tasks and capacity belong
@@ -28,6 +28,8 @@ export type CourseDetails = {
   calendarLinks: Record<string, CalendarLink>;
   /** #165: the events each student added as tasks, by user id, then event id. */
   calendarImports: Record<string, Record<string, CalendarImport>>;
+  /** #248: the events whose description each student accepted, by user id, then event id. */
+  calendarEnrichments: Record<string, Record<string, CalendarEnrichment>>;
 };
 
 const noDetails = (): CourseDetails => ({
@@ -35,6 +37,7 @@ const noDetails = (): CourseDetails => ({
   weekHours: {},
   calendarLinks: {},
   calendarImports: {},
+  calendarEnrichments: {},
 });
 
 /** Starts empty, like the database's new tables. */
