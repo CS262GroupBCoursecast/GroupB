@@ -57,7 +57,7 @@ Before each session:
 - [ ] Put the test syllabus PDF in the test phone's Files. Open the app's PDF picker
   and check that the file can be found there before the participant arrives.
 - [ ] Run that syllabus through Find assignments and check that AI reading works,
-  without a "did not work" note. Record the result. If it fails, decide whether to
+  without the "Couldn't read this with AI" note. Record the result. If it fails, decide whether to
   continue and note that decision; do not count the fallback as a successful AI check.
 - [ ] Reset the prepared account for Tasks 5 to 7. Check that its current week has
   unfinished work, including an assignment named **Project proposal**, due that week
