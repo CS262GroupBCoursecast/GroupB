@@ -51,7 +51,7 @@ export default function TabsLayout() {
   useEffect(() => {
     if (!newAccount || session === null) return;
     session.welcomed();
-    router.push('/welcome');
+    router.push({ pathname: '/welcome', params: { fromSignUp: '1' } });
   }, [newAccount, session, router]);
   
   // A height set here replaces the default one, home bar included, so the

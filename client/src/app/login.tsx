@@ -12,9 +12,9 @@
  * - Empty fields, an email that does not look valid, and (for a new
  *   account) a password under the server's 8 characters are caught here,
  *   before asking the server.
- * - Anything the server refuses shows the server's own message, such as
- *   "Invalid email or password". It is drawn in red at the top of the form,
- *   above every field, and the keyboard closes when it arrives, so it is never
+ * - Login credential refusals use neutral typo guidance. Sign-up and other
+ *   errors keep their existing messages. Errors are drawn above every field,
+ *   and the keyboard closes when an error arrives, so it is never
  *   hidden behind the keyboard on a phone, even when a field is tapped again
  *   (issue #157).
  * - In sample-data mode (no server) any email and password open the app,
@@ -27,6 +27,8 @@ import React, { useState } from 'react';
 import { Image, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useKeepAboveKeyboard } from '../lib/keep-above-keyboard';
 import { useSession } from '../state/session';
+import { checkEmail, EmailCheck } from '../lib/email-check';
+import { loginRefusalMessage } from '../lib/auth';
 import { theme } from '../theme';
 
 /** The server refuses shorter passwords (docs/LOGIN_DESIGN.md), so say so first. */
@@ -68,9 +70,11 @@ function formProblem(mode: Mode, name: string, email: string, password: string):
 /** US-27 and US-20: the login screen, and the first screen of the app. */
 export default function LoginScreen() {
   const session = useSession();
-  const [mode, setMode] = useState<Mode>('logIn');
+  const [mode, setMode] = useState<Mode>(session.signUpEmail ? 'signUp' : 'logIn');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(session.signUpEmail ?? '');
+  const [emailNote, setEmailNote] = useState<EmailCheck | null>(null);
+  const [checkedEmail, setCheckedEmail] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [message, setMessage] = useState('');
@@ -89,6 +93,8 @@ export default function LoginScreen() {
   const switchMode = () => {
     setMode(mode === 'logIn' ? 'signUp' : 'logIn');
     setMessage('');
+    setEmailNote(null);
+    setCheckedEmail(null);
   };
 
   const handleSubmit = async () => {
@@ -102,6 +108,17 @@ export default function LoginScreen() {
       Keyboard.dismiss(); // so the message is not hidden behind the keyboard
       return;
     }
+    if (mode === 'signUp' && checkedEmail !== trimmedEmail) {
+      const note = checkEmail(trimmedEmail);
+      if (note !== null) {
+        setEmailNote(note);
+        // A second tap may proceed even without choosing Keep mine.
+        setCheckedEmail(trimmedEmail);
+        Keyboard.dismiss();
+        return;
+      }
+    }
+    setEmailNote(null);
     setBusy(true);
     // On success the root layout sees the session change and opens the app.
     const refusal =
@@ -110,7 +127,7 @@ export default function LoginScreen() {
         : await session.signUp(trimmedName, trimmedEmail, password);
     setBusy(false);
     if (refusal !== null) {
-      setMessage(refusal);
+      setMessage(mode === 'logIn' ? loginRefusalMessage(refusal) : refusal);
       Keyboard.dismiss();
     }
   };
@@ -189,8 +206,35 @@ export default function LoginScreen() {
             autoCorrect={false}
             autoComplete="email"
             value={email}
-            onChangeText={edit(setEmail)}
+            onChangeText={(value) => {
+              edit(setEmail)(value);
+              setEmailNote(null);
+              setCheckedEmail(null);
+            }}
           />
+          {mode === 'signUp' && emailNote !== null && (
+            <View testID="login-email-note" accessibilityLiveRegion="polite">
+              <Text style={styles.message}>
+                {emailNote.kind === 'suggestion'
+                  ? `Did you mean ${email.trim().split('@')[0]}@${emailNote.domain}?`
+                  : `Check the end of your email: '.${emailNote.ending}' isn't a common ending.`}
+              </Text>
+              <View style={styles.emailChoices}>
+                {emailNote.kind === 'suggestion' && (
+                  <Pressable accessibilityRole="button" style={styles.emailChoice} onPress={() => {
+                    setEmail(`${email.trim().split('@')[0]}@${emailNote.domain}`);
+                    setEmailNote(null);
+                    setCheckedEmail(null);
+                  }}>
+                    <Text style={styles.emailChoiceText}>Use {emailNote.domain}</Text>
+                  </Pressable>
+                )}
+                <Pressable accessibilityRole="button" style={styles.emailChoice} onPress={() => setEmailNote(null)}>
+                  <Text style={styles.emailChoiceText}>Keep mine</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={styles.field}>
@@ -273,6 +317,9 @@ const styles = StyleSheet.create({
     gap: theme.space.md,
   },
   field: { gap: theme.space.sm },
+  emailChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md },
+  emailChoice: { minHeight: 44, justifyContent: 'center' },
+  emailChoiceText: { color: theme.accent, fontWeight: '700', fontSize: 14 },
   label: { color: theme.ink, fontSize: 14, fontWeight: '600' },
   input: {
     borderWidth: 1,

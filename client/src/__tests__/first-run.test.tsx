@@ -87,6 +87,33 @@ function logIn() {
 }
 
 describe('First run (US-47)', () => {
+  it('shows the new account email on welcome step 1 only', async () => {
+    await renderApp(); signUp();
+    expect(await screen.findByText('Your account: new@example.edu')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('welcome-next'));
+    expect(screen.queryByText('Your account: new@example.edu')).toBeNull();
+    expect(screen.queryByText('Wrong email? Start over')).toBeNull();
+  });
+
+  it('Start over signs out and opens Create account with the email but no name or password', async () => {
+    const app = await renderApp(); signUp();
+    fireEvent.press(await screen.findByText('Wrong email? Start over'));
+    await screen.findByTestId('login-name');
+    expect(app.getPathname()).toBe('/login');
+    expect(mockAuth.signOut).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('login-email').props.value).toBe('new@example.edu');
+    expect(screen.getByTestId('login-name').props.value).toBe('');
+    expect(screen.getByTestId('login-password').props.value).toBe('');
+  });
+
+  it('does not show the account line when Help reopens welcome after sign-up', async () => {
+    await renderApp(); signUp();
+    fireEvent.press(await screen.findByTestId('welcome-skip'));
+    fireEvent.press(await screen.findByTestId('open-welcome'));
+    await screen.findByTestId('welcome');
+    expect(screen.queryByText('Your account: new@example.edu')).toBeNull();
+    expect(screen.queryByText('Wrong email? Start over')).toBeNull();
+  });
   it('shows a new account the welcome right after signing up', async () => {
     const app = await renderApp();
     signUp();

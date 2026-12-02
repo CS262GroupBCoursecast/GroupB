@@ -14,6 +14,9 @@ type Props = {
   onAddCourse: () => void;
   /** Leaves the welcome, from Skip or Later. */
   onClose: () => void;
+  /** Only supplied for the welcome opened immediately after sign-up. */
+  accountEmail?: string | null;
+  onStartOver?: () => void;
   /** Where the hours card is, so the screen can keep it above the keyboard (#260). */
   onHoursLayout?: (e: LayoutChangeEvent) => void;
 };
@@ -29,7 +32,7 @@ const STEPS = 3;
  * step. The words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words
  * we use"): allocated time, heavy week.
  */
-export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClose, onHoursLayout }: Props) {
+export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClose, accountEmail, onStartOver, onHoursLayout }: Props) {
   const [step, setStep] = useState(1);
   const [text, setText] = useState(String(capacity));
   const [problem, setProblem] = useState<string | null>(null);
@@ -71,6 +74,14 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
 
       {step === 1 && (
         <View style={styles.card}>
+          {accountEmail && (
+            <View>
+              <Text style={styles.help}>Your account: {accountEmail}</Text>
+              <Pressable accessibilityRole="button" style={styles.startOver} onPress={onStartOver}>
+                <Text style={styles.link}>Wrong email? Start over</Text>
+              </Pressable>
+            </View>
+          )}
           <Text accessibilityRole="header" style={styles.title}>
             Plan your weeks before they get heavy
           </Text>
@@ -152,6 +163,7 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
 }
 
 const styles = StyleSheet.create({
+  startOver: { minHeight: 44, justifyContent: 'center' },
   page: { padding: theme.space.lg, gap: theme.space.lg },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   step: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', color: theme.muted },

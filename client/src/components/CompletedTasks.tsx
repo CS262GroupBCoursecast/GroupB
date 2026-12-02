@@ -17,11 +17,12 @@ type Props = {
  * off the This week list, so this is where a mistaken tap is reversed: open the
  * line, tap the filled circle, and the task goes back (US-31).
  *
- * Closed by default so the screen stays about what is left to do. Nothing is
- * drawn when no task is done.
+ * Open by default, so finished work is seen and a mistaken tap is easy to
+ * spot (phone review, 1 Dec 2026); Hide closes it. Nothing is drawn when no
+ * task is done.
  */
 export function CompletedTasks({ tasks, courseCode, onUndo }: Props) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
   if (tasks.length === 0) return null;
 
