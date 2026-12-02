@@ -35,6 +35,15 @@ describe('The welcome (US-47)', () => {
     expect(screen.getByTestId('welcome-hours').props.value).toBe('15');
   });
 
+  it('explains the hours in plain words a new student knows (#261)', () => {
+    renderWelcome(15);
+    fireEvent.press(screen.getByTestId('welcome-next'));
+    const note = screen.getByTestId('welcome-hours-note');
+    expect(note).toHaveTextContent('Time outside class. You can change it anytime.');
+    // Not our own terms, and not a screen the student has not seen yet.
+    expect(note).not.toHaveTextContent(/allocated|Forecast/);
+  });
+
   it('keeps the new hours and moves on to step 3', async () => {
     const { onSaveHours } = renderWelcome(15);
     fireEvent.press(screen.getByTestId('welcome-next'));
