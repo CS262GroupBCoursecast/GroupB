@@ -10,7 +10,7 @@ them says where to tap. The scenarios come from the team's suggestions in #213 a
 "important user stories" list from that discussion.
 
 **Status:** draft for the team to review.
-**Written for:** issue #215.
+**Written for:** issue #215; round-2 updates from issue #247.
 **Setup, test accounts and the observation sheet:** issue #216.
 
 ---
@@ -44,6 +44,31 @@ one," and note it as not completed.
 **Order:** Tasks 1–4 follow a new student setting up their own semester, so each one
 builds on the last. Tasks 5–7 need a full semester to be meaningful, so they use a
 prepared account (see the switch below), and every participant sees the same data.
+
+---
+
+## Setup checklist (do not read aloud)
+
+Before each session:
+
+- [ ] Print a card with the fresh test email for Task 1. Check that it has not already
+  been used to create an account. Hand it to the participant and ask them to type it
+  exactly as printed.
+- [ ] Put the test syllabus PDF in the test phone's Files. Open the app's PDF picker
+  and check that the file can be found there before the participant arrives.
+- [ ] Run that syllabus through Find assignments and check that AI reading works,
+  without a "did not work" note. Record the result. If it fails, decide whether to
+  continue and note that decision; do not count the fallback as a successful AI check.
+- [ ] Reset the prepared account for Tasks 5 to 7. Check that its current week has
+  unfinished work, including an assignment named **Project proposal**, due that week
+  with an estimate. Check that the full semester is loaded, then log out so Task 1
+  starts on the first screen with no account signed in.
+- [ ] Check the sound recording setup. Ask for consent before recording (see section 4
+  of `USABILITY_TEST_INTRO.md`). If sound is not recorded, the note-taker writes the
+  participant's exact words during the session.
+
+Always switch to the prepared account before Task 5, even if the participant has
+already added assignments to their new account.
 
 ---
 
@@ -112,9 +137,10 @@ prepared for them (#216).
 
 > "This is the first time you've opened Crunch Week. Get yourself into the app, to the
 > point where you could start planning your semester. Your email for today is on this
-> card."
+> printed card. Type it exactly as it is printed."
 
-When they are in:
+Wait until they have finished or skipped the three welcome steps and reached their
+empty semester. Only then give the log-out and log-in task:
 
 > "Now imagine you've closed the app and come back later. Log out, then log back in, and
 > this time type your password wrong once on purpose."
@@ -163,7 +189,8 @@ When they are in:
 
 **Stories:** US-28, US-29, US-30. **Estimated time:** 6 minutes.
 
-Hand the participant the device with the test syllabus PDF on it (#216).
+The test syllabus PDF is already in the phone's Files, checked in the app's picker
+before the session (see Setup checklist). Hand the participant the device (#216).
 
 > "Here's the syllabus for that class. Get its assignments into the app, and make sure
 > that what goes in is correct."
@@ -221,8 +248,11 @@ show them if they are stuck for 2 minutes, and mark the task **with help**.
 
 ## Switching to the prepared account
 
-The facilitator logs out and logs in to the prepared account with the sample semester
-loaded (#216).
+Do this before Task 5 every time, even if the participant's new account now has work.
+The facilitator logs out and logs in to the prepared account with the full semester
+loaded (#216). Confirm that the current week contains unfinished work, including
+**Project proposal**, with an estimate and a due date in that week. If the setup is
+wrong, fix it before continuing and note the interruption.
 
 > "For the next few tasks I've set up an account that already has a full semester of
 > classes in it. Pretend it's your semester."
@@ -240,7 +270,7 @@ loaded (#216).
 
 Then:
 
-> "Is there any week where you have more work than time? How can you tell?"
+> "Which week has more work than the hours you set aside, and where do you see that?"
 
 **The participant has succeeded when they:**
 - Name the heaviest week from the Forecast.
@@ -261,23 +291,23 @@ Then:
 
 **Stories:** US-12, US-44, US-08, US-31, US-23. **Estimated time:** 6 minutes.
 
-> "One of your assignments due this week is going to take longer than the app thinks.
+> "Project proposal is due this week and is going to take longer than the app thinks.
 > Change how long it will take."
 
 Then:
 
-> "You've just finished an assignment. Show that in the app, and tell it how long the
-> assignment actually took you."
+> "You've just finished Project proposal. Show that in the app, and tell it how long
+> the assignment actually took you."
 
 Then:
 
-> "Oops, you marked the wrong one. Fix that."
+> "Oops, Project proposal is not finished yet. Fix that."
 
 **The participant has succeeded when they:**
-- Change one assignment's hours and save it.
+- Change Project proposal's hours and save it.
 - Mark an assignment done and answer the question about how long it took (or skip it on
   purpose).
-- Undo marking the wrong assignment done.
+- Undo marking Project proposal done.
 - Notice that the remaining work for the week went down.
 
 **Watch for:**
@@ -364,5 +394,7 @@ early makes the busy week lighter, and whether they say they would trust it.
   buttons or screens unless the task already does.
 - After the session, log out of both accounts and remove the participant's Moodle link
   if they saved one.
+- Record sound only with consent. If sound is not recorded, the note-taker writes
+  exact quotes, especially when the participant is confused.
 - Within 10 minutes of the session ending, the facilitator and note-taker each write down
   the three biggest problems they saw.
