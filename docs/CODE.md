@@ -364,7 +364,9 @@ US-26. A card at the end of the Courses tab that says "Keep your syllabi up to d
 
 ### `src/components/CourseCards.tsx`
 
-The courses on the Courses tab, one card each: code and name, absences left (a status dot from `attendanceStatus`), a small 15-week strip of that course's own hours with its spike weeks in `theme.accent` and other weeks in `theme.rule` (#246), and the peak in words ("Busiest in weeks 5, 6 and 7 · week 7: 14 hours"). A course's spike means a large share of the week's time, not necessarily more work than the student has available, so its bars no longer use red. Forecast load thresholds/colours and attendance-status dots are unchanged. It replaces the old course chips and difficulty list. Text and accessibility labels carry the meaning, so colour is never the only signal. At 390 px in Expo web fixture mode, CS 262's card showed two accent peak bars and no red bars, with its existing busiest-weeks text intact.
+The courses on the Courses tab, one card each: code and name, a small 15-week strip of that course's own hours with its spike weeks in `theme.accent` and other weeks in `theme.rule` (#246), and the peak in words ("Busiest in weeks 5, 6 and 7 · week 7: 14 hours"). A course's spike means a large share of the week's time, not necessarily more work than the student has available, so its bars no longer use red. Forecast load thresholds/colours are unchanged. It replaces the old course chips and difficulty list. Text and accessibility labels carry the meaning, so colour is never the only signal. At 390 px in Expo web fixture mode, CS 262's card showed two accent peak bars and no red bars, with its existing busiest-weeks text intact.
+
+**Attendance display (#244):** course cards show no absences badge, status dot, or attendance wording in their accessible name, including fixture data. Nhyira confirmed the newer team decision to remove the display everywhere on 1 December, superseding the initial board instruction to retain it for fixtures. The shared course row cannot establish an individual student's remaining absences, and the semester store does not persist a reliable sample-vs-real marker for a server-loaded sample. No empty badge container or reserved badge styles remain. `attendanceStatus`, `absencesRemaining`, their tests, and all server/schema fields are retained for a possible future per-student feature. Course names, workload bars, peak text and Remove course are unchanged.
 
 ### `src/components/ScreenHeader.tsx`, `LoadPill.tsx`
 
@@ -614,6 +616,7 @@ npx jest --watch              # while you work
 
 | File | Count | Covers |
 |------|-------|--------|
+| `src/__tests__/course-attendance.test.tsx` | 2 | #244: no shared absences badge or accessible attendance wording on a server-loaded real account or in fixture mode; preserves names, peak workload text and course-removal action; both cases failed against the old badge |
 | `src/__tests__/empty-semester.test.tsx` | 8 | empty tabs, shared sample replacement, busy taps, conflict recovery, retry after refusal, syllabus without courses and fixture isolation |
 | `src/__tests__/load-sample-api.test.ts` | 5 | sample POST, conflict refetch, server message, invalid data and expired session |
 | `src/lib/workload.test.ts` | 52 | the forecast, bands, walls, start weeks and display helpers |

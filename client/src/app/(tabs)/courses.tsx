@@ -41,7 +41,7 @@ function SectionTitle({
 /**
  * Screen 3: Courses.
  *
- * The courses themselves come first: one card each, with attendance and the
+ * The courses themselves come first: one card each, with its name and the
  * shape of that course's semester. Then the heads-up notices for the next few
  * weeks, and the reminder to keep each syllabus current. None of it needs
  * acting on every day, so it lives here instead of crowding Forecast
