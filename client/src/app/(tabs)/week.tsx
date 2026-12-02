@@ -8,6 +8,7 @@ import { Figure } from '../../components/Figure';
 import { HoursReview } from '../../components/HoursReview';
 import { LoadPill } from '../../components/LoadPill';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { SampleBanner } from '../../components/SampleBanner';
 import { SectionHeader } from '../../components/SectionHeader';
 import { SummaryRow } from '../../components/SummaryRow';
 import { TaskRow } from '../../components/TaskRow';
@@ -75,6 +76,8 @@ export default function WeekScreen() {
           week={semester.currentWeek}
           right={<LoadPill hours={thisWeekHours} capacity={thisWeekCapacity} />}
         />
+
+        <SampleBanner />
 
         <View style={styles.figures}>
           <Figure

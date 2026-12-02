@@ -3,6 +3,7 @@ import express from 'express';
 import { toNodeHandler, fromNodeHeaders } from 'better-auth/node';
 import { auth, CLIENT_ORIGIN } from './auth';
 import { createStore } from './data/create-store';
+import { clearSample } from './data/clear-sample';
 import { syllabusRouter } from './syllabus/routes';
 import { createModelClient } from './ai/model';
 import { aiRouter } from './ai/routes';
@@ -112,6 +113,21 @@ app.post('/semester/sample', async (_req, res) => {
     return;
   }
   res.status(201).json(await withWeekHours(userId, semester));
+});
+
+/**
+ * POST /semester/sample/clear (#262)
+ * Takes the sample back out (see clear-sample.ts) and returns the semester
+ * left, or 409 when there is no sample to clear. POST, not DELETE, because
+ * CORS allows only GET, POST, PATCH and OPTIONS.
+ */
+app.post('/semester/sample/clear', async (_req, res) => {
+  const userId = studentId(res);
+  if (!(await clearSample(store, userId))) {
+    res.status(409).json({ error: 'There is no sample semester to clear' });
+    return;
+  }
+  res.json(await withWeekHours(userId, await store.getSemester(userId)));
 });
 
 /**
