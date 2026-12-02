@@ -35,7 +35,7 @@ Better Auth's own routes. The bodies and answers below were checked against Bett
 | `POST /api/auth/sign-out` | `{}` | `200` with `{ "success": true }`; the session ends |
 | `GET /api/auth/get-session` | | `200` with `{ session, user }`, or `200` with `null` when signed out |
 
-Errors from these routes look like `{ "message": "Invalid email or password", "code": "INVALID_EMAIL_OR_PASSWORD" }`. Show `message` to the student.
+Errors from these routes look like `{ "message": "Invalid email or password", "code": "INVALID_EMAIL_OR_PASSWORD" }`. The server responses stay unchanged. Client wording for #239: a refused login with 401 or the invalid-email-or-password answer shows "That email and password don't match. Check your email for typos, or create an account." Sign-up refusals and other errors keep their existing messages.
 
 **Every other route** (`/semester`, `/courses`, `/tasks`, `/reviews`, `/syllabus/...`) needs a session. Without one it answers `401` with our usual error shape, `{ "error": "..." }`.
 

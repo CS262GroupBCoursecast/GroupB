@@ -92,11 +92,11 @@ describe('logging in with an account', () => {
     expect(signedInAs()).toHaveTextContent(SAM.email);
   });
 
-  it('refuses a wrong password, with the server message', async () => {
+  it('refuses a wrong password with neutral typo guidance', async () => {
     await renderLogin();
     await logIn(SAM.email, 'wrong-password');
 
-    expect(message()).toHaveTextContent('Invalid email or password');
+    expect(message()).toHaveTextContent("That email and password don't match. Check your email for typos, or create an account.");
     expect(signedInAs()).toHaveTextContent('nobody');
   });
 
@@ -104,7 +104,7 @@ describe('logging in with an account', () => {
     await renderLogin();
     await logIn('nobody@example.edu', SAM.password);
 
-    expect(message()).toHaveTextContent('Invalid email or password');
+    expect(message()).toHaveTextContent("That email and password don't match. Check your email for typos, or create an account.");
     expect(signedInAs()).toHaveTextContent('nobody');
   });
 

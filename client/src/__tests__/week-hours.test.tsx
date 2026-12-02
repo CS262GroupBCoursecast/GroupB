@@ -158,13 +158,13 @@ describe('setting one week its own hours', () => {
     // Week 3 has 0 hours of work in the fixture, so give it some first.
     renderForecast({ ...wallSemester, currentWeek: 5 });
     expect(screen.getByLabelText('This week: busy, 10 of your 10 allocated hours')).toBeTruthy();
-    expect(screen.getByLabelText('This week: busy')).toBeTruthy();
+    expect(screen.getByLabelText('This week is busy')).toBeTruthy();
 
     openWeek(5);
     await changeTo('8');
 
     expect(screen.getByLabelText('This week: heavy, 10 of your 8 allocated hours')).toBeTruthy();
-    expect(screen.getByLabelText('This week: heavy')).toBeTruthy();
+    expect(screen.getByLabelText('This week is heavy')).toBeTruthy();
   });
 
   it.each(['0', '81', '2.5', 'abc', ''])('refuses %p and changes nothing', async (text) => {

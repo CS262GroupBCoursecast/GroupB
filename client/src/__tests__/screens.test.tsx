@@ -83,7 +83,9 @@ describe('Week screen', () => {
 
   it('leaves out work that is already done', () => {
     renderWith(<WeekScreen />);
-    expect(screen.queryByText('Team contract')).toBeNull();
+    // Not in the work left to do; it is listed under Completed, open by default.
+    expect(screen.queryByTestId('row-gone')).toBeNull();
+    expect(screen.getByTestId('completed-gone')).toHaveTextContent(/Team contract/);
   });
 
   it('reports how many hours land this week', () => {
@@ -101,7 +103,8 @@ describe('Week screen', () => {
     await act(async () => { fireEvent.press(screen.getByTestId('done-now')); });
     fireEvent.press(screen.getByText('Skip')); // US-45: it moves after the question
 
-    expect(screen.queryByText('Vision statement')).toBeNull();
+    expect(screen.queryByTestId('row-now')).toBeNull();
+    expect(screen.getByTestId('completed-now')).toHaveTextContent(/Vision statement/);
   });
 
   it('takes the finished work out of this week’s hours', async () => {

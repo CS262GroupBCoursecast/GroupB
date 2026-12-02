@@ -32,7 +32,7 @@ function renderApp(semester = semesterInWeek5) {
 // controls promise: a button that says whether it is open, and a checked box.
 const completedLine = () => screen.getByRole('button', { name: /^Completed,/ });
 const undoBox = (title: string) => screen.getByRole('checkbox', { name: `Mark ${title} not done` });
-const openCompleted = () => fireEvent.press(completedLine());
+const toggleCompleted = () => fireEvent.press(completedLine());
 
 /** Ticks a task done and skips the hours question, so it moves to Completed (US-45). */
 const markDone = async (id: string) => {
@@ -43,25 +43,24 @@ const markDone = async (id: string) => {
 
 
 describe('US-31: undo marking a task as done', () => {
-  it('counts the finished tasks on a Completed line, closed by default', () => {
+  it('counts the finished tasks on a Completed line, open by default', () => {
     renderApp();
     // "Old quiz" is already done in the fixture.
     expect(completedLine()).toHaveTextContent(/Completed \(1\)/);
     expect(completedLine()).toHaveAccessibleName('Completed, 1 task');
-    expect(completedLine()).not.toBeExpanded();
-    expect(screen.queryByRole('checkbox', { name: 'Mark Old quiz not done' })).toBeNull();
+    expect(completedLine()).toBeExpanded();
+    expect(undoBox('Old quiz')).toBeChecked();
   });
 
-  it('opens to list the finished tasks, checked, and closes again', () => {
+  it('hides the finished tasks, and shows them again', () => {
     renderApp();
-    openCompleted();
-    expect(completedLine()).toBeExpanded();
-    expect(screen.getByText('Old quiz')).toBeTruthy();
-    expect(undoBox('Old quiz')).toBeChecked();
-
-    openCompleted();
+    toggleCompleted();
     expect(completedLine()).not.toBeExpanded();
     expect(screen.queryByText('Old quiz')).toBeNull();
+
+    toggleCompleted();
+    expect(completedLine()).toBeExpanded();
+    expect(undoBox('Old quiz')).toBeChecked();
   });
 
   it('moves a task to Completed when it is marked done', async () => {
@@ -69,14 +68,12 @@ describe('US-31: undo marking a task as done', () => {
     await markDone('exam');
     expect(screen.queryByTestId('row-exam')).toBeNull();
     expect(completedLine()).toHaveTextContent(/Completed \(2\)/);
-    openCompleted();
     expect(undoBox('Midterm')).toBeChecked();
   });
 
   it('puts the task back in This week when it is marked not done', async () => {
     renderApp();
     await markDone('exam');
-    openCompleted();
     await act(async () => { fireEvent.press(undoBox('Midterm')); });
     expect(screen.getByTestId('row-exam')).toBeTruthy();
     expect(completedLine()).toHaveTextContent(/Completed \(1\)/);
@@ -91,8 +88,6 @@ describe('US-31: undo marking a task as done', () => {
     await markDone('proj');
     expect(screen.getByLabelText('0 of your 10 allocated hours of work this week')).toBeTruthy();
     expect(screen.getByLabelText('Week 6, 8 hours')).toBeTruthy();
-
-    openCompleted();
     await act(async () => { fireEvent.press(undoBox('Big project')); });
     expect(screen.getByLabelText('10 of your 10 allocated hours of work this week')).toBeTruthy();
     expect(screen.getByLabelText('Week 6, 18 hours')).toBeTruthy();
@@ -102,7 +97,6 @@ describe('US-31: undo marking a task as done', () => {
 
   it('removes the Completed line when the last finished task is undone', async () => {
     renderApp();
-    openCompleted();
     await act(async () => { fireEvent.press(undoBox('Old quiz')); });
     expect(screen.queryByRole('button', { name: /^Completed,/ })).toBeNull();
   });
