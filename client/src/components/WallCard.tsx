@@ -134,6 +134,7 @@ const styles = StyleSheet.create({
   headline: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', lineHeight: 26 },
   why: { fontSize: 13, color: ON_ACCENT_SOFT, lineHeight: 18 },
   plan: {
+    ...theme.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',

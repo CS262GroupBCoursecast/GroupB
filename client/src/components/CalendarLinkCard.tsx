@@ -84,7 +84,7 @@ export function CalendarLinkCard() {
               testID="calendar-link-replace"
               accessibilityRole="button"
               accessibilityLabel="Replace your Moodle calendar link"
-              hitSlop={8}
+              style={theme.touchTarget}
               onPress={() => {
                 setProblem(null);
                 setEditing(true);
@@ -144,7 +144,7 @@ export function CalendarLinkCard() {
               <Pressable
                 testID="calendar-link-cancel"
                 accessibilityRole="button"
-                hitSlop={8}
+                style={theme.touchTarget}
                 onPress={() => {
                   setText('');
                   setProblem(null);
@@ -193,6 +193,7 @@ const styles = StyleSheet.create({
   },
   inputProblem: { borderColor: theme.heavy },
   button: {
+    ...theme.touchTarget,
     alignSelf: 'flex-start',
     backgroundColor: theme.accent,
     borderRadius: 999,

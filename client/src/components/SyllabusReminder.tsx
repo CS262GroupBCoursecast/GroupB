@@ -66,6 +66,6 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: theme.space.xs },
   title: { color: theme.ink, fontSize: 14, fontWeight: '700' },
   body: { color: theme.muted, fontSize: 13, lineHeight: 18 },
-  dismiss: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  dismiss: { ...theme.touchTarget, alignSelf: 'flex-start' },
   dismissText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
 });

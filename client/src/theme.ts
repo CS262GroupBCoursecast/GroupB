@@ -23,6 +23,8 @@ export const theme = {
   heavy: '#A93F30',
 
   space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
+  /** Minimum visible touch area; layout owns the surrounding spacing. */
+  touchTarget: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   radius: 6,
 } as const;
 

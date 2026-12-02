@@ -111,7 +111,7 @@ export function CourseCards({ semester, summaries, onRemove }: Props) {
 
 const styles = StyleSheet.create({
   list: { gap: theme.space.sm },
-  remove: { alignSelf: 'flex-end', paddingVertical: theme.space.xs },
+  remove: { ...theme.touchTarget, alignSelf: 'flex-end', paddingVertical: theme.space.xs },
   removeText: { fontSize: 12, fontWeight: '600', color: theme.muted },
   card: {
     backgroundColor: theme.surface,

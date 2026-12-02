@@ -12,7 +12,7 @@ export function HelpButton() {
       testID="open-welcome"
       accessibilityRole="button"
       accessibilityLabel="How Crunch Week works"
-      hitSlop={10}
+      style={[theme.touchTarget, { alignItems: 'center' }]}
       onPress={() => router.push('/welcome')}
     >
       <Ionicons name="help-circle-outline" size={26} color={theme.accent} />

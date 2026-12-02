@@ -110,7 +110,7 @@ export function TaskRow({
               testID={`row-undo-${task.id}`}
               accessibilityRole="button"
               accessibilityLabel={`Undo marking ${task.title} done`}
-              hitSlop={8}
+              style={theme.touchTarget}
               onPress={onUndo}
             >
               <Text style={styles.undo}>Undo</Text>
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     gap: theme.space.sm,
   },
   openArea: { flex: 1, gap: 2 },
-  openTop: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  openTop: { ...theme.touchTarget, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   // Lines under the title that sit outside the pressable area line up with the title.
   below: { paddingLeft: TILE_INDENT },
   main: { flex: 1, gap: 2 },

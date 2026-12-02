@@ -261,6 +261,14 @@ For now `toggleDone` and `setEstimate` change the semester in memory only. Savin
 Who is signed in (US-20), in a React context: `checking` (still looking for a saved session), `signedIn`, `email`, `notice` (why the student was sent back to Log in, such as a session that ended), `signIn(email, password)`, `signUp(name, email, password)` and `signOut()`. `signIn` and `signUp` resolve to the message to show, or to null once signed in. The `auth` prop says how: the root layout passes `serverAuth()`, or `localAuth` in sample-data mode, which is also the default, so tests need nothing. While signed in with the server, the provider registers the session with `api.ts`, in a layout effect so it is in place before the semester's first request. `useSession()` is for screens that need a session (Log in, the root layout). `useOptionalSession()` returns null outside a `SessionProvider`, so `LogOutButton` simply draws nothing when a screen is shown on its own in tests.
 `newAccount` is true right after `signUp` succeeds (never after `signIn` or a kept session), until `welcomed()` says the welcome has been opened (US-47).
 
+### Touch targets (#242)
+
+`theme.touchTarget` supplies a 44 by 44 point minimum visible area. Weekly and one-week hours Change, Save, Cancel and reset controls use it; both hours inputs are at least 44 points high. Help and Log out keep their existing symbols in centered 44-point boxes, replacing invisible hit padding. Small estimate, calendar, check-in, reminder, course-removal, welcome and review actions share the same minimum. Wording, colors and behavior do not change.
+
+The audit also checked the existing full-width course cards, primary form buttons, summary rows, welcome/empty-state actions, login controls, draft Remove and the 56-point tab bar; their existing dimensions already meet the minimum. Completed-task undo keeps its 30-point icon plus 10 points of hit padding. TaskRow changes are limited to its open area and inline Undo; the done control and assignment-details screen belong to #240 and are not changed here. WeekStrip bars remain excluded pending #249.
+
+`src/__tests__/touch-targets.test.tsx` has three tests that failed before the change: visible Help/Log out boxes, weekly-hours controls, and one-week controls (including reset). They assert real style dimensions rather than counting hit padding as visible growth.
+
 ### `src/components/WeekStrip.tsx`
 
 The bar chart. Fifteen bars, height proportional to projected hours, colour from `loadColor` in `theme.ts`, and a dashed line at the student's capacity so "over the line" is literal.

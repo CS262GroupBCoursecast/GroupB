@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   page: { padding: theme.space.md, gap: theme.space.sm },
   heading: { color: theme.ink, fontWeight: '700' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.xs },
-  chip: { borderWidth: 1, borderColor: theme.rule, borderRadius: theme.radius, padding: theme.space.xs },
+  chip: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.rule, borderRadius: theme.radius, padding: theme.space.xs },
   chipOn: { borderColor: theme.accent },
   text: { color: theme.ink },
   input: { height: 180, backgroundColor: theme.surface, borderWidth:1, borderColor: theme.rule, borderRadius: 14, color: theme.ink, fontSize: 15, lineHeight: 21, padding: theme.space.md, textAlignVertical: 'top',},
