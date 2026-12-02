@@ -10,6 +10,8 @@ type Props = {
   task: Task;
   /** Hides the card (Skip, or Close after saving). */
   onClose: () => void;
+  /** Details stays open after saving; only its inline question closes. */
+  closeOnSave?: boolean;
 };
 
 /**
@@ -18,7 +20,7 @@ type Props = {
  * Supabase when the server has its keys), so the crowd's data is kept.
  * Skip hides the card without saving anything.
  */
-export function HoursReview({ task, onClose }: Props) {
+export function HoursReview({ task, onClose, closeOnSave = false }: Props) {
   const [hours, setHours] = useState('');
   /** What went wrong, in words the student can act on. */
   const [message, setMessage] = useState<string | null>(null);
@@ -36,7 +38,8 @@ export function HoursReview({ task, onClose }: Props) {
     setMessage(null);
     try {
       await addReview(task.courseId, { title: task.title, hours: parsed.hours });
-      setSaved(true);
+      if (closeOnSave) onClose();
+      else setSaved(true);
     } catch (e) {
       setMessage((e as Error).message);
     } finally {

@@ -30,7 +30,8 @@ type SemesterStore = {
    * rejects, changing nothing, when it could not be removed.
    */
   removeCourse: (courseId: string) => Promise<void>;
-  toggleDone: (taskId: string) => void;
+  /** Saves Done or Undo first; rejects without changing the task on failure. */
+  toggleDone: (taskId: string) => Promise<void>;
   /**
    * Saves a task's hours or due week (US-44), then uses them
    * everywhere. Rejects, changing nothing, when they could not be saved.
@@ -70,8 +71,8 @@ const keepTaskOnDevice: SaveTask = async (_taskId, change) => change;
 
 /** With the server, PATCH /tasks/:id saves them, and the task it returns is what was kept. */
 const saveTaskOnServer: SaveTask = async (taskId, change) => {
-  const { dueWeek, estimatedHours } = await updateTask(taskId, change);
-  return { dueWeek, estimatedHours };
+  const { dueWeek, estimatedHours, done } = await updateTask(taskId, change);
+  return { dueWeek, estimatedHours, done };
 };
 
 /** Keeps one week's own hours somewhere, and returns every week that has some. */
@@ -194,6 +195,8 @@ function SemesterState({
   const [loadingSample, setLoadingSample] = useState(false);
   const [sampleError, setSampleError] = useState<string | null>(null);
   const samplePending = useRef(false);
+  // Repeated taps share one save rather than racing two opposite transitions.
+  const donePending = useRef(new Map<string, Promise<void>>());
 
   const value = useMemo<SemesterStore>(
     () => {
@@ -204,6 +207,11 @@ function SemesterState({
             t.id === taskId ? { ...t, ...change(t) } : t
           ),
         }));
+
+      const saveTask = async (taskId: string, change: TaskChange) => {
+        const kept = await persistTask(taskId, change);
+        changeTask(taskId, () => kept);
+      };
 
       return {
         semester,
@@ -246,13 +254,19 @@ function SemesterState({
             tasks: current.tasks.filter((t) => t.courseId !== courseId && !removed.includes(t.id)),
           }));
         },
-        toggleDone: (taskId: string) =>
-          changeTask(taskId, (task) => ({ done: !task.done })),
-        // Saved first, so the forecast only changes to what was kept.
-        saveTask: async (taskId: string, change: TaskChange) => {
-          const kept = await persistTask(taskId, change);
-          changeTask(taskId, () => kept);
+        toggleDone: (taskId: string) => {
+          const pending = donePending.current.get(taskId);
+          if (pending) return pending;
+          const task = semester.tasks.find((t) => t.id === taskId);
+          if (!task) return Promise.resolve();
+          const saving = saveTask(taskId, { done: !task.done }).finally(() => {
+            donePending.current.delete(taskId);
+          });
+          donePending.current.set(taskId, saving);
+          return saving;
         },
+        // Saved first, so the forecast only changes to what was kept.
+        saveTask,
         addTasks: (tasks: Task[]) =>
           setSemester((current) => ({ ...current, tasks: [...current.tasks, ...tasks] })),
         // Saved first, so the forecast only changes to hours that were kept.

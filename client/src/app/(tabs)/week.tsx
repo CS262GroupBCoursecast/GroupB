@@ -38,13 +38,16 @@ export default function WeekScreen() {
   const { semester, toggleDone, saveTask } = useSemester();
   /** The task just ticked done, so we can ask how long it took (US-23). */
   const [justDone, setJustDone] = useState<Task | null>(null);
+  const [savingDone, setSavingDone] = useState<string | null>(null);
+  const [doneProblem, setDoneProblem] = useState<string | null>(null);
 
   if (semester.courses.length === 0) {
     return <EmptySemesterScreen title="This week" message="Your assignments will appear here once you have courses and syllabi." />;
   }
 
   /** The task just ticked, while it is still done (Undo clears justDone). */
-  const isJustDone = (task: Task) => task.done && task.id === justDone?.id;
+  const keptJustDone = semester.tasks.find((task) => task.done && task.id === justDone?.id);
+  const isJustDone = (task: Task) => task.id === keptJustDone?.id;
   // The store already counts it as done, so the figures and the forecast
   // change straight away. Only its row stays put until the card is closed.
   const itemsLeft = groupThisWeek(semester).reduce((count, group) => count + group.tasks.length, 0);
@@ -52,9 +55,19 @@ export default function WeekScreen() {
     ...semester,
     tasks: semester.tasks.map((t) => (isJustDone(t) ? { ...t, done: false } : t)),
   });
-  const undoJustDone = (taskId: string) => {
-    toggleDone(taskId);
-    setJustDone(null);
+  const changeDone = async (taskId: string) => {
+    const task = semester.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    setSavingDone(taskId);
+    setDoneProblem(null);
+    try {
+      await toggleDone(taskId);
+      setJustDone((current) => task.done ? (current?.id === taskId ? null : current) : task);
+    } catch (error) {
+      setDoneProblem(`Could not save, so nothing has changed. ${(error as Error).message}`);
+    } finally {
+      setSavingDone((current) => current === taskId ? null : current);
+    }
   };
   const thisWeekHours = hoursInWeek(weeklyLoad(semester.tasks), semester.currentWeek);
   // #148: this week's own hours, if the student set some, or the weekly number.
@@ -94,6 +107,8 @@ export default function WeekScreen() {
           />
         </View>
 
+        {doneProblem !== null && <Text accessibilityLiveRegion="polite" style={styles.problem}>{doneProblem}</Text>}
+
         {groups.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>Nothing left. Genuinely nothing.</Text>
@@ -104,7 +119,7 @@ export default function WeekScreen() {
               <SectionHeader label={group.label} warn={group.key === 'overdue'} />
               {group.tasks.map((task) => {
                 const overdue = task.dueWeek < semester.currentWeek;
-                const marked = task.id === justDone?.id;
+                const marked = isJustDone(task);
 
                 return (
                   <React.Fragment key={task.id}>
@@ -113,14 +128,12 @@ export default function WeekScreen() {
                       courseCode={courseCode(task.courseId)}
                       overdueSince={overdue ? task.dueWeek : null}
                       startNow={startsNow(task, semester.currentWeek, semester.weeklyCapacity)}
-                      onDone={() => {
-                        toggleDone(task.id);
-                        setJustDone(task);
-                      }}
+                      onDone={() => { void changeDone(task.id); }}
                       onEstimate={(hours) => saveTask(task.id, { estimatedHours: hours })}
                       onOpen={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
                       markedDone={marked}
-                      onUndo={() => undoJustDone(task.id)}
+                      onUndo={() => { void changeDone(task.id); }}
+                      savingDone={savingDone === task.id}
                     />
                     {marked && (
                       <HoursReview task={task} onClose={() => setJustDone(null)} />
@@ -135,7 +148,7 @@ export default function WeekScreen() {
         <CompletedTasks
           tasks={semester.tasks.filter((t) => t.done && !isJustDone(t))}
           courseCode={courseCode}
-          onUndo={toggleDone}
+          onUndo={(taskId) => { void changeDone(taskId); }}
         />
 
         {later > 0 && (
@@ -168,6 +181,7 @@ const styles = StyleSheet.create({
     borderColor: theme.rule,
     padding: theme.space.md,
   },
+  problem: { fontSize: 13, color: theme.heavy },
   group: { gap: theme.space.sm },
   empty: {
     backgroundColor: theme.accentSoft,

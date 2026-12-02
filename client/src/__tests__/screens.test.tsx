@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import React from 'react';
 import { Semester } from '../lib/types';
 import { SemesterProvider } from '../state/semester-store';
@@ -83,7 +83,9 @@ describe('Week screen', () => {
 
   it('leaves out work that is already done', () => {
     renderWith(<WeekScreen />);
-    expect(screen.queryByText('Team contract')).toBeNull();
+    // Not in the work left to do; it is listed under Completed, open by default.
+    expect(screen.queryByTestId('row-gone')).toBeNull();
+    expect(screen.getByTestId('completed-gone')).toHaveTextContent(/Team contract/);
   });
 
   it('reports how many hours land this week', () => {
@@ -94,28 +96,29 @@ describe('Week screen', () => {
     expect(screen.getByTestId('week-hours')).toHaveTextContent(/4 \/ 10 hrs/);
   });
 
-  it('removes a task from the list once it is marked done and the hours question is skipped', () => {
+  it('removes a task from the list once it is marked done and the hours question is skipped', async () => {
     renderWith(<WeekScreen />);
     expect(screen.getByText('Vision statement')).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId('done-now'));
+    await act(async () => { fireEvent.press(screen.getByTestId('done-now')); });
     fireEvent.press(screen.getByText('Skip')); // US-45: it moves after the question
 
-    expect(screen.queryByText('Vision statement')).toBeNull();
+    expect(screen.queryByTestId('row-now')).toBeNull();
+    expect(screen.getByTestId('completed-now')).toHaveTextContent(/Vision statement/);
   });
 
-  it('takes the finished work out of this week’s hours', () => {
+  it('takes the finished work out of this week’s hours', async () => {
     renderWith(<WeekScreen />);
     expect(screen.getByTestId('week-hours')).toHaveTextContent(/4 \/ 10 hrs/);
 
-    fireEvent.press(screen.getByTestId('done-now'));
+    await act(async () => { fireEvent.press(screen.getByTestId('done-now')); });
 
     expect(screen.getByTestId('week-hours')).toHaveTextContent(/0 \/ 10 hrs/);
   });
 });
 
 describe('the two screens together', () => {
-  it('lets finishing work on the week screen bring down the wall on the semester screen', () => {
+  it('lets finishing work on the week screen bring down the wall on the semester screen', async () => {
     // Both screens under one provider, which is how the app runs them.
     render(
       <SemesterProvider initial={fixture}>
@@ -129,7 +132,7 @@ describe('the two screens together', () => {
       /Week 4 needs 30 hours/
     );
 
-    fireEvent.press(screen.getByTestId('done-wall'));
+    await act(async () => { fireEvent.press(screen.getByTestId('done-wall')); });
 
     expect(screen.getByTestId('crunch-summary')).toHaveTextContent(
       /No heavy weeks ahead/

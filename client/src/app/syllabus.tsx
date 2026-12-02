@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DraftBlocker, DraftCard, DraftNotice } from '../components/DraftCard';
 import { SectionHeader } from '../components/SectionHeader';
 import { EmptyAction, EmptyState } from '../components/EmptyState';
@@ -36,6 +36,7 @@ export default function SyllabusScreen() {
   const [chosenCourseId, setCourseId] = useState(semester.courses[0]?.id ?? '');
   const courseId = chosenCourseId || semester.courses[0]?.id || '';
   const [text, setText] = useState('');
+  const [inputError, setInputError] = useState<string | null>(null);
   /** The assignments being reviewed. null until Find assignments is pressed. */
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [resultText, setResultText] = useState('');
@@ -59,6 +60,11 @@ export default function SyllabusScreen() {
   const [aiReading, setAiReading] = useState<AiReading | null>(null);
   /** Said when the AI could not be used and the scanner ran instead. */
   const [aiNote, setAiNote] = useState<string | null>(null);
+  const scrollView = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // A new reading needs a fresh layout even if its results are the same size.
+  // Only that run may scroll, once: editing a result must not move the screen.
+  const [resultRun, setResultRun] = useState(0);
+  const scrollForRun = useRef<number | null>(null);
 
   useEffect(() => {
     if (semester.courses.length === 0) return;
@@ -83,6 +89,7 @@ export default function SyllabusScreen() {
   /** Starts a new run, which makes every run before it stale. */
   const startRun = () => {
     latestRun.current += 1;
+    scrollForRun.current = null;
     setAiBusy(false); // the run being replaced no longer owns the wait
     return latestRun.current;
   };
@@ -99,18 +106,18 @@ export default function SyllabusScreen() {
       try {
         const answer = await readSyllabusWithAi(syllabusText);
         if (stale()) return;
+        scrollForRun.current = run;
+        setResultRun(run);
         setResultText(syllabusText);
         setDrafts(answer.assignments.map(fromReading));
         setSkipped([]);
         setAiReading(answer);
         return;
-      } catch (e) {
+      } catch {
         if (stale()) return;
         // Whatever went wrong, the student still gets a result from the scanner.
-        // The reason is the server's own message, written for a student.
-        const reason = (e as Error).message?.trim();
         setAiNote(
-          `Reading with AI did not work this time${reason ? ` (${reason})` : ''}, so the simple scanner was used instead.`
+          "Couldn't read this with AI, so the basic reader was used. Check the results below."
         );
       } finally {
         if (!stale()) setAiBusy(false);
@@ -118,13 +125,23 @@ export default function SyllabusScreen() {
     }
 
     const result = scanSyllabus(syllabusText, forCourseId);
+    scrollForRun.current = run;
+    setResultRun(run);
     setResultText(syllabusText);
     setDrafts(result.tasks.map(toDraft));
     setSkipped(result.skipped);
     setAiReading(null);
   };
 
-  const find = () => findIn(text, startRun(), courseId);
+  const find = () => {
+    Keyboard.dismiss();
+    if (!text.trim()) {
+      setInputError('Paste your syllabus or choose a PDF first.');
+      return;
+    }
+    setInputError(null);
+    return findIn(text, startRun(), courseId);
+  };
 
   /**
    * Which PDF run holds the "Reading the PDF" state. Only that run may clear
@@ -145,6 +162,7 @@ export default function SyllabusScreen() {
     const pdf = await pickPdf();
     if (pdf === null) return; // the student cancelled
     if (latestRun.current !== openedAt) return;
+    setInputError(null);
 
     const run = startRun();
     readingOwner.current = run;
@@ -233,6 +251,7 @@ export default function SyllabusScreen() {
 
   return (
     <ScrollView
+      ref={scrollView}
       contentContainerStyle={styles.page}
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
@@ -277,11 +296,16 @@ export default function SyllabusScreen() {
         multiline
         scrollEnabled
         value={text}
-        onChangeText={setText}
+        onChangeText={(value) => {
+          setText(value);
+          setInputError(null);
+        }}
         placeholder={'Week 4: Lab report (3 hours)\nWeek 7: Midterm 1 (8 hours)'}
         placeholderTextColor={theme.faint}
         style={styles.input}
       />
+
+      {inputError !== null && <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={styles.error}>{inputError}</Text>}
 
       <Pressable
         testID="syllabus-find"
@@ -307,7 +331,16 @@ export default function SyllabusScreen() {
       )}
 
       {drafts !== null && (
-        <View style={styles.results}>
+        <View
+          key={resultRun}
+          testID="syllabus-results"
+          style={styles.results}
+          onLayout={(event) => {
+            if (scrollForRun.current !== resultRun) return;
+            scrollForRun.current = null;
+            scrollView.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true });
+          }}
+        >
           <View testID="syllabus-review-banner" style={styles.banner}>
             <Text style={styles.bannerText}>What we found. Check it before it reaches your forecast.</Text>
           </View>

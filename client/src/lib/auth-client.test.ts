@@ -119,14 +119,14 @@ describe('the routes in docs/LOGIN_DESIGN.md, against real Better Auth', () => {
     });
   });
 
-  it('refuses a wrong password (401) with the server message', async () => {
+  it('refuses a wrong password (401) with neutral typo guidance', async () => {
     const { auth } = setUp();
     await auth.signUp('Sam Student', 'sam@example.edu', 'password-123');
     await auth.signOut();
 
     await expect(auth.signIn('sam@example.edu', 'wrong-password')).resolves.toEqual({
       ok: false,
-      message: 'Invalid email or password',
+      message: "That email and password don't match. Check your email for typos, or create an account.",
     });
   });
 
@@ -134,7 +134,7 @@ describe('the routes in docs/LOGIN_DESIGN.md, against real Better Auth', () => {
     const { auth } = setUp();
     await expect(auth.signIn('nobody@example.edu', 'password-123')).resolves.toEqual({
       ok: false,
-      message: 'Invalid email or password',
+      message: "That email and password don't match. Check your email for typos, or create an account.",
     });
   });
 

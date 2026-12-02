@@ -32,8 +32,9 @@ function renderWeek() {
   );
 }
 
-const tick = (title: string) =>
-  fireEvent.press(screen.getByRole('checkbox', { name: `Mark ${title} done` }));
+const tick = async (title: string) => {
+  await act(async () => { fireEvent.press(screen.getByRole('checkbox', { name: `Mark ${title} done` })); });
+};
 const completedLine = () => screen.getByRole('button', { name: /^Completed,/ });
 
 /** An element on screen, as the queries return it. */
@@ -49,9 +50,9 @@ function nextSibling(element: Element): Element {
 }
 
 describe('US-45: the hours question on the task just finished', () => {
-  it('keeps the ticked task in its place, marked done, with Undo', () => {
+  it('keeps the ticked task in its place, marked done, with Undo', async () => {
     renderWeek();
-    tick('Midterm');
+    await tick('Midterm');
 
     expect(screen.getByTestId('row-exam')).toBeTruthy();
     expect(screen.getByText('Marked done')).toBeTruthy();
@@ -61,25 +62,25 @@ describe('US-45: the hours question on the task just finished', () => {
     expect(completedLine()).toHaveTextContent(/Completed \(1\)/);
   });
 
-  it('asks how long it took directly under the ticked task', () => {
+  it('asks how long it took directly under the ticked task', async () => {
     renderWeek();
-    tick('Midterm');
+    await tick('Midterm');
 
     const under = nextSibling(screen.getByTestId('row-exam'));
     expect(within(under).getByText('Midterm is done.')).toBeTruthy();
     expect(within(under).getByTestId('hours-review')).toBeTruthy();
   });
 
-  it('takes the hours off the figures straight away', () => {
+  it('takes the hours off the figures straight away', async () => {
     renderWeek();
     expect(screen.getByTestId('items-left')).toHaveTextContent(/3 items/);
-    tick('Midterm');
+    await tick('Midterm');
     expect(screen.getByTestId('items-left')).toHaveTextContent(/2 items/);
   });
 
-  it('moves the task to Completed when the question is skipped', () => {
+  it('moves the task to Completed when the question is skipped', async () => {
     renderWeek();
-    tick('Midterm');
+    await tick('Midterm');
     fireEvent.press(screen.getByText('Skip'));
 
     expect(screen.queryByTestId('row-exam')).toBeNull();
@@ -90,7 +91,7 @@ describe('US-45: the hours question on the task just finished', () => {
 
   it('moves the task to Completed when the hours are saved and the card closed', async () => {
     renderWeek();
-    tick('Midterm');
+    await tick('Midterm');
     fireEvent.changeText(screen.getByTestId('hours-review-input'), '6');
     await act(async () => {
       fireEvent.press(screen.getByTestId('hours-review-save'));
@@ -105,10 +106,10 @@ describe('US-45: the hours question on the task just finished', () => {
     expect(completedLine()).toHaveTextContent(/Completed \(2\)/);
   });
 
-  it('Undo puts the task back as not done and hides the question', () => {
+  it('Undo puts the task back as not done and hides the question', async () => {
     renderWeek();
-    tick('Midterm');
-    fireEvent.press(screen.getByRole('button', { name: 'Undo marking Midterm done' }));
+    await tick('Midterm');
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Undo marking Midterm done' })); });
 
     expect(screen.queryByText('Marked done')).toBeNull();
     expect(screen.queryByTestId('hours-review')).toBeNull();
@@ -117,19 +118,19 @@ describe('US-45: the hours question on the task just finished', () => {
     expect(completedLine()).toHaveTextContent(/Completed \(1\)/);
   });
 
-  it('tapping the filled circle again also undoes it', () => {
+  it('tapping the filled Done pill again also undoes it', async () => {
     renderWeek();
-    tick('Midterm');
-    fireEvent.press(screen.getByTestId('done-exam'));
+    await tick('Midterm');
+    await act(async () => { fireEvent.press(screen.getByTestId('done-exam')); });
 
     expect(screen.queryByTestId('hours-review')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Mark Midterm done' })).not.toBeChecked();
   });
 
-  it('ticking another task moves the first to Completed and asks about the new one', () => {
+  it('ticking another task moves the first to Completed and asks about the new one', async () => {
     renderWeek();
-    tick('Midterm');
-    tick('Big project');
+    await tick('Midterm');
+    await tick('Big project');
 
     expect(screen.queryByTestId('row-exam')).toBeNull();
     expect(screen.getByText('Big project is done.')).toBeTruthy();

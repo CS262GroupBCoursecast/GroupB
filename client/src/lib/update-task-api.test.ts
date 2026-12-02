@@ -28,6 +28,17 @@ afterAll(() => {
 });
 
 describe('updateTask', () => {
+  it.each([true, false])('sends done %s as a JSON PATCH', async (done) => {
+    fetchMock.mockResolvedValue(reply({ ...midterm, done }));
+    await expect(updateTask('exam', { done })).resolves.toMatchObject({ done });
+    expect(fetchMock.mock.calls[0][1].method).toBe('PATCH');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ done });
+  });
+
+  it.each([undefined, 'yes', 1])('refuses a task reply with invalid done %s', async (done) => {
+    fetchMock.mockResolvedValue(reply({ ...midterm, done }));
+    await expect(updateTask('exam', { done: true })).rejects.toThrow('The server sent invalid task data');
+  });
   it('returns the task as the server now holds it', async () => {
     fetchMock.mockResolvedValue(reply(midterm));
     await expect(updateTask('exam', { estimatedHours: 12 })).resolves.toEqual(midterm);
