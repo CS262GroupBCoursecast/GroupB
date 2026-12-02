@@ -654,7 +654,7 @@ npx jest --watch              # while you work
 | `src/__tests__/semester-stories.test.tsx` | 16 | US-01, US-02, US-03: the week strip, figures and load bands |
 | `src/__tests__/start-by-recommendation.test.tsx` | 6 | US-15, US-04, US-05: the heavy-week card and start-by recommendation |
 | `src/__tests__/estimate-hours.test.tsx` | 11 | US-12, US-13: adding an estimate, and tasks without one |
-| `src/__tests__/assignments-by-week.test.tsx` | 11 | US-25 (visual depiction): tap a week to see its assignments, and tap again to close them |
+| `src/__tests__/assignments-by-week.test.tsx` | 13 | US-25 (visual depiction): tap a week to see its assignments, including work with no estimate yet, and tap again to close them |
 | `src/__tests__/ui-design.test.tsx` | 20 | the UI design: grouped rows, categories, course chips, plan link |
 | `src/__tests__/semester-from-server.test.tsx` | 4 | the provider: loading, then the app; the error screen; Try again; `initial` skips the server |
 | `src/__tests__/capacity-from-server.test.tsx` | 2 | US-02 with server data: the capacity on screen is the one the server sent |

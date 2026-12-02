@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Course } from '../lib/types';
+import { Course, Task } from '../lib/types';
 import { earlierStart } from '../lib/tasks';
 import { hoursLabel, WeekAssignment, wholeHours } from '../lib/workload';
 import { theme } from '../theme';
@@ -10,6 +10,8 @@ type Props = {
   /** Total projected hours in the week, matching the bar. */
   hours: number;
   assignments: WeekAssignment[];
+  /** Work due this week with no estimate yet. It adds no hours, but is still listed. */
+  unestimated?: Task[];
   courses: Course[];
   currentWeek: number;
   /** Same week-specific capacity source as the Forecast bars. */
@@ -23,9 +25,25 @@ type Props = {
  * Which assignments make up one week of the strip. Tapping a bar shows this,
  * so a tall bar can be traced back to the work that built it.
  */
-export function WeekDetail({ week, hours, assignments, courses, footer, currentWeek, capacityOf, onOpenTask }: Props) {
+export function WeekDetail({ week, hours, assignments, unestimated = [], courses, footer, currentWeek, capacityOf, onOpenTask }: Props) {
   const courseCode = (id: string) =>
     courses.find((course) => course.id === id)?.code ?? '';
+
+  // One assignment; the whole row opens its details.
+  const row = (task: Task, hoursText: string) => {
+    const start = earlierStart(task, capacityOf(task.dueWeek));
+    return (
+      <Pressable key={task.id} style={styles.row} accessibilityRole="button"
+        accessibilityLabel={`${task.title}, ${courseCode(task.courseId)}`} onPress={() => onOpenTask(task.id)}>
+        <View style={styles.main}>
+          <Text style={styles.course}>{courseCode(task.courseId)}</Text>
+          <Text style={styles.title}>{task.title}</Text>
+          {start !== null && <Text style={styles.start}>{start <= currentWeek ? 'Start now' : `Start in week ${start}`}</Text>}
+        </View>
+        <Text style={styles.hours}>{hoursText}</Text>
+      </Pressable>
+    );
+  };
 
   return (
     <View testID="week-detail" style={styles.card}>
@@ -33,23 +51,13 @@ export function WeekDetail({ week, hours, assignments, courses, footer, currentW
         Week {week} · {wholeHours(hours)} hours
       </Text>
 
-      {assignments.length === 0 ? (
+      {assignments.length === 0 && unestimated.length === 0 ? (
         <Text style={styles.empty}>No work in week {week}.</Text>
       ) : (
-        assignments.map(({ task, hours: share }) => {
-          const start = earlierStart(task, capacityOf(task.dueWeek));
-          return (
-          <Pressable key={task.id} style={styles.row} accessibilityRole="button"
-            accessibilityLabel={`${task.title}, ${courseCode(task.courseId)}`} onPress={() => onOpenTask(task.id)}>
-            <View style={styles.main}>
-              <Text style={styles.course}>{courseCode(task.courseId)}</Text>
-              <Text style={styles.title}>{task.title}</Text>
-              {start !== null && <Text style={styles.start}>{start <= currentWeek ? 'Start now' : `Start in week ${start}`}</Text>}
-            </View>
-            <Text style={styles.hours}>{hoursLabel(share)}</Text>
-          </Pressable>
-          );
-        })
+        <>
+          {assignments.map(({ task, hours: share }) => row(task, hoursLabel(share)))}
+          {unestimated.map((task) => row(task, 'No estimate yet'))}
+        </>
       )}
       {footer}
     </View>
