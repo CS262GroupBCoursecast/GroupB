@@ -58,7 +58,7 @@ export function WallCard({
 
   const why = (
     <Text style={recommendation !== null ? styles.why : styles.headline}>
-      Week {wall.week} needs {wholeHours(wall.hours)} hours. You&apos;ve allocated {capacity}.
+      Week {wall.week} needs {wholeHours(wall.hours)} hours. You&apos;ve set aside {capacity} hours.
     </Text>
   );
 
@@ -94,7 +94,7 @@ export function WallCard({
           {why}
           {period !== null && period.endWeek > period.startWeek && (
             <Text testID="crunch-period" style={styles.why}>
-              Weeks {period.startWeek} to {period.endWeek} need more than your allocated time
+              Weeks {period.startWeek} to {period.endWeek} need more time than you set aside outside class
             </Text>
           )}
           <Pressable
@@ -113,7 +113,7 @@ export function WallCard({
           {why}
           {period !== null && period.endWeek > period.startWeek && (
             <Text testID="crunch-period" style={styles.why}>
-              Weeks {period.startWeek} to {period.endWeek} need more than your allocated time
+              Weeks {period.startWeek} to {period.endWeek} need more time than you set aside outside class
             </Text>
           )}
         </View>

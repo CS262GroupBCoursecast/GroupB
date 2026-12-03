@@ -157,13 +157,13 @@ describe('setting one week its own hours', () => {
   it("uses this week's own hours in the figures and the pill", async () => {
     // Week 3 has 0 hours of work in the fixture, so give it some first.
     renderForecast({ ...wallSemester, currentWeek: 5 });
-    expect(screen.getByLabelText('This week: busy, 10 of your 10 allocated hours')).toBeTruthy();
+    expect(screen.getByLabelText('This week: busy, 10 of your 10 hours set aside outside class')).toBeTruthy();
     expect(screen.getByLabelText('This week is busy')).toBeTruthy();
 
     openWeek(5);
     await changeTo('8');
 
-    expect(screen.getByLabelText('This week: heavy, 10 of your 8 allocated hours')).toBeTruthy();
+    expect(screen.getByLabelText('This week: heavy, 10 of your 8 hours set aside outside class')).toBeTruthy();
     expect(screen.getByLabelText('This week is heavy')).toBeTruthy();
   });
 
@@ -267,7 +267,7 @@ describe('the other tabs use each week its own hours', () => {
         <CoursesScreen />
       </SemesterProvider>
     );
-    expect(screen.getAllByLabelText(/busiest week, week 6, \d+ of your 20 allocated hours$/).length).toBeGreaterThan(0);
-    expect(screen.queryAllByLabelText(/busiest week, week 6, \d+ of your 10 allocated hours$/)).toHaveLength(0);
+    expect(screen.getAllByLabelText(/busiest week, week 6, \d+ of your 20 hours set aside outside class$/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByLabelText(/busiest week, week 6, \d+ of your 10 hours set aside outside class$/)).toHaveLength(0);
   });
 });

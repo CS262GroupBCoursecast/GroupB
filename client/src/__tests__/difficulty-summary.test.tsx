@@ -16,13 +16,13 @@ describe('SpikeNotice', () => {
     const notice = within(screen.getByTestId('spike-notice-c1-5'));
     expect(notice.getByText('5')).toBeTruthy();
     expect(notice.getByText('CS 262')).toBeTruthy();
-    expect(notice.getByText('10 of your 10 allocated hours')).toBeTruthy();
+    expect(notice.getByText('10 of your 10 hours set aside outside class')).toBeTruthy();
   });
 
   it('says it in words for screen readers, not colour alone', () => {
     render(<SpikeNotice notices={notices} capacity={wallSemester.weeklyCapacity} />);
     expect(
-      screen.getByLabelText('CS 262 busiest week, week 5, 10 of your 10 allocated hours')
+      screen.getByLabelText('CS 262 busiest week, week 5, 10 of your 10 hours set aside outside class')
     ).toBeTruthy();
   });
 
@@ -33,7 +33,7 @@ describe('SpikeNotice', () => {
 });
 
 describe('CourseCards', () => {
-  it('uses the accent for a course spike even when 4 hours fit within 10 allocated hours', () => {
+  it('uses the accent for a course spike even when 4 hours fit within 10 hours set aside outside class', () => {
     const semester = { ...wallSemester, tasks: [{ id: 'small', courseId: 'c1', title: 'Paper', dueWeek: 5, estimatedHours: 4, done: false }] };
     render(<CourseCards semester={semester} summaries={courseSpikes(semester)} />);
     const bars = within(screen.getByTestId('course-c1')).UNSAFE_getAllByType(View)

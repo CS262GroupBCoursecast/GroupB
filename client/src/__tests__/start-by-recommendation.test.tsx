@@ -60,7 +60,7 @@ describe('US-04 and US-05: consecutive over-capacity weeks read as one crunch pe
   it('names the whole heavy stretch, not just its first week', () => {
     renderSemester();
     expect(screen.getByTestId('crunch-period')).toHaveTextContent(
-      /Weeks 6 to 7 need more than your allocated time/
+      /Weeks 6 to 7 need more time than you set aside outside class/
     );
   });
 
