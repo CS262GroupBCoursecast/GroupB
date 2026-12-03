@@ -51,6 +51,11 @@ export type Semester = {
   label: string;
   /** Which week we are in right now, 1-15. */
   currentWeek: number;
+  /**
+   * The day the student's semester began, as YYYY-MM-DD (#259), or null when
+   * they have not said. With a date, currentWeek is worked out from it.
+   */
+  semesterStartDate?: string | null;
   /** Hours per week the student says they have for school. */
   weeklyCapacity: number;
   courses: Course[];

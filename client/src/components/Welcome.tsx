@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
+import { SemesterStartPicker } from './SemesterStartPicker';
 import { theme } from '../theme';
 
 type Props = {
   /** The student's allocated time now (hours a week), put in the box to start with. */
   capacity: number;
-  /** How many courses the student has. Step 3 asks for a first course only when it is 0. */
+  /** How many courses the student has. Step 4 asks for a first course only when it is 0. */
   courseCount: number;
+  /** The day the semester began, as YYYY-MM-DD, or null when none is set (#259). */
+  startDate: string | null;
+  /** Keeps the start date (#259). Rejects when it could not be kept. */
+  onSaveStartDate: (date: string) => Promise<void>;
+  /** True for the welcome right after sign-up: the student must choose a date. */
+  requireStartDate?: boolean;
   /** Keeps the new hours (US-32). Rejects when they could not be kept. */
   onSaveHours: (hours: number) => Promise<void>;
   /** Opens Add a course, the first step to adding a syllabus. */
@@ -21,22 +28,51 @@ type Props = {
   onHoursLayout?: (e: LayoutChangeEvent) => void;
 };
 
-const STEPS = 3;
+const STEPS = 4;
 
 /**
  * US-47 (#162): the short welcome a new account sees once, right after
  * signing up, and that Help on Forecast opens again.
  *
- * Three steps: what the app does, the hours the student sets aside each
- * week, and adding a course (their first, if they have none) and its syllabus. Skip leaves at any
- * step. The words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words
- * we use"): allocated time, heavy week.
+ * Four steps: what the app does, the day the semester began (#259), the hours
+ * the student sets aside each week, and adding a course (their first, if they
+ * have none) and its syllabus. Skip leaves at any step except the start date
+ * right after sign-up, where the week cannot be worked out without it. The
+ * words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words we use"):
+ * allocated time, heavy week.
  */
-export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClose, accountEmail, onStartOver, onHoursLayout }: Props) {
+export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, requireStartDate, onSaveHours, onAddCourse, onClose, accountEmail, onStartOver, onHoursLayout }: Props) {
   const [step, setStep] = useState(1);
   const [text, setText] = useState(String(capacity));
+  const [chosen, setChosen] = useState<string | null>(startDate);
+  const [startProblem, setStartProblem] = useState<string | null>(null);
+  const [savingStart, setSavingStart] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const saveStartDate = async () => {
+    if (chosen === null) {
+      if (requireStartDate) {
+        setStartProblem('Choose the day your semester starts.');
+        return;
+      }
+      setStep(3);
+      return;
+    }
+    // The same date again: nothing to keep, just move on.
+    if (chosen !== startDate) {
+      setSavingStart(true);
+      try {
+        await onSaveStartDate(chosen);
+      } catch {
+        setStartProblem('Could not save. Your semester start date is unchanged.');
+        return;
+      } finally {
+        setSavingStart(false);
+      }
+    }
+    setStep(3);
+  };
 
   const saveHours = async () => {
     const hours = parseWeeklyHours(text);
@@ -56,7 +92,7 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
         setSaving(false);
       }
     }
-    setStep(3);
+    setStep(4);
   };
 
   return (
@@ -65,7 +101,7 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
         <Text testID="welcome-step" style={styles.step}>
           Step {step} of {STEPS}
         </Text>
-        {step < STEPS && (
+        {step < STEPS && !(requireStartDate && step === 2) && (
           <Pressable testID="welcome-skip" accessibilityRole="button" style={theme.touchTarget} onPress={onClose}>
             <Text style={styles.link}>Skip</Text>
           </Pressable>
@@ -98,6 +134,41 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
       )}
 
       {step === 2 && (
+        <View testID="welcome-start-card" style={styles.card}>
+          <Text accessibilityRole="header" style={styles.title}>
+            When does your semester start?
+          </Text>
+          <Text testID="welcome-start-note" style={styles.body}>
+            Week 1 begins on the Monday of that week. The app counts the weeks from there.
+          </Text>
+          <SemesterStartPicker
+            value={chosen}
+            onChange={(date) => {
+              setChosen(date);
+              setStartProblem(null);
+            }}
+          />
+          {startProblem !== null ? (
+            <Text testID="welcome-start-problem" style={styles.problem} accessibilityLiveRegion="polite">
+              {startProblem}
+            </Text>
+          ) : (
+            <Text style={styles.help}>You can change it later.</Text>
+          )}
+          <Pressable
+            testID="welcome-save-start"
+            accessibilityRole="button"
+            accessibilityState={{ busy: savingStart }}
+            disabled={savingStart}
+            onPress={saveStartDate}
+            style={styles.button}
+          >
+            <Text style={styles.buttonText}>{savingStart ? 'Saving…' : 'Save and continue'}</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {step === 3 && (
         <View testID="welcome-hours-card" onLayout={onHoursLayout} style={styles.card}>
           <Text accessibilityRole="header" style={styles.title}>
             How many hours do you set aside for schoolwork each week?
@@ -139,7 +210,7 @@ export function Welcome({ capacity, courseCount, onSaveHours, onAddCourse, onClo
         </View>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.title}>
             {courseCount === 0 ? 'Add your first course' : 'Add another course'}

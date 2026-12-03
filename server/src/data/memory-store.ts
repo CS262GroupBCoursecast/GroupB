@@ -4,6 +4,7 @@ import { semester as sample, DEFAULT_WEEKLY_CAPACITY } from './semester';
 import { DatabaseError } from './database-error';
 import type { Store, TaskFilters, TaskUpdates, NewReview, NewTask, SemesterUpdates } from './store';
 import { nextTaskId } from './task-ids';
+import { currentWeekFrom } from '../weeks';
 import type { CalendarImport, CalendarEnrichment, CheckinAnswer, Review, Task } from '../types';
 
 /**
@@ -18,9 +19,15 @@ function requireCourse(courseId: string, action: string): void {
 
 export class MemoryStore implements Store {
 async getSemester(userId: string) {
+  const semesterStartDate = db.semesterStartDates.get(userId) ?? null;
+  // #259: with a start date, the week follows the calendar; without one, the
+  // shared sample's week still decides, as it did before.
+  const currentWeek =
+    semesterStartDate === null ? db.currentWeek : currentWeekFrom(semesterStartDate, new Date()) ?? db.currentWeek;
   return {
     label: db.label,
-    currentWeek: db.currentWeek,
+    currentWeek,
+    semesterStartDate,
     weeklyCapacity: db.settings.get(userId) ?? DEFAULT_WEEKLY_CAPACITY,
     courses: await this.listCourses(userId),
     tasks: await this.listTasks(userId, {}),
@@ -29,6 +36,10 @@ async getSemester(userId: string) {
 
 async updateSemester(userId: string, updates: SemesterUpdates) {
   if (updates.weeklyCapacity !== undefined) db.settings.set(userId, updates.weeklyCapacity);
+  if (updates.semesterStartDate !== undefined) {
+    if (updates.semesterStartDate === null) db.semesterStartDates.delete(userId);
+    else db.semesterStartDates.set(userId, updates.semesterStartDate);
+  }
   return this.getSemester(userId);
 }
 

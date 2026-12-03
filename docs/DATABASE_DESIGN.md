@@ -414,7 +414,9 @@ PRIMARY KEY (user_id, week)                -- week_hours, student_settings
 
 ### 3.8 `student_settings`
 
-One optional row per student holds `weekly_capacity NUMERIC NOT NULL CHECK (weekly_capacity > 0)`. Its primary key `user_id TEXT` references `"user".id` with `ON DELETE CASCADE`. No row means `DEFAULT_WEEKLY_CAPACITY = 15`; PATCH accepts whole hours from 1 through 80. The server upserts this row without changing the shared calendar.
+One optional row per student holds `weekly_capacity NUMERIC NOT NULL CHECK (weekly_capacity > 0)` and, since #259, `semester_start_date DATE` (nullable). Its primary key `user_id TEXT` references `"user".id` with `ON DELETE CASCADE`. No row means `DEFAULT_WEEKLY_CAPACITY = 15`; PATCH accepts whole hours from 1 through 80. The server upserts this row without changing the shared calendar.
+
+`semester_start_date` is the day the student's semester began, as `YYYY-MM-DD`. When it is set, `GET /semester` works out `currentWeek` from it: week 1 is the Monday of the week holding that date, weeks run Monday to Sunday, and the result is clamped to 1–15. When it is null, the shared `semester.current_week` still decides, so existing accounts behave as before. `PATCH /semester` accepts `semesterStartDate` (a real date, or `null` to clear it) alongside `weeklyCapacity`; a date-only change keeps the saved capacity, because the column is `NOT NULL`. `migration_259_semester_start.sql` adds the column to an existing database.
 
 `GET /semester` starts empty for a new account. `POST /semester/sample` enrolls the student in the five shared catalog courses, copies the 36 tasks with that student's owner ID and uses capacity 15 only if the student has not already chosen their hours. Existing enrollments or tasks produce 409. The `load_sample_semester` function locks the student row and performs the copy in one transaction, so a failure leaves no partial sample and concurrent requests cannot both load it. Only the server's service role may execute it.
 
