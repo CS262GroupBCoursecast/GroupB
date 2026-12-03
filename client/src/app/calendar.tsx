@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CalendarCourseGroup } from '../components/CalendarCourseGroup';
+import { calendarCourseKey, groupCalendarRows } from '../lib/calendar-courses';
 import { CalendarChanges } from '../components/CalendarChanges';
 import { DraftBlocker, DraftCard, DraftNotice } from '../components/DraftCard';
 import {
@@ -33,9 +35,22 @@ const toRow = (p: CalendarProposal): Row => ({
   eventId: p.eventId,
   draft: { title: p.title, week: String(p.dueWeek), hours: '' },
   courseId: p.courseId,
-  moodleCourse: p.moodleCourse ?? null,
+  moodleCourse: p.moodleCourse?.trim() || null,
   alreadyInSemester: p.alreadyInSemester,
 });
+
+/**
+ * #263: events from one Moodle course share a course. When the rows of a
+ * group match exactly one course, every row in the group gets it; when they
+ * match none or several, the student chooses once for the whole group.
+ */
+const placeByCourse = (rows: Row[]): Row[] => {
+  const matches = new Map(groupCalendarRows(rows).map((group) => {
+    const ids = [...new Set(group.rows.map((row) => row.courseId).filter((id) => id !== null))];
+    return [group.key, ids.length === 1 ? ids[0] : null];
+  }));
+  return rows.map((row) => ({ ...row, courseId: matches.get(calendarCourseKey(row)) ?? null }));
+};
 
 /**
  * US-49 (#165): review the events from a saved Moodle calendar before they
@@ -54,7 +69,7 @@ const toRow = (p: CalendarProposal): Row => ({
  * Events skipped before can be shown again and added.
  */
 export default function CalendarScreen() {
-  const { semester, addTasks, replaceTasks, removeTasks } = useSemester();
+  const { semester, addCourse, addTasks, replaceTasks, removeTasks } = useSemester();
   const [loaded, setLoaded] = useState<CalendarProposals | null>(null);
   const [changes, setChanges] = useState<CalendarChange[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
@@ -66,6 +81,8 @@ export default function CalendarScreen() {
   const [errors, setErrors] = useState<(string | null)[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savingCourse, setSavingCourse] = useState(false);
+  const [skippedCourses, setSkippedCourses] = useState<{ key: string; label: string; rows: Row[] }[]>([]);
   const styles = useStyles(makeStyles);
   const theme = useTheme();
 
@@ -78,7 +95,7 @@ export default function CalendarScreen() {
         setLoaded(result);
         setChanges(changed?.changes ?? []);
         setEnrichments(result.enrichments ?? []);
-        setRows(result.proposals.map(toRow));
+        setRows(placeByCourse(result.proposals.map(toRow)));
       })
       .catch((error: Error) => {
         if (!cancelled) setLoadError(error.message);
@@ -94,7 +111,7 @@ export default function CalendarScreen() {
   // Accept the shown descriptions (#248): copy each event's description onto
   // its existing task, then update those tasks locally so the detail shows it.
   const acceptDescriptions = async (kept: CalendarEnrichment[]) => {
-    if (kept.length === 0 || saving) return;
+    if (kept.length === 0 || saving || savingCourse) return;
     setSaving(true);
     try {
       await addCalendarEvents([], kept.map((e) => ({ eventId: e.eventId, taskId: e.taskId })));
@@ -113,8 +130,31 @@ export default function CalendarScreen() {
 
   const edit = (index: number, field: keyof Draft, value: string) =>
     setRows((current) => current.map((row, i) => (i === index ? { ...row, draft: { ...row.draft, [field]: value } } : row)));
-  const place = (index: number, courseId: string) =>
-    setRows((current) => current.map((row, i) => (i === index ? { ...row, courseId } : row)));
+  const place = (key: string, courseId: string) => {
+    setRows((current) => current.map((row) => calendarCourseKey(row) === key ? {
+      ...row, courseId,
+      alreadyInSemester: semester.tasks.some((task) => task.courseId === courseId &&
+        task.dueWeek === Number(row.draft.week) && task.title.trim().toLowerCase() === row.draft.title.trim().toLowerCase()),
+    } : row));
+    setErrors([]);
+    setStatus(null);
+  };
+  const skipCourse = (key: string, label: string) => {
+    setSkippedCourses((current) => [...current, { key, label, rows: rows.filter((row) => calendarCourseKey(row) === key) }]);
+    setRows((current) => current.filter((row) => calendarCourseKey(row) !== key));
+    setErrors([]);
+    setStatus(null);
+  };
+  const undoSkip = (key: string) => {
+    const skipped = skippedCourses.find((group) => group.key === key);
+    if (skipped) {
+      const order = new Map([...(loaded?.proposals ?? []), ...(loaded?.skipped ?? [])].map((row, index) => [row.eventId, index]));
+      setRows((current) => [...current, ...skipped.rows].sort((a, b) => (order.get(a.eventId) ?? 0) - (order.get(b.eventId) ?? 0)));
+    }
+    setSkippedCourses((current) => current.filter((group) => group.key !== key));
+    setErrors([]);
+    setStatus(null);
+  };
   const remove = (index: number) => {
     const eventId = rows[index]?.eventId;
     if (eventId !== undefined) setRemoved((current) => (current.includes(eventId) ? current : [...current, eventId]));
@@ -123,7 +163,7 @@ export default function CalendarScreen() {
   };
 
   const add = async () => {
-    if ((rows.length === 0 && removed.length === 0) || saving) return;
+    if ((rows.length === 0 && removed.length === 0) || saving || savingCourse) return;
 
     // Check every row first, so the student sees every problem at once.
     const problems: (string | null)[] = [];
@@ -210,7 +250,8 @@ export default function CalendarScreen() {
         status === null &&
         removed.length === 0 &&
         changes.length === 0 &&
-        enrichments.length === 0 && (
+        enrichments.length === 0 &&
+        skippedCourses.length === 0 && (
           <Text testID="calendar-nothing-new" style={styles.text}>
             Nothing new in your Moodle calendar.
           </Text>
@@ -227,7 +268,7 @@ export default function CalendarScreen() {
           testID="calendar-show-skipped"
           accessibilityRole="button"
           onPress={() => {
-            setRows((current) => [...current, ...hidden.map(toRow)]);
+            setRows((current) => placeByCourse([...current, ...hidden.map(toRow)]));
             setShowedSkipped(true);
           }}
           style={styles.link}
@@ -248,10 +289,10 @@ export default function CalendarScreen() {
               <Pressable
                 testID={`calendar-enrich-add-${i}`}
                 accessibilityRole="button"
-                accessibilityState={{ disabled: saving }}
-                disabled={saving}
+                accessibilityState={{ disabled: saving || savingCourse }}
+                disabled={saving || savingCourse}
                 onPress={() => acceptDescriptions([e])}
-                style={[styles.button, saving && styles.off]}
+                style={[styles.button, (saving || savingCourse) && styles.off]}
               >
                 <Text style={styles.buttonText}>Add description</Text>
               </Pressable>
@@ -260,45 +301,48 @@ export default function CalendarScreen() {
         </View>
       )}
 
-      {rows.map((row, i) => (
-        // One card per event, so the course choice clearly belongs to the
-        // assignment inside the same card (TJ's bug list).
-        <View key={row.eventId} testID={`calendar-event-${i}`} style={styles.row}>
-          <Text style={styles.moodle}>
-            {row.moodleCourse !== null ? `From Moodle: ${row.moodleCourse}` : 'No course in Moodle'}
-          </Text>
-          <View style={styles.courses}>
-            <Text style={styles.label}>{row.courseId === null ? 'Which course?' : 'Course'}</Text>
-            {semester.courses.map((course) => (
-              <Pressable
-                key={course.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Put ${row.draft.title || `assignment ${i + 1}`} in ${course.code}`}
-                accessibilityState={{ selected: row.courseId === course.id }}
-                onPress={() => place(i, course.id)}
-                style={[styles.chip, row.courseId === course.id && styles.chipOn]}
-              >
-                <Text style={[styles.chipText, row.courseId === course.id && styles.chipTextOn]}>{course.code}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <DraftCard
-            draft={row.draft}
-            index={i}
-            error={errors[i]}
-            // A notice also marks the card as needing review, so an unplaced
-            // event never shows the "ready to add" tick.
-            duplicateHint={
-              row.courseId === null
-                ? 'Choose the course this belongs to, above.'
-                : row.alreadyInSemester
-                  ? `Already in your semester for ${code(row.courseId)}, week ${row.draft.week}. Remove it unless it is a different assignment.`
-                  : undefined
-            }
-            onChange={(field, value) => edit(i, field, value)}
-            onRemove={() => remove(i)}
-          />
+      {skippedCourses.map((group) => (
+        <View key={group.key}>
+          <Text accessibilityLiveRegion="polite" style={styles.faint}>Skipped {group.label} for this import.</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Undo skip ${group.label}`}
+            disabled={saving || savingCourse} style={styles.link} onPress={() => undoSkip(group.key)}>
+            <Text style={styles.linkText}>Undo skip</Text>
+          </Pressable>
         </View>
+      ))}
+      {groupCalendarRows(rows).map((group) => (
+        <CalendarCourseGroup key={group.key} source={group.label} eventTitle={group.rows[0].draft.title}
+          count={group.rows.length} courses={semester.courses} courseId={group.rows[0].courseId}
+          disabled={saving || savingCourse} onBusyChange={setSavingCourse}
+          onPlace={(id) => place(group.key, id)}
+          onAdded={(course) => { addCourse(course); place(group.key, course.id); }}
+          onSkip={() => skipCourse(group.key, group.label ?? group.rows[0].draft.title)}>
+          {group.rows.map((row) => {
+            const i = rows.indexOf(row);
+            return (
+              <View key={row.eventId} testID={`calendar-event-${i}`} style={styles.row}>
+                <Text style={styles.moodle}>{row.moodleCourse ? `From Moodle: ${row.moodleCourse}` : 'No course in Moodle'}</Text>
+                  <DraftCard
+                    disabled={saving || savingCourse}
+                    draft={row.draft}
+                    index={i}
+                    error={errors[i]}
+                    // A notice also marks the card as needing review, so an unplaced
+                    // event never shows the "ready to add" tick.
+                    duplicateHint={
+                      row.courseId === null
+                        ? 'Choose the course this belongs to, above.'
+                        : row.alreadyInSemester
+                          ? `Already in your semester for ${code(row.courseId)}, week ${row.draft.week}. Remove it unless it is a different assignment.`
+                          : undefined
+                    }
+                    onChange={(field, value) => edit(i, field, value)}
+                    onRemove={() => remove(i)}
+                  />
+              </View>
+            );
+          })}
+        </CalendarCourseGroup>
       ))}
 
       {(rows.length > 0 || removed.length > 0) && (
@@ -307,10 +351,10 @@ export default function CalendarScreen() {
           <Pressable
             testID="calendar-add"
             accessibilityRole="button"
-            accessibilityState={{ disabled: saving }}
-            disabled={saving}
+            accessibilityState={{ disabled: saving || savingCourse }}
+            disabled={saving || savingCourse}
             onPress={add}
-            style={[styles.button, saving && styles.off]}
+            style={[styles.button, (saving || savingCourse) && styles.off]}
           >
             <Text style={styles.buttonText}>
               {saving
@@ -352,13 +396,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
     marginBottom: theme.space.sm,
   },
   moodle: { color: theme.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.3 },
-  courses: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.xs },
   label: { color: theme.muted, fontSize: 13, fontWeight: '600' },
   description: { color: theme.ink, fontSize: 14, lineHeight: 20 },
-  chip: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.rule, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  chipOn: { borderColor: theme.accent, backgroundColor: theme.accentSoft },
-  chipText: { color: theme.muted, fontSize: 12, fontWeight: '600' },
-  chipTextOn: { color: theme.accent },
   button: { backgroundColor: theme.accent, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
   off: { opacity: 0.6 },
   link: { ...theme.touchTarget },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import CalendarScreen from '../app/calendar';
 import { SemesterProvider, useSemester } from '../state/semester-store';
 import { wallSemester } from '../testing/fixtures';
@@ -92,6 +92,7 @@ describe('#263 Moodle course groups', () => {
     await open();await chooseCatalog();const join=screen.getByRole('button', { name: 'Join CS 336' });
     fireEvent.press(join);fireEvent.press(join);expect(enroll).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('calendar-add')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove Lab 1' })).toBeDisabled();
     await act(async () => { resolve(course); });expect(screen.getByTestId('calendar-add')).toBeEnabled();
   });
   it('skips the whole Moodle course and imports only the other course', async () => {
@@ -105,7 +106,7 @@ describe('#263 Moodle course groups', () => {
     await open();fireEvent.changeText(screen.getByTestId('draft-hours-0'), '3');
     fireEvent.press(screen.getByRole('button', { name: 'Skip CS336-A FA26 for this import' }));
     fireEvent.press(screen.getByRole('button', { name: 'Undo skip CS336-A FA26' }));
-    expect(screen.getByDisplayValue('Lab 1')).toBeTruthy();expect(screen.getByDisplayValue('3')).toBeTruthy();
+    expect(screen.getByDisplayValue('Lab 1')).toBeTruthy();expect(screen.getByTestId('draft-hours-0').props.value).toBe('3');
     expect(screen.getAllByRole('button', { name: 'Put CS336-A FA26 in CS 262' })).toHaveLength(1);
   });
   it('keeps unnamed events independent', async () => {
@@ -122,6 +123,6 @@ describe('#263 Moodle course groups', () => {
   it('rechecks duplicates when changing the course for a group', async () => {
     await open({ ...result, proposals: [{ ...result.proposals[0], title:'Midterm',dueWeek:6 }] });
     fireEvent.press(screen.getByRole('button', { name: 'Put CS336-A FA26 in MATH 251' }));
-    expect(screen.getByTestId('draft-duplicate-hint-0')).toHaveTextContent('Already in your semester for MATH 251, week 6.');
+    expect(screen.getByTestId('draft-duplicate-hint-0')).toHaveTextContent('Already in your semester for MATH 251, week 6. Remove it unless it is a different assignment.');
   });
 });

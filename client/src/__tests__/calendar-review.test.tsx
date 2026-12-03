@@ -90,7 +90,7 @@ describe('what the review shows', () => {
 
   it('shows the matched course chosen, and asks which course for an unmatched one', async () => {
     await renderReview();
-    expect(screen.getByRole('button', { name: 'Put Lab 9 in CS 262' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Put CS262-A FA26 in CS 262' })).toBeSelected();
     expect(screen.getByText('Which course?')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Put Club social in CS 262' })).not.toBeSelected();
   });
@@ -98,14 +98,15 @@ describe('what the review shows', () => {
   // TJ's bug list: exporting every course at once gave no sign of which Moodle
   // course each event came from, and the course choice sat between two
   // assignments with nothing to say which one it belonged to.
-  it("says which Moodle course each event came from, inside that event's own card", async () => {
+  it("keeps the Moodle source on each event with its course choice above the group", async () => {
     await renderReview();
     expect(screen.getByTestId('calendar-event-0')).toHaveTextContent(/From Moodle: CS262-A FA26/);
     expect(screen.getByTestId('calendar-event-2')).toHaveTextContent(/From Moodle: MATH251-B FA26/);
     // An event with no course in Moodle says so rather than showing nothing.
     expect(screen.getByTestId('calendar-event-1')).toHaveTextContent(/No course in Moodle/);
-    // The course choice and the assignment it is for are in the same card.
-    expect(screen.getByTestId('calendar-event-1')).toHaveTextContent(/Which course\?/);
+    // The course choice appears once above its group, while the card retains its source.
+    expect(within(screen.getByTestId('calendar-event-1')).queryByText('Which course?')).toBeNull();
+    expect(screen.getByText('Which course?')).toBeTruthy();
     expect(within(screen.getByTestId('calendar-event-1')).getByTestId('draft-title-1').props.value).toBe('Club social');
   });
 
