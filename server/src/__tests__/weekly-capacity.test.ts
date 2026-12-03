@@ -45,7 +45,6 @@ describe('TP-36: PATCH /semester sets the weekly capacity', () => {
   });
 
   it.each([
-    ['missing', {}],
     ['zero', { weeklyCapacity: 0 }],
     ['negative', { weeklyCapacity: -5 }],
     ['over 80', { weeklyCapacity: 81 }],
@@ -59,6 +58,14 @@ describe('TP-36: PATCH /semester sets the weekly capacity', () => {
     expect(res.body).toEqual({
       error: 'weeklyCapacity must be a whole number of hours from 1 to 80',
     });
+    expect(await capacityNow()).toBe(15);
+  });
+
+  it('refuses a body with neither field, and changes nothing', async () => {
+    const res = await api.patch('/semester').send({});
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'Send weeklyCapacity, semesterStartDate, or both' });
     expect(await capacityNow()).toBe(15);
   });
 });
@@ -87,7 +94,7 @@ describe('TP-36: the Supabase store updates student settings', () => {
 
   it('upserts weekly capacity by student, never on the shared semester', async () => {
     const { store, client, upsert } = storeWithFakeDatabase(null);
-    const saved = { label: 'Fall 2026', currentWeek: 3, weeklyCapacity: 20, courses: [], tasks: [] };
+    const saved = { label: 'Fall 2026', currentWeek: 3, semesterStartDate: null, weeklyCapacity: 20, courses: [], tasks: [] };
     jest.spyOn(store, 'getSemester').mockResolvedValue(saved);
     await expect(store.updateSemester('student-a', { weeklyCapacity: 20 })).resolves.toEqual(saved);
     expect(client.from).toHaveBeenCalledWith('student_settings');

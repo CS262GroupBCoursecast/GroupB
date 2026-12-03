@@ -109,6 +109,31 @@ describe('GET /calendar/events', () => {
     const res = await api.get('/calendar/events');
     expect(res.body).toEqual({ proposals: [], enrichments: [], alreadyAdded: 0, outsideSemester: 0 });
   });
+
+  // #253: once the student has set a start date, weeks count from it rather
+  // than back from the shared current week.
+  it('places events by the semester start date when the student has set one', async () => {
+    const { api } = await appWith();
+    await store.updateSemester(userId, { semesterStartDate: '2026-09-07' }); // week 1 = Mon 7 Sep
+    const res = await api.get('/calendar/events');
+
+    expect(res.body.proposals.map((p: { eventId: string; dueWeek: number }) => [p.eventId, p.dueWeek])).toEqual([
+      ['e3', 11],
+      ['e4', 11],
+      ['e1', 12],
+      ['e2', 13],
+    ]);
+    expect(res.body.outsideSemester).toBe(1);
+  });
+
+  it('puts a mid-December deadline in the week its start date gives it', async () => {
+    const cal = ['BEGIN:VCALENDAR', ...event('stat', 'Final exam is due', '20261217T235900Z', 'STAT245'), 'END:VCALENDAR'].join('\r\n');
+    const { api } = await appWith(cal);
+    await store.updateSemester(userId, { semesterStartDate: '2026-09-07' });
+    const res = await api.get('/calendar/events');
+
+    expect(res.body.proposals[0]).toMatchObject({ eventId: 'stat', dueWeek: 15 });
+  });
 });
 
 describe('POST /calendar/events', () => {

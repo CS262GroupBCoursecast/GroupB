@@ -29,6 +29,8 @@ export type TaskUpdates = {
 export type SemesterUpdates = {
   /** Hours the student has each week (US-32). */
   weeklyCapacity?: number;
+  /** The day the semester began, as YYYY-MM-DD, or null to clear it (#259). */
+  semesterStartDate?: string | null;
 };
 
 export type NewTask = {

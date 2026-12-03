@@ -14,6 +14,11 @@ export type CalendarEvent = {
   title: string;
   /** When it is due, as a moment in time. */
   start: Date;
+  /**
+   * The time zone Moodle wrote on a timed DTSTART (#253), such as
+   * "America/Detroit". Undefined for UTC and date-only values.
+   */
+  timeZone?: string;
   /** Moodle puts the course's short name here, e.g. "CS262-A FA26". */
   categories: string[];
   /**
@@ -35,13 +40,55 @@ function unescape(value: string): string {
 }
 
 /**
- * A DTSTART value as a moment: 20261116T235900Z (UTC), 20261116T235900 (no
- * zone, read as UTC), or 20261116 (a whole day). Null when it is not a date.
+ * A wall-clock time in an IANA time zone as a moment in UTC (#253). Two passes
+ * cover the hour either side of a daylight-saving change. Null when the zone
+ * is not one this runtime knows, so the caller can fall back to UTC.
  */
-export function parseIcsDate(value: string): Date | null {
-  const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z?)?$/.exec(value.trim());
+function zonedWallTimeToUtc(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  timeZone: string
+): Date | null {
+  const guess = Date.UTC(year, month - 1, day, hour, minute, second);
+  const offsetAt = (ms: number): number | null => {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).formatToParts(new Date(ms));
+      const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+      const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+      return asUtc - ms;
+    } catch {
+      return null;
+    }
+  };
+  const first = offsetAt(guess);
+  if (first === null) return null;
+  const corrected = guess - first;
+  const secondOffset = offsetAt(corrected);
+  return new Date(secondOffset === null ? corrected : guess - secondOffset);
+}
+
+/**
+ * A DTSTART value as a moment: 20261116T235900Z (UTC), 20261116T235900 (no
+ * zone, read as UTC), or 20261116 (a whole day). A timed value with a TZID is
+ * read in that zone (#253). Null when it is not a date.
+ */
+export function parseIcsDate(value: string, timeZone?: string): Date | null {
+  const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value.trim());
   if (!match) return null;
-  const [, y, mo, d, h = '0', mi = '0', s = '0'] = match;
+  const [, y, mo, d, h = '0', mi = '0', s = '0', z] = match;
   const date = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)));
   // Date.UTC rolls month 13 into next year and day 31 into the next month, so
   // a date that does not come back the same was never a real date.
@@ -51,15 +98,48 @@ export function parseIcsDate(value: string): Date | null {
     date.getUTCDate() === Number(d) &&
     date.getUTCHours() === Number(h) &&
     date.getUTCMinutes() === Number(mi);
-  return real ? date : null;
+  if (!real) return null;
+  // A date-only value is a whole day, not a moment: keep it at UTC midnight.
+  const timed = /T/.test(value);
+  if (timed && z !== 'Z' && timeZone !== undefined) {
+    return zonedWallTimeToUtc(Number(y), Number(mo), Number(d), Number(h), Number(mi), Number(s), timeZone);
+  }
+  return date;
 }
 
-/** Splits "NAME;PARAM=x:VALUE" into its name and value. The value may itself hold colons. */
-function splitLine(line: string): { name: string; value: string } | null {
+/**
+ * The calendar day a moment falls on in its own time zone, as UTC midnight of
+ * that day (#253). A 23:59 deadline in Detroit stays on its Detroit day, so it
+ * does not slip into the next UTC day and the next semester week.
+ */
+export function localCalendarDate(moment: Date, timeZone?: string): Date {
+  const utcDay = new Date(Date.UTC(moment.getUTCFullYear(), moment.getUTCMonth(), moment.getUTCDate()));
+  if (timeZone === undefined) return utcDay;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(moment);
+    const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+    return new Date(Date.UTC(get('year'), get('month') - 1, get('day')));
+  } catch {
+    return utcDay;
+  }
+}
+
+/** Splits "NAME;PARAM=x:VALUE" into its name, parameters and value. The value may hold colons. */
+function splitLine(line: string): { name: string; params: Record<string, string>; value: string } | null {
   const colon = line.indexOf(':');
   if (colon < 1) return null;
-  const name = line.slice(0, colon).split(';')[0].toUpperCase();
-  return { name, value: line.slice(colon + 1) };
+  const [rawName, ...rawParams] = line.slice(0, colon).split(';');
+  const params: Record<string, string> = {};
+  for (const param of rawParams) {
+    const equals = param.indexOf('=');
+    if (equals > 0) params[param.slice(0, equals).toUpperCase()] = param.slice(equals + 1);
+  }
+  return { name: rawName.toUpperCase(), params, value: line.slice(colon + 1) };
 }
 
 /**
@@ -68,7 +148,7 @@ function splitLine(line: string): { name: string; value: string } | null {
  */
 export function parseIcs(text: string): CalendarEvent[] {
   const events: CalendarEvent[] = [];
-  let current: { uid?: string; title?: string; start?: Date | null; categories: string[]; description?: string } | null = null;
+  let current: { uid?: string; title?: string; start?: Date | null; timeZone?: string; categories: string[]; description?: string } | null = null;
 
   for (const line of unfold(text)) {
     const upper = line.trim().toUpperCase();
@@ -79,6 +159,8 @@ export function parseIcs(text: string): CalendarEvent[] {
     if (upper === 'END:VEVENT') {
       if (current?.uid && current.title && current.start) {
         const event: CalendarEvent = { uid: current.uid, title: current.title, start: current.start, categories: current.categories };
+        // Only a timed value has a zone to keep; a date-only value is a whole day.
+        if (current.timeZone) event.timeZone = current.timeZone;
         // Only carry a description when Moodle actually wrote one; an empty
         // DESCRIPTION: line stays undefined so callers can tell "none" apart.
         if (current.description) event.description = current.description;
@@ -93,7 +175,12 @@ export function parseIcs(text: string): CalendarEvent[] {
     if (!parts) continue;
     if (parts.name === 'UID') current.uid = parts.value.trim();
     else if (parts.name === 'SUMMARY') current.title = unescape(parts.value);
-    else if (parts.name === 'DTSTART') current.start = parseIcsDate(parts.value);
+    else if (parts.name === 'DTSTART') {
+      // A TZID only means something on a timed value (#253).
+      const timeZone = /T/.test(parts.value) ? parts.params.TZID : undefined;
+      current.start = parseIcsDate(parts.value, timeZone);
+      current.timeZone = timeZone;
+    }
     else if (parts.name === 'DESCRIPTION') {
       const description = unescape(parts.value);
       if (description !== '') current.description = description;

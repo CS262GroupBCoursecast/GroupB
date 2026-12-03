@@ -19,7 +19,24 @@ jest.mock('../lib/api', () => ({
   ...jest.requireActual('../lib/api'),
   fetchSemester: jest.fn(() => Promise.resolve(jest.requireActual('../testing/fixtures').wallSemester)),
   saveWeeklyCapacity: jest.fn((hours: number) => Promise.resolve(hours)),
+  saveSemesterStartDate: jest.fn((date: string) => Promise.resolve(date)),
 }));
+
+// The native picker has no jest build; pressing this stands in for choosing
+// Wednesday 2026-09-02.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = jest.requireActual('react');
+  const { Pressable, Text } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: ({ onChange }: { onChange: (event: { type: string }, date: Date) => void }) =>
+      React.createElement(
+        Pressable,
+        { testID: 'mock-date-picker', onPress: () => onChange({ type: 'set' }, new Date('2026-09-02T00:00:00Z')) },
+        React.createElement(Text, null, 'Pick a date')
+      ),
+  };
+});
 
 /** The server's side of signing in, as in front-door.test.tsx: every password works. */
 function mockAuthWith(restored: RestoredSession | null = null) {
@@ -84,6 +101,13 @@ function logIn() {
   fireEvent.changeText(screen.getByTestId('login-email'), 'student@example.edu');
   fireEvent.changeText(screen.getByTestId('login-password'), 'example-password');
   fireEvent.press(screen.getByTestId('login-submit'));
+}
+
+/** Picks the start date on step 2 and moves to the hours step (#259). */
+async function passStartDate() {
+  fireEvent.press(await screen.findByTestId('mock-date-picker'));
+  fireEvent.press(screen.getByTestId('welcome-save-start'));
+  await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 3 of 4'));
 }
 
 describe('First run (US-47)', () => {
@@ -152,6 +176,7 @@ describe('First run (US-47)', () => {
     const app = await renderApp();
     signUp();
     fireEvent.press(await screen.findByTestId('welcome-next'));
+    await passStartDate();
     fireEvent.changeText(screen.getByTestId('welcome-hours'), '20');
     fireEvent.press(screen.getByTestId('welcome-save-hours'));
     fireEvent.press(await screen.findByTestId('welcome-later'));
@@ -165,6 +190,7 @@ describe('First run (US-47)', () => {
     const app = await renderApp();
     signUp();
     fireEvent.press(await screen.findByTestId('welcome-next'));
+    await passStartDate();
     fireEvent.press(screen.getByTestId('welcome-save-hours'));
     fireEvent.press(await screen.findByTestId('welcome-add-course'));
 
