@@ -119,7 +119,7 @@ describe('the Supabase store', () => {
     expect(removed).toEqual(['262-1', '262-2']);
     for (const call of calls) expect(call.url.searchParams.get('user_id')).toBe('eq.alice');
     const deletes = calls.filter((c) => c.method === 'DELETE').map((c) => c.url.pathname.split('/').pop());
-    expect(deletes).toEqual(['calendar_imports', 'tasks', 'course_checkins', 'enrollments']);
+    expect(deletes).toEqual(['calendar_imports', 'calendar_enrichments', 'tasks', 'course_checkins', 'enrollments']);
     const importsCall = calls.find((c) => c.method === 'DELETE' && c.url.pathname.endsWith('/calendar_imports'));
     expect(importsCall?.url.searchParams.get('task_id')).toBe('in.(262-1,262-2)');
   });

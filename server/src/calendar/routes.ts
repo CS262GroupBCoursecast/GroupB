@@ -104,7 +104,12 @@ export function calendarRouter(
     }
 
     const semester = await store.getSemester(userId);
-    const imported = new Set((await store.listCalendarImports(userId)).map((row) => row.eventId));
+    // An event already added as a task, or already used to enrich one, is not
+    // offered again (#248).
+    const imported = new Set([
+      ...(await store.listCalendarImports(userId)).map((row) => row.eventId),
+      ...(await store.listCalendarEnrichments(userId)).map((row) => row.eventId),
+    ]);
     const start = semesterStart(semester.currentWeek, now());
     res.json(buildProposals(calendar.events, semester.courses, semester.tasks, imported, start));
   });
@@ -176,24 +181,31 @@ export function calendarRouter(
 
   router.post('/events', async (req, res) => {
     const userId: string = res.locals.session.user.id;
-    const { tasks } = req.body ?? {};
-    if (!Array.isArray(tasks) || tasks.length === 0) {
-      res.status(400).json({ error: 'tasks must be a list with at least one task' });
+    const { tasks, enrichments } = req.body ?? {};
+    const taskList = Array.isArray(tasks) ? tasks : [];
+    const enrichList = Array.isArray(enrichments) ? enrichments : [];
+    if (!Array.isArray(tasks) && !Array.isArray(enrichments)) {
+      res.status(400).json({ error: 'Send a list of tasks, enrichments, or both' });
+      return;
+    }
+    if (taskList.length + enrichList.length === 0) {
+      res.status(400).json({ error: 'Add at least one task or description' });
       return;
     }
 
     const courseIds = new Set((await store.listCourses(userId)).map((course) => course.id));
     const imported = new Set((await store.listCalendarImports(userId)).map((row) => row.eventId));
+    const enriched = new Set((await store.listCalendarEnrichments(userId)).map((row) => row.eventId));
     const eventIds = new Set<string>();
 
     // Check every task before adding any, like POST /tasks.
-    for (const [i, t] of tasks.entries()) {
+    for (const [i, t] of taskList.entries()) {
       const n = i + 1;
       if (typeof t?.eventId !== 'string' || t.eventId.trim() === '') {
         res.status(400).json({ error: `Task ${n}: eventId must name the calendar event` });
         return;
       }
-      if (eventIds.has(t.eventId) || imported.has(t.eventId)) {
+      if (eventIds.has(t.eventId) || imported.has(t.eventId) || enriched.has(t.eventId)) {
         res.status(409).json({ error: `Task ${n}: that calendar event was already added` });
         return;
       }
@@ -217,10 +229,30 @@ export function calendarRouter(
       }
     }
 
+    // Check every enrichment before applying any. Each must name one of the
+    // student's own tasks and a calendar event that is not already used.
+    const taskIds = new Set((await store.listTasks(userId, {})).map((task) => task.id));
+    for (const [i, e] of enrichList.entries()) {
+      const n = i + 1;
+      if (typeof e?.eventId !== 'string' || e.eventId.trim() === '') {
+        res.status(400).json({ error: `Description ${n}: eventId must name the calendar event` });
+        return;
+      }
+      if (typeof e?.taskId !== 'string' || !taskIds.has(e.taskId)) {
+        res.status(400).json({ error: `Description ${n}: taskId must be one of your tasks` });
+        return;
+      }
+      if (eventIds.has(e.eventId) || imported.has(e.eventId) || enriched.has(e.eventId)) {
+        res.status(409).json({ error: `Description ${n}: that calendar event was already added` });
+        return;
+      }
+      eventIds.add(e.eventId);
+    }
+
     // Calendar events carry no hours, so a task has none unless the student typed some (US-13).
     const added = await store.addTasks(
       userId,
-      tasks.map((t) => ({
+      taskList.map((t) => ({
         courseId: t.courseId,
         title: t.title.trim(),
         dueWeek: t.dueWeek,
@@ -229,8 +261,29 @@ export function calendarRouter(
     );
     await store.recordCalendarImports(
       userId,
-      added.map((task, i) => ({ eventId: tasks[i].eventId, taskId: task.id, dueWeek: task.dueWeek }))
+      added.map((task, i) => ({ eventId: taskList[i].eventId, taskId: task.id, dueWeek: task.dueWeek }))
     );
+
+    // Copy each accepted event's description onto its existing task, verbatim.
+    // The event's description is re-read from a fresh calendar so the model
+    // (or a stale client) never decides what text lands on the task (#248).
+    if (enrichList.length > 0) {
+      const calendar = await loadCalendar(userId);
+      if (!calendar.ok) {
+        res.status(calendar.status).json({ error: calendar.error });
+        return;
+      }
+      const descriptionByEvent = new Map(calendar.events.map((event) => [event.uid, event.description]));
+      const applied = [];
+      for (const e of enrichList) {
+        const description = descriptionByEvent.get(e.eventId);
+        if (description === undefined) continue; // the event no longer has one
+        const updated = await store.updateTask(userId, e.taskId, { description });
+        if (updated) applied.push({ eventId: e.eventId, taskId: e.taskId });
+      }
+      await store.recordCalendarEnrichments(userId, applied);
+    }
+
     res.status(201).json({ tasks: added });
   });
 

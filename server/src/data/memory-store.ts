@@ -4,7 +4,7 @@ import { semester as sample, DEFAULT_WEEKLY_CAPACITY } from './semester';
 import { DatabaseError } from './database-error';
 import type { Store, TaskFilters, TaskUpdates, NewReview, NewTask, SemesterUpdates } from './store';
 import { nextTaskId } from './task-ids';
-import type { CalendarImport, CheckinAnswer, Review, Task } from '../types';
+import type { CalendarImport, CalendarEnrichment, CheckinAnswer, Review, Task } from '../types';
 
 /**
  * Refuses a course that does not exist, as the database's foreign keys do,
@@ -80,6 +80,9 @@ async leaveCourse(userId: string, courseId: string) {
   const imports = { ...details.calendarImports[userId] };
   for (const [eventId, row] of Object.entries(imports)) if (gone.has(row.taskId)) delete imports[eventId];
   details.calendarImports[userId] = imports;
+  const enrichments = { ...details.calendarEnrichments[userId] };
+  for (const [eventId, row] of Object.entries(enrichments)) if (gone.has(row.taskId)) delete enrichments[eventId];
+  details.calendarEnrichments[userId] = enrichments;
   if (details.checkins[userId]) {
     const { [courseId]: _answer, ...rest } = details.checkins[userId];
     details.checkins[userId] = rest;
@@ -111,6 +114,10 @@ async updateTask(userId: string, id: string, updates: TaskUpdates) {
   if (updates.done !== undefined) task.done = updates.done;
   if (updates.estimatedHours !== undefined) task.estimatedHours = updates.estimatedHours;
   if (updates.dueWeek !== undefined) task.dueWeek = updates.dueWeek;
+  if (updates.description !== undefined) {
+    if (updates.description === null) delete task.description;
+    else task.description = updates.description;
+  }
   return this.getTask(userId, id);
 }
 
@@ -217,6 +224,16 @@ async deleteCalendarImports(userId: string, eventIds: string[]) {
   const rows = { ...details.calendarImports[userId] };
   for (const id of eventIds) delete rows[id];
   details.calendarImports[userId] = rows;
+}
+
+async listCalendarEnrichments(userId: string) {
+  return Object.values(details.calendarEnrichments[userId] ?? {}).map((row) => ({ ...row }));
+}
+
+async recordCalendarEnrichments(userId: string, enrichments: CalendarEnrichment[]) {
+  const rows = { ...details.calendarEnrichments[userId] };
+  for (const row of enrichments) rows[row.eventId] = { ...row };
+  details.calendarEnrichments[userId] = rows;
 }
 
 }

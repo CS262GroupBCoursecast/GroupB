@@ -42,6 +42,20 @@ function hoursText(hours: number | null): string {
   return hours === null ? 'Not set yet' : hoursLabel(hours).replace(' hrs', ' hours').replace(' hr', ' hour');
 }
 
+/**
+ * A Moodle description shown on the details (#248). Some are pages long, so
+ * the card shows the first part and says there is more. The text is Moodle's,
+ * shown as it is: the app never rewrites it.
+ */
+const MAX_DESCRIPTION_CHARS = 600;
+function descriptionText(description: string): string {
+  const text = description.trim();
+  if (text.length <= MAX_DESCRIPTION_CHARS) return text;
+  const cut = text.slice(0, MAX_DESCRIPTION_CHARS);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 200 ? cut.slice(0, lastSpace) : cut).trimEnd()} …`;
+}
+
 /** One box of the edit card, with its label above it. */
 function Field({
   label,
@@ -177,6 +191,17 @@ export default function TaskDetailScreen() {
         <Detail testID="task-hours" label="Estimated hours" value={hoursText(task.estimatedHours)} />
       </View>
 
+      <View testID="task-description" style={styles.card}>
+        <Text style={styles.label}>What it is about</Text>
+        {task.description ? (
+          <Text style={styles.description}>{descriptionText(task.description)}</Text>
+        ) : (
+          <Text style={styles.help}>
+            No description. Assignments imported from your Moodle calendar can show one.
+          </Text>
+        )}
+      </View>
+
       {start !== null && (
         <Text testID="task-start-explanation" style={styles.help}>
           {start <= semester.currentWeek ? 'Starting now' : `Starting in week ${start}`} spreads its {wholeHours(task.estimatedHours!)} hours so week {task.dueWeek} fits.
@@ -278,6 +303,7 @@ const styles = StyleSheet.create({
   detail: { flexDirection: 'row', justifyContent: 'space-between', gap: theme.space.sm },
   detailLabel: { fontSize: 14, color: theme.muted },
   detailValue: { flexShrink: 1, fontSize: 14, fontWeight: '700', color: theme.ink, textAlign: 'right' },
+  description: { fontSize: 14, lineHeight: 20, color: theme.ink },
   label: { fontSize: 14, fontWeight: '700', color: theme.ink },
   row: { flexDirection: 'row', gap: theme.space.sm },
   field: { gap: 4, width: 110 },

@@ -544,8 +544,24 @@ export type CalendarProposal = {
   alreadyInSemester: boolean;
 };
 
+/**
+ * A Moodle event that describes an assignment the student already has (#248).
+ * Accepting it copies the event's description onto the existing task instead
+ * of adding a duplicate.
+ */
+export type CalendarEnrichment = {
+  eventId: string;
+  taskId: string;
+  /** The event's description, verbatim from Moodle. */
+  description: string;
+  /** The title of the task it describes, when the server sends one. */
+  title?: string;
+};
+
 export type CalendarProposals = {
   proposals: CalendarProposal[];
+  /** Events that describe an assignment already in the semester (#248). */
+  enrichments?: CalendarEnrichment[];
   /** Events skipped because they were added before. */
   alreadyAdded: number;
   /** Events skipped because they fall outside weeks 1 to 15. */
@@ -568,6 +584,7 @@ export async function fetchCalendarEvents(): Promise<CalendarProposals> {
     !Array.isArray(json.proposals) ||
     typeof json.alreadyAdded !== 'number' ||
     typeof json.outsideSemester !== 'number' ||
+    (json.enrichments !== undefined && !Array.isArray(json.enrichments)) ||
     !json.proposals.every(
       (p) =>
         isObject(p) &&
@@ -576,6 +593,13 @@ export async function fetchCalendarEvents(): Promise<CalendarProposals> {
         typeof p.dueWeek === 'number' &&
         (p.courseId === null || typeof p.courseId === 'string') &&
         (p.moodleCourse === undefined || p.moodleCourse === null || typeof p.moodleCourse === 'string')
+    ) ||
+    !(json.enrichments ?? []).every(
+      (e) =>
+        isObject(e) &&
+        typeof e.eventId === 'string' &&
+        typeof e.taskId === 'string' &&
+        typeof e.description === 'string'
     )
   ) {
     throw new Error('The server sent something that is not a list of calendar events');
@@ -594,13 +618,18 @@ export type NewCalendarTask = {
 
 /**
  * POST /calendar/events (US-49). Adds the kept events as tasks, all or
- * nothing, and returns them with their ids. Rejects with the server's message.
+ * nothing, and returns them with their ids. Optionally, `enrichments` (#248)
+ * copies a matched event's description onto an existing task instead of adding
+ * a duplicate. Rejects with the server's message.
  */
-export async function addCalendarEvents(tasks: NewCalendarTask[]): Promise<Task[]> {
+export async function addCalendarEvents(
+  tasks: NewCalendarTask[],
+  enrichments: { eventId: string; taskId: string }[] = []
+): Promise<Task[]> {
   const response = await send('/calendar/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tasks }),
+    body: JSON.stringify({ tasks, enrichments }),
   });
   if (!response.ok) {
     throw new Error((await serverErrorMessage(response)) ?? `The server answered ${response.status}`);

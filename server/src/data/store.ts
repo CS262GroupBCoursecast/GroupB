@@ -9,6 +9,7 @@ import type {
   WeekHours,
   CalendarLink,
   CalendarImport,
+  CalendarEnrichment,
 } from '../types';
 
 export type TaskFilters = {
@@ -21,6 +22,8 @@ export type TaskUpdates = {
   done?: boolean;
   estimatedHours?: number | null;
   dueWeek?: number;
+  /** The "what it is about" line (#248). Set when a Moodle description is accepted. */
+  description?: string | null;
 };
 
 export type SemesterUpdates = {
@@ -107,4 +110,9 @@ export interface Store {
   recordCalendarImports(userId: string, imports: CalendarImport[]): Promise<void>;
   /** Forgets these events (#166), once a removed event's change is settled. */
   deleteCalendarImports(userId: string, eventIds: string[]): Promise<void>;
+
+  /** The Moodle events whose description was copied onto an existing task (#248). */
+  listCalendarEnrichments(userId: string): Promise<CalendarEnrichment[]>;
+  /** Records events whose descriptions were just accepted. An event recorded before is replaced. */
+  recordCalendarEnrichments(userId: string, enrichments: CalendarEnrichment[]): Promise<void>;
 }

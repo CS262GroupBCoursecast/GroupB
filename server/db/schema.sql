@@ -54,6 +54,9 @@ create table tasks (
   id              text not null,  -- e.g. '262-2', unique within this student
   course_id       text not null references courses (id) on delete restrict,
   title           text not null,
+  -- What the assignment is about (#248). Empty for the many syllabus
+  -- assignments with no description; filled from a matched Moodle event.
+  description     text,
   -- Must match client/src/lib/categories.ts. Empty means not classified.
   category        text check (category in ('exam', 'project', 'problemSet', 'reading', 'writing', 'homework')),
   due_week        int not null check (due_week between 1 and 15),
@@ -205,6 +208,19 @@ create table calendar_imports (
   event_uid text not null check (length(btrim(event_uid)) > 0),
   task_id   text not null,
   due_week  int not null check (due_week between 1 and 15),
+  primary key (user_id, event_uid)
+);
+
+-- ---------------------------------------------------------------------------
+-- calendar_enrichments: one row per Moodle event whose description was copied
+-- onto an EXISTING task (#248 option c). Kept apart from calendar_imports: an
+-- enrichment created no task, so the moved/removed diff (#166) must not treat
+-- it as one. Deleting a student deletes theirs.
+-- ---------------------------------------------------------------------------
+create table calendar_enrichments (
+  user_id   text not null references "user" ("id") on delete cascade,
+  event_uid text not null check (length(btrim(event_uid)) > 0),
+  task_id   text not null,
   primary key (user_id, event_uid)
 );
 
@@ -420,5 +436,6 @@ alter table course_checkins enable row level security;
 alter table week_hours      enable row level security;
 alter table calendar_links  enable row level security;
 alter table calendar_imports enable row level security;
+alter table calendar_enrichments enable row level security;
 
 commit;

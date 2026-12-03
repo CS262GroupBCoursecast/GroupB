@@ -16,6 +16,12 @@ export type CalendarEvent = {
   start: Date;
   /** Moodle puts the course's short name here, e.g. "CS262-A FA26". */
   categories: string[];
+  /**
+   * What the event is about, from its DESCRIPTION (#248 option c). Moodle
+   * leaves it empty for many events (attendance, quiz closes), so it is
+   * undefined then. Shown verbatim: the model never rewrites it.
+   */
+  description?: string;
 };
 
 /** Long lines are folded: a line that starts with a space or tab continues the one before. */
@@ -62,7 +68,7 @@ function splitLine(line: string): { name: string; value: string } | null {
  */
 export function parseIcs(text: string): CalendarEvent[] {
   const events: CalendarEvent[] = [];
-  let current: { uid?: string; title?: string; start?: Date | null; categories: string[] } | null = null;
+  let current: { uid?: string; title?: string; start?: Date | null; categories: string[]; description?: string } | null = null;
 
   for (const line of unfold(text)) {
     const upper = line.trim().toUpperCase();
@@ -72,7 +78,11 @@ export function parseIcs(text: string): CalendarEvent[] {
     }
     if (upper === 'END:VEVENT') {
       if (current?.uid && current.title && current.start) {
-        events.push({ uid: current.uid, title: current.title, start: current.start, categories: current.categories });
+        const event: CalendarEvent = { uid: current.uid, title: current.title, start: current.start, categories: current.categories };
+        // Only carry a description when Moodle actually wrote one; an empty
+        // DESCRIPTION: line stays undefined so callers can tell "none" apart.
+        if (current.description) event.description = current.description;
+        events.push(event);
       }
       current = null;
       continue;
@@ -84,7 +94,10 @@ export function parseIcs(text: string): CalendarEvent[] {
     if (parts.name === 'UID') current.uid = parts.value.trim();
     else if (parts.name === 'SUMMARY') current.title = unescape(parts.value);
     else if (parts.name === 'DTSTART') current.start = parseIcsDate(parts.value);
-    else if (parts.name === 'CATEGORIES') {
+    else if (parts.name === 'DESCRIPTION') {
+      const description = unescape(parts.value);
+      if (description !== '') current.description = description;
+    } else if (parts.name === 'CATEGORIES') {
       current.categories.push(...parts.value.split(/(?<!\\),/).map(unescape).filter(Boolean));
     }
   }

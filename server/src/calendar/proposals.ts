@@ -79,8 +79,23 @@ export type Proposal = {
   alreadyInSemester: boolean;
 };
 
+/**
+ * A Moodle event that describes an assignment the student ALREADY has (#248
+ * option c): the event matched an existing task, so instead of adding a
+ * duplicate we can copy the event's description onto that task. The student
+ * confirms; nothing is saved here.
+ */
+export type Enrichment = {
+  eventId: string;
+  taskId: string;
+  /** The event's description, verbatim. The model never rewrites it. */
+  description: string;
+};
+
 export type Proposals = {
   proposals: Proposal[];
+  /** Events that describe an assignment already in the semester (#248). */
+  enrichments: Enrichment[];
   /** Events skipped because they were added before. */
   alreadyAdded: number;
   /** Events skipped because they fall outside weeks 1 to 15. */
@@ -90,17 +105,20 @@ export type Proposals = {
 /**
  * The events to show for review: not added before, inside the semester,
  * soonest first. Events that match no course stay, for the student to place.
+ * An event that matches an existing task by course, title and week, and has a
+ * description, becomes an enrichment instead of a new task (#248).
  */
 export function buildProposals(
   events: CalendarEvent[],
   courses: Pick<Course, 'id' | 'code'>[],
-  tasks: Pick<Task, 'courseId' | 'title' | 'dueWeek'>[],
+  tasks: Pick<Task, 'id' | 'courseId' | 'title' | 'dueWeek' | 'description'>[],
   importedIds: Set<string>,
   start: Date
 ): Proposals {
   let alreadyAdded = 0;
   let outsideSemester = 0;
   const proposals: Proposal[] = [];
+  const enrichments: Enrichment[] = [];
   const seen = new Set<string>();
 
   for (const event of events) {
@@ -117,15 +135,30 @@ export function buildProposals(
     }
     const courseId = matchCourse(event, courses);
     const title = taskTitle(event.title);
-    const alreadyInSemester =
-      courseId !== null &&
-      tasks.some(
-        (task) => task.courseId === courseId && task.dueWeek === dueWeek && task.title.trim().toLowerCase() === title.toLowerCase()
-      );
+    // The existing syllabus task this event is the same assignment as, if any.
+    const match =
+      courseId === null
+        ? undefined
+        : tasks.find(
+            (task) =>
+              task.courseId === courseId && task.dueWeek === dueWeek && task.title.trim().toLowerCase() === title.toLowerCase()
+          );
+    const alreadyInSemester = match !== undefined;
     const moodleCourse = event.categories.map((c) => c.trim()).find((c) => c !== '') ?? null;
+
+    // A matched event with a description describes a task the student already
+    // has: offer to enrich it rather than add a duplicate (#248). A task that
+    // already has a description needs none, so the event is left out entirely.
+    if (match && event.description) {
+      if (match.description === undefined || match.description === null) {
+        enrichments.push({ eventId: event.uid, taskId: match.id, description: event.description });
+      }
+      continue;
+    }
+
     proposals.push({ eventId: event.uid, title, dueWeek, courseId, moodleCourse, alreadyInSemester });
   }
 
   proposals.sort((a, b) => a.dueWeek - b.dueWeek || a.title.localeCompare(b.title));
-  return { proposals, alreadyAdded, outsideSemester };
+  return { proposals, enrichments, alreadyAdded, outsideSemester };
 }

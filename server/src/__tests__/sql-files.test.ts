@@ -345,6 +345,46 @@ describe('migration_165_calendar_imports.sql (#165)', () => {
   });
 });
 
+describe('migration_248_descriptions.sql (#248)', () => {
+  const migration248 = read('migration_248_descriptions.sql');
+
+  it('adds tasks.description and creates calendar_enrichments, safe to run twice, in one transaction', () => {
+    expect(migration248).toMatch(/alter table tasks add column if not exists description text;/);
+    expect(migration248).toMatch(/create table if not exists calendar_enrichments \(/);
+    expect(migration248.trim()).toMatch(/^(--.*\n|\s)*begin;[\s\S]*commit;$/);
+  });
+
+  it('adds the description column to tasks in schema.sql too', () => {
+    expect(tableBody(schema, 'tasks')).toMatch(/^description\s+text,/m);
+  });
+
+  it('keeps one row per student and event, deleted with the student', () => {
+    const body = tableBody(migration248, 'calendar_enrichments') ?? '';
+    expect(body).toMatch(/user_id\s+text not null references "user" \("id"\) on delete cascade/);
+    expect(body).toMatch(/primary key \(user_id, event_uid\)/);
+  });
+
+  it('turns Row Level Security on', () => {
+    expect(migration248).toMatch(/alter table calendar_enrichments\s+enable row level security;/);
+    expect(schema).toMatch(/alter table calendar_enrichments\s+enable row level security;/);
+  });
+
+  it('schema.sql defines calendar_enrichments exactly as the migration does', () => {
+    expect(tableBody(schema, 'calendar_enrichments')).not.toBeNull();
+    expect(tableBody(schema, 'calendar_enrichments')).toBe(tableBody(migration248, 'calendar_enrichments'));
+  });
+
+  it('reset.sql drops it before "user", which it points at', () => {
+    const drops = [...reset.matchAll(/^drop table if exists [^;]+;/gm)].map((m) => m[0]).join('\n');
+    expect(drops.search(/[ ,]calendar_enrichments[,;]/)).toBeGreaterThan(-1);
+    expect(drops.search(/[ ,]calendar_enrichments[,;]/)).toBeLessThan(drops.search(/[ ,]"user"[,;]/));
+  });
+
+  it('the store reads and writes it, upserting on its primary key', () => {
+    expect(store).toMatch(/from\('calendar_enrichments'\)/);
+  });
+});
+
 describe('migration_remove_unused_tables.sql (the audit)', () => {
   it('runs in one transaction, safe to run twice', () => {
     expect(cleanup.trim()).toMatch(/^(--.*\n|\s)*begin;[\s\S]*commit;$/);

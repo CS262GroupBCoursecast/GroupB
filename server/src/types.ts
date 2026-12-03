@@ -16,6 +16,12 @@ export type Task = {
   courseId: string;
   title: string;
   /**
+   * What the assignment is about (#248). Undefined for the many syllabus
+   * assignments with no description; filled from a matched Moodle event's
+   * DESCRIPTION when the student accepts it. Shown verbatim, never rewritten.
+   */
+  description?: string;
+  /**
    * What kind of work this is. Undefined means it could not be classified,
    * which is not a failure: the task shows a neutral tile and sorts normally.
    */
@@ -119,6 +125,16 @@ export type CalendarImport = {
   eventId: string;
   taskId: string;
   dueWeek: number;
+};
+
+/**
+ * A Moodle event whose description was copied onto an EXISTING task (#248
+ * option c), so it is not offered again. Unlike a CalendarImport it created
+ * no task, so the moved/removed diff (#166) ignores it.
+ */
+export type CalendarEnrichment = {
+  eventId: string;
+  taskId: string;
 };
 
 /** A student's hours for one week, replacing their weekly number that week (#148). */

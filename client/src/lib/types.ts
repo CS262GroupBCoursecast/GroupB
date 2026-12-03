@@ -10,6 +10,11 @@ export type Task = {
   courseId: string;
   title: string;
   /**
+   * What the assignment is about (#248). Undefined for the many syllabus
+   * assignments with no description; filled from a matched Moodle event.
+   */
+  description?: string;
+  /**
    * What kind of work this is. Undefined means it could not be classified,
    * which is not a failure: the task shows a neutral tile and sorts normally.
    */

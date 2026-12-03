@@ -93,6 +93,35 @@ describe('parseIcs', () => {
   });
 });
 
+// #248 option c: Moodle's DESCRIPTION is what an assignment is about. It is
+// often empty (attendance, quiz closes) and sometimes long and folded.
+describe('parseIcs descriptions', () => {
+  const one = (lines: string[]) => parseIcs(['BEGIN:VEVENT', 'UID:1', 'SUMMARY:Lab 3', 'DTSTART:20261007', ...lines, 'END:VEVENT'].join('\r\n'))[0];
+
+  it('reads a description', () => {
+    expect(one(['DESCRIPTION:Solve the problems in the handout.']).description).toBe('Solve the problems in the handout.');
+  });
+
+  it('joins a folded description and undoes its escapes', () => {
+    const event = one(['DESCRIPTION:Read chapter 5\\, then', '  answer the questions']);
+    expect(event.description).toBe('Read chapter 5, then answer the questions');
+  });
+
+  it('turns an escaped newline into a space', () => {
+    expect(one(['DESCRIPTION:Line one\\nLine two']).description).toBe('Line one Line two');
+  });
+
+  it('leaves the description undefined when Moodle wrote an empty one', () => {
+    const event = one(['DESCRIPTION:']);
+    expect(event.description).toBeUndefined();
+    expect('description' in event).toBe(false);
+  });
+
+  it('leaves it undefined when there is no DESCRIPTION line at all', () => {
+    expect(one([]).description).toBeUndefined();
+  });
+});
+
 describe('weeks', () => {
   // Monday 16 November 2026 is in week 3, so week 1 began on Monday 2 November.
   const today = new Date('2026-11-18T15:00:00Z');
@@ -204,15 +233,15 @@ describe('buildProposals', () => {
   });
 
   it('marks an event the syllabus already added (same course, title and week)', () => {
-    const tasks = [{ courseId: 'cs262', title: 'lab 3', dueWeek: 3 }];
+    const tasks = [{ id: 't1', courseId: 'cs262', title: 'lab 3', dueWeek: 3 }];
     const lab = buildProposals(events, courses, tasks, new Set(), start).proposals.find((p) => p.eventId === 'b');
     expect(lab?.alreadyInSemester).toBe(true);
   });
 
   it('does not mark one in another week or course', () => {
     const tasks = [
-      { courseId: 'cs262', title: 'Lab 3', dueWeek: 4 },
-      { courseId: 'math251', title: 'Lab 3', dueWeek: 3 },
+      { id: 't1', courseId: 'cs262', title: 'Lab 3', dueWeek: 4 },
+      { id: 't2', courseId: 'math251', title: 'Lab 3', dueWeek: 3 },
     ];
     const lab = buildProposals(events, courses, tasks, new Set(), start).proposals.find((p) => p.eventId === 'b');
     expect(lab?.alreadyInSemester).toBe(false);
