@@ -5,7 +5,8 @@ import { isValidHours, WEEKS_IN_SEMESTER } from '../rules';
 import { findChanges } from './changes';
 import { parseIcs, type CalendarEvent } from './ics';
 import { allowedCalendarHosts, checkCalendarLink } from './link';
-import { buildProposals, semesterStart } from './proposals';
+import { buildProposals } from './proposals';
+import { resolveSemesterStart } from '../weeks';
 
 /**
  * A student's Moodle calendar link (US-48, #164). Mounted at /calendar, behind login.
@@ -110,7 +111,7 @@ export function calendarRouter(
       ...(await store.listCalendarImports(userId)).map((row) => row.eventId),
       ...(await store.listCalendarEnrichments(userId)).map((row) => row.eventId),
     ]);
-    const start = semesterStart(semester.currentWeek, now());
+    const start = resolveSemesterStart(semester, now());
     res.json(buildProposals(calendar.events, semester.courses, semester.tasks, imported, start));
   });
 
@@ -124,7 +125,7 @@ export function calendarRouter(
 
     const semester = await store.getSemester(userId);
     const imports = await store.listCalendarImports(userId);
-    const start = semesterStart(semester.currentWeek, now());
+    const start = resolveSemesterStart(semester, now());
     const imported = new Set(imports.map((row) => row.eventId));
     res.json({
       changes: findChanges(calendar.events, imports, semester.tasks, start),
@@ -153,7 +154,7 @@ export function calendarRouter(
     }
     const semester = await store.getSemester(userId);
     const imports = await store.listCalendarImports(userId);
-    const changes = findChanges(calendar.events, imports, semester.tasks, semesterStart(semester.currentWeek, now()));
+    const changes = findChanges(calendar.events, imports, semester.tasks, resolveSemesterStart(semester, now()));
 
     const tasks = [];
     const removedTaskIds: string[] = [];

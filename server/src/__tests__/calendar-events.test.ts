@@ -1,5 +1,6 @@
-import { parseIcs, parseIcsDate, type CalendarEvent } from '../calendar/ics';
+import { localCalendarDate, parseIcs, parseIcsDate, type CalendarEvent } from '../calendar/ics';
 import { buildProposals, matchCourse, semesterStart, taskTitle, weekOf } from '../calendar/proposals';
+import { resolveSemesterStart } from '../weeks';
 
 /**
  * US-49 (#165): reading a Moodle calendar and turning its events into tasks
@@ -53,6 +54,39 @@ describe('parseIcsDate', () => {
   it.each(['', 'tomorrow', '2026-10-20', '20261320', '20260231', '20261007T256000Z'])('refuses %p', (value) => {
     expect(parseIcsDate(value)).toBeNull();
   });
+
+  // #253: Moodle writes a TZID on timed values. 23:59 in Detroit is 04:59 UTC
+  // the next day once daylight saving has ended.
+  it('reads a timed value in its own time zone', () => {
+    expect(parseIcsDate('20261103T235900', 'America/Detroit')?.toISOString()).toBe('2026-11-04T04:59:00.000Z');
+  });
+
+  it('keeps a date-only value at UTC midnight even with a zone', () => {
+    expect(parseIcsDate('20261020', 'America/Detroit')?.toISOString()).toBe('2026-10-20T00:00:00.000Z');
+  });
+
+  it('falls back to UTC when the zone is not one this runtime knows', () => {
+    expect(parseIcsDate('20261103T235900', 'Not/AZone')).toBeNull();
+  });
+});
+
+describe('localCalendarDate (#253)', () => {
+  it('keeps a late-evening deadline on its own calendar day', () => {
+    // 04:59 UTC on 4 November is still 23:59 on 3 November in Detroit.
+    expect(localCalendarDate(new Date('2026-11-04T04:59:00Z'), 'America/Detroit').toISOString()).toBe(
+      '2026-11-03T00:00:00.000Z'
+    );
+  });
+
+  it('uses the UTC day when there is no zone', () => {
+    expect(localCalendarDate(new Date('2026-11-04T04:59:00Z')).toISOString()).toBe('2026-11-04T00:00:00.000Z');
+  });
+
+  it('falls back to the UTC day for a zone this runtime does not know', () => {
+    expect(localCalendarDate(new Date('2026-11-04T04:59:00Z'), 'Not/AZone').toISOString()).toBe(
+      '2026-11-04T00:00:00.000Z'
+    );
+  });
 });
 
 describe('parseIcs', () => {
@@ -77,6 +111,16 @@ describe('parseIcs', () => {
 
   it('joins a folded line back together', () => {
     expect(events[2].title).toBe('A very long title that Moodle folds onto a second line');
+  });
+
+  it('reads a TZID and the moment it stands for (#253)', () => {
+    expect(events[2].timeZone).toBe('America/Detroit');
+    expect(events[2].start.toISOString()).toBe('2026-11-04T04:59:00.000Z');
+  });
+
+  it('leaves the zone off a UTC or date-only value', () => {
+    expect(events[0].timeZone).toBeUndefined();
+    expect(events[1].timeZone).toBeUndefined();
   });
 
   it('reads plain LF line endings too', () => {
@@ -146,6 +190,23 @@ describe('weeks', () => {
     const start = semesterStart(3, today);
     expect(weekOf(new Date('2026-11-01T23:00:00Z'), start)).toBeNull();
     expect(weekOf(new Date('2027-02-15T00:00:00Z'), start)).toBeNull();
+  });
+
+  // #253: once the student has said when the semester began, week 1 comes
+  // from that date instead of being counted back from the current week.
+  it('uses the stored start date when there is one', () => {
+    const semester = { currentWeek: 3, semesterStartDate: '2026-09-07' };
+    expect(resolveSemesterStart(semester, today).toISOString()).toBe('2026-09-07T00:00:00.000Z');
+  });
+
+  it('falls back to the current week when there is no start date', () => {
+    expect(resolveSemesterStart({ currentWeek: 3 }, today).toISOString()).toBe('2026-11-02T00:00:00.000Z');
+  });
+
+  it('falls back when the stored date is not real', () => {
+    expect(resolveSemesterStart({ currentWeek: 3, semesterStartDate: '2026-02-30' }, today).toISOString()).toBe(
+      '2026-11-02T00:00:00.000Z'
+    );
   });
 });
 
@@ -259,5 +320,20 @@ describe('buildProposals', () => {
   it('proposes an event only once when the file repeats it', () => {
     const twice = [events[0], events[0]];
     expect(buildProposals(twice, courses, [], new Set(), start).proposals).toHaveLength(1);
+  });
+
+  // #253: a Sunday 23:59 deadline in Detroit is Monday in UTC. It belongs to
+  // the Sunday's week, not the next one.
+  it('places a late-evening deadline by its own calendar day', () => {
+    const weekOneStart = new Date('2026-11-02T00:00:00Z'); // a Monday
+    const sunday: CalendarEvent = {
+      uid: 'late',
+      title: 'Essay 2 is due',
+      start: new Date('2026-11-09T04:59:00Z'), // 23:59 Sunday 8 November in Detroit
+      timeZone: 'America/Detroit',
+      categories: ['CS262'],
+    };
+    const [proposal] = buildProposals([sunday], courses, [], new Set(), weekOneStart).proposals;
+    expect(proposal.dueWeek).toBe(1);
   });
 });

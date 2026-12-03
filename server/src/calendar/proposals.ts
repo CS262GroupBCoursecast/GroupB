@@ -1,35 +1,20 @@
 import type { Course, Task } from '../types';
-import { WEEKS_IN_SEMESTER } from '../rules';
 import type { CalendarEvent } from './ics';
+import { localCalendarDate } from './ics';
+import { semesterStart, weekOf } from '../weeks';
 
 /**
  * US-49 (#165): turning calendar events into tasks the student can review.
  * Nothing here saves anything; the student taps Add (routes.ts).
+ *
+ * Week 1 comes from the semester's start date when it has one (#259); the
+ * routes resolve it with resolveSemesterStart (#253). Each event is placed by
+ * its own calendar day in its own time zone, so a late-evening deadline does
+ * not slip into the next UTC day.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The Monday (00:00 UTC) of the week a moment falls in. */
-function mondayOf(moment: Date): Date {
-  const day = new Date(Date.UTC(moment.getUTCFullYear(), moment.getUTCMonth(), moment.getUTCDate()));
-  const sinceMonday = (day.getUTCDay() + 6) % 7; // Sunday is 0 in JavaScript
-  return new Date(day.getTime() - sinceMonday * DAY_MS);
-}
-
-/**
- * The Monday week 1 began. The semester has no start date, only the week it
- * is now, so week 1 is counted back from this week: the same weeks the app
- * already shows.
- */
-export function semesterStart(currentWeek: number, today: Date): Date {
-  return new Date(mondayOf(today).getTime() - (currentWeek - 1) * 7 * DAY_MS);
-}
-
-/** The semester week a moment falls in, or null when it is outside weeks 1 to 15. */
-export function weekOf(moment: Date, start: Date): number | null {
-  const week = Math.floor((moment.getTime() - start.getTime()) / (7 * DAY_MS)) + 1;
-  return week >= 1 && week <= WEEKS_IN_SEMESTER ? week : null;
-}
+// Re-exported for the routes and tests that import them from here.
+export { semesterStart, weekOf };
 
 /** "CS 262", "cs262" and "CS-262" all read as CS262. */
 function compact(text: string): string {
@@ -128,7 +113,7 @@ export function buildProposals(
       alreadyAdded += 1;
       continue;
     }
-    const dueWeek = weekOf(event.start, start);
+    const dueWeek = weekOf(localCalendarDate(event.start, event.timeZone), start);
     if (dueWeek === null) {
       outsideSemester += 1;
       continue;
