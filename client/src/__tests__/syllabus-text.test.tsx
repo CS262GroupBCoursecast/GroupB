@@ -70,7 +70,9 @@ describe('US-28: paste a syllabus and see the assignments found in it', () => {
   it('shows the lines it could not read, so nothing is silently dropped', () => {
     renderScreen();
     pasteAndFind(SYLLABUS);
-    expect(screen.getByText('Could not read 1 line')).toBeTruthy();
+    expect(screen.getByText("Couldn't read 1 line")).toBeTruthy();
+    // #238: folded until the student asks to see them.
+    fireEvent.press(screen.getByTestId('syllabus-unread-toggle'));
     expect(screen.getByText('Office hours are on Tuesdays')).toBeTruthy();
   });
 

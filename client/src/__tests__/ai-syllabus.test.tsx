@@ -86,7 +86,9 @@ describe('with an AI on the server', () => {
     await pasteAndFind();
 
     expect(readMock).toHaveBeenCalledWith(SYLLABUS);
-    expect(screen.getByText('What we found. Check it before it reaches your forecast.')).toBeTruthy();
+    expect(screen.getByText("Check each assignment's week and hours, and remove anything that isn't an assignment.")).toBeTruthy();
+    // The AI path has no unread lines, so the folded row does not appear.
+    expect(screen.queryByTestId('syllabus-unread')).toBeNull();
     expect(screen.getByText('ASSIGNMENTS')).toBeTruthy();
     expect(screen.getByText('3 FOUND')).toBeTruthy();
     expect(screen.getByTestId('draft-title-0').props.value).toBe('Prototype demo');

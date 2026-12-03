@@ -74,6 +74,9 @@ describe('US-29: upload a syllabus PDF', () => {
     expect(screen.getByText('Found 2 assignments for CS 262')).toBeTruthy();
     expect(screen.getByTestId('draft-title-0').props.value).toBe('Lab report');
     expect(screen.getByTestId('draft-hours-0').props.value).toBe('3');
+    // #238: unread lines are folded until the student opens them.
+    expect(screen.getByText("Couldn't read 1 line")).toBeTruthy();
+    fireEvent.press(screen.getByTestId('syllabus-unread-toggle'));
     expect(screen.getByText('Office hours are on Tuesdays')).toBeTruthy();
   });
 
