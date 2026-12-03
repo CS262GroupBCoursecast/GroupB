@@ -1,6 +1,7 @@
 import type { CalendarImport, Task } from '../types';
 import type { CalendarEvent } from './ics';
-import { weekOf } from './proposals';
+import { localCalendarDate } from './ics';
+import { weekOf } from '../weeks';
 
 /**
  * US-50 (#166): what changed in a Moodle calendar since its events were added.
@@ -38,7 +39,7 @@ export function findChanges(
     if (!task) continue;
 
     const event = byId.get(row.eventId);
-    const week = event ? weekOf(event.start, start) : null;
+    const week = event ? weekOf(localCalendarDate(event.start, event.timeZone), start) : null;
     if (week === null) {
       changes.push({ kind: 'removed', eventId: row.eventId, taskId: task.id, title: task.title, week: task.dueWeek });
     } else if (week !== row.dueWeek) {

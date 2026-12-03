@@ -55,3 +55,36 @@ export function currentWeekFrom(startDate: string, today: Date): number | null {
   const week = Math.floor((today.getTime() - start.getTime()) / (7 * DAY_MS)) + 1;
   return Math.min(Math.max(week, 1), WEEKS_IN_SEMESTER);
 }
+
+/**
+ * The Monday week 1 began, counted back from the week it is now. The old
+ * fallback for a semester with no stored start date (#253).
+ */
+export function semesterStart(currentWeek: number, today: Date): Date {
+  return new Date(mondayOf(today).getTime() - (currentWeek - 1) * 7 * DAY_MS);
+}
+
+/** The semester week a moment falls in, or null when it is outside weeks 1 to 15. */
+export function weekOf(moment: Date, start: Date): number | null {
+  const week = Math.floor((moment.getTime() - start.getTime()) / (7 * DAY_MS)) + 1;
+  return week >= 1 && week <= WEEKS_IN_SEMESTER ? week : null;
+}
+
+/** What the calendar import needs to know to find week 1. */
+export type SemesterAnchor = {
+  currentWeek: number;
+  semesterStartDate?: string | null;
+};
+
+/**
+ * The Monday week 1 began: from the student's stored start date when there is
+ * one (#259), otherwise counted back from the current week as before (#253).
+ * A stored date that is not real falls back rather than throwing.
+ */
+export function resolveSemesterStart(semester: SemesterAnchor, today: Date): Date {
+  if (semester.semesterStartDate) {
+    const start = semesterStartFromDate(semester.semesterStartDate);
+    if (start !== null) return start;
+  }
+  return semesterStart(semester.currentWeek, today);
+}
