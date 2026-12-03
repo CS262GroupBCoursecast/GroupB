@@ -8,8 +8,8 @@ think-aloud protocol, and the background questions.
 The actual test tasks are written separately (see the tasks issue) and are **not**
 described here. This section must not tell a participant how to do those tasks.
 
-**Status:** draft for the team to review.
-**Written for:** issue #214; round-2 updates from issue #247.
+**Status:** final for round 2.
+**Written for:** issue #214; round-2 updates from issue #247 and the semester start date (#259).
 **Facilitator:** ______________________
 **Participant ID / notes:** ______________________
 **Date:** ______________________
@@ -156,12 +156,14 @@ Ask these before the participant touches the app. Record their answers.
   is enough. Avoid leading questions that suggest an answer.
 - Before the participant arrives, complete the Setup checklist in
   `USABILITY_TEST_TASKS.md`: printed fresh test email, PDF visible in the phone's Files
-  and the app's picker, an AI reading check, and a reset prepared account with work in
-  its current week, including Project proposal. Record an AI failure and the decision
-  about whether to continue.
+  and the app's picker, an AI reading check that also finds the PDF's wrong item, the
+  real semester start date on the observation sheet, and a reset prepared account whose
+  start date makes the week with Project proposal the current week. Record an AI
+  failure and the decision about whether to continue.
 - Start Tasks 1 to 4 logged out, so the participant creates a new test account. Let
-  them finish or skip all three welcome steps before asking them to log out and back
-  in. Switch to the prepared account before Task 5 every time.
+  them finish or skip all four welcome steps before asking them to log out and back
+  in. The semester start date step cannot be skipped after sign-up. Switch to the
+  prepared account before Task 5 every time.
 - Record sound only after consent, and screen recording only after separate consent.
   Check that sound is being captured if consent was given. If sound is not recorded,
   the note-taker writes exact quotes as the participant speaks. Quotes are more useful
