@@ -209,6 +209,9 @@ export default function SemesterScreen() {
             week={openWeek}
             hours={hoursInWeek(loads, openWeek)}
             assignments={assignmentsInWeek(semester.tasks, openWeek)}
+            unestimated={semester.tasks.filter(
+              (task) => !task.done && task.estimatedHours === null && task.dueWeek === openWeek
+            )}
             courses={semester.courses}
             currentWeek={semester.currentWeek}
             capacityOf={capacityOf}

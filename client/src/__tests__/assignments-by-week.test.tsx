@@ -6,9 +6,12 @@ import { SemesterProvider } from '../state/semester-store';
 import { theme } from '../theme';
 import { wallSemester } from '../testing/fixtures';
 
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
+
+beforeEach(() => mockPush.mockReset());
 
 function renderSemester(semester: Semester = wallSemester) {
   return render(
@@ -85,6 +88,25 @@ describe('US-25 (visual depiction): where assignments fall on which weeks', () =
     renderSemester();
     fireEvent.press(screen.getByTestId('week-bar-12'));
     expect(screen.getByTestId('week-detail')).toHaveTextContent(/No work in week 12\./);
+  });
+
+  // TJ's bug list: work with no estimate showed on This week but vanished from
+  // the week it is due on Forecast.
+  it('lists work with no estimate in the week it is due, saying it has no estimate yet', () => {
+    renderSemester();
+    fireEvent.press(screen.getByTestId('week-bar-3'));
+    expect(detail().getByText('Discussion post')).toBeTruthy();
+    expect(detail().getByText('No estimate yet')).toBeTruthy();
+    // It adds nothing to the week's hours.
+    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 3 · 0 hours/);
+    expect(screen.getByTestId('week-detail')).not.toHaveTextContent(/No work in week 3/);
+  });
+
+  it('opens work with no estimate from its week, like the other rows', () => {
+    renderSemester();
+    fireEvent.press(screen.getByTestId('week-bar-3'));
+    fireEvent.press(detail().getByRole('button', { name: /Discussion post, CS 262/ }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/task/[id]', params: { id: 'post' } });
   });
 
   it('leaves out finished work', () => {
