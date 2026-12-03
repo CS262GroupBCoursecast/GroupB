@@ -7,12 +7,20 @@ import type { CalendarImport, CalendarEnrichment, CalendarLink, CourseCheckin, I
  * to a student, so signing up does not give them the sample automatically.
  * Tests call resetDb() to restore the catalog and clear student data.
  */
-type MemoryDatabase = Omit<Semester, 'tasks'> & {
+type MemoryDatabase = Omit<Semester, 'tasks' | 'semesterStartDate'> & {
   tasks: (Task & { userId: string })[];
   enrollments: { userId: string; courseId: string }[];
   settings: Map<string, number>;
+  /** #259: each student's semester start date (YYYY-MM-DD), by user id. */
+  semesterStartDates: Map<string, string>;
 };
-const emptyDb = (): MemoryDatabase => ({ ...structuredClone(seed), tasks: [], enrollments: [], settings: new Map() });
+const emptyDb = (): MemoryDatabase => ({
+  ...structuredClone(seed),
+  tasks: [],
+  enrollments: [],
+  settings: new Map(),
+  semesterStartDates: new Map(),
+});
 export let db = emptyDb();
 
 /** US-22: what the student has handed us. Starts empty. */

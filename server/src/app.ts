@@ -9,6 +9,7 @@ import { createModelClient } from './ai/model';
 import { aiRouter } from './ai/routes';
 import { DatabaseError } from './data/database-error';
 import { isValidHours, MAX_WEEKLY_CAPACITY, WEEKS_IN_SEMESTER } from './rules';
+import { isIsoDate } from './weeks';
 import type { Semester, WeekHours } from './types';
 import { checkinRouter } from './ai/checkin-routes';
 import { reminderRouter } from './ai/reminder-routes';
@@ -131,19 +132,27 @@ app.post('/semester/sample/clear', async (_req, res) => {
 });
 
 /**
- * PATCH /semester (US-32)
- * Body: { weeklyCapacity: a whole number of hours from 1 to 80 }.
- * Saves the hours the student has each week and returns the whole semester
- * with them, or 400 if weeklyCapacity is missing or not in that range.
+ * PATCH /semester (US-32, #259)
+ * Body: { weeklyCapacity?: a whole number of hours from 1 to 80,
+ *         semesterStartDate?: a YYYY-MM-DD date, or null to clear it }.
+ * Saves the hours the student has each week and/or the day their semester
+ * began, and returns the whole semester with them. 400 when neither field is
+ * sent, or when a field is not in its range.
  */
 app.patch('/semester', async (req, res) => {
-  const { weeklyCapacity } = req.body ?? {};
+  const { weeklyCapacity, semesterStartDate } = req.body ?? {};
+
+  if (weeklyCapacity === undefined && semesterStartDate === undefined) {
+    res.status(400).json({ error: 'Send weeklyCapacity, semesterStartDate, or both' });
+    return;
+  }
 
   if (
-    typeof weeklyCapacity !== 'number' ||
-    !Number.isInteger(weeklyCapacity) ||
-    weeklyCapacity < 1 ||
-    weeklyCapacity > MAX_WEEKLY_CAPACITY
+    weeklyCapacity !== undefined &&
+    (typeof weeklyCapacity !== 'number' ||
+      !Number.isInteger(weeklyCapacity) ||
+      weeklyCapacity < 1 ||
+      weeklyCapacity > MAX_WEEKLY_CAPACITY)
   ) {
     res.status(400).json({
       error: `weeklyCapacity must be a whole number of hours from 1 to ${MAX_WEEKLY_CAPACITY}`,
@@ -151,8 +160,13 @@ app.patch('/semester', async (req, res) => {
     return;
   }
 
+  if (semesterStartDate !== undefined && semesterStartDate !== null && !isIsoDate(semesterStartDate)) {
+    res.status(400).json({ error: 'semesterStartDate must be a real date, as YYYY-MM-DD, or null' });
+    return;
+  }
+
   const userId = studentId(res);
-  const semester = await store.updateSemester(userId, { weeklyCapacity });
+  const semester = await store.updateSemester(userId, { weeklyCapacity, semesterStartDate });
   res.json(await withWeekHours(userId, semester));
 });
 

@@ -17,7 +17,7 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { fromSignUp } = useLocalSearchParams<{ fromSignUp?: string }>();
   const session = useOptionalSession();
-  const { semester, setWeeklyCapacity } = useSemester();
+  const { semester, setWeeklyCapacity, setSemesterStartDate } = useSemester();
 
   // Back to wherever the student came from, or Forecast if there is nowhere.
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -39,6 +39,9 @@ export default function WelcomeScreen() {
         <Welcome
           capacity={semester.weeklyCapacity}
           courseCount={semester.courses.length}
+          startDate={semester.semesterStartDate ?? null}
+          onSaveStartDate={setSemesterStartDate}
+          requireStartDate={fromSignUp === '1'}
           onSaveHours={setWeeklyCapacity}
           onAddCourse={() => router.replace('/add-course')}
           onClose={close}

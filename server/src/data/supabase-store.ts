@@ -3,6 +3,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import type { Store, TaskFilters, TaskUpdates, NewReview, NewTask, SemesterUpdates } from './store';
 import { DatabaseError } from './database-error';
 import { semester as sample, DEFAULT_WEEKLY_CAPACITY } from './semester';
+import { currentWeekFrom } from '../weeks';
 import type { CalendarImport, CalendarEnrichment, Category, CheckinAnswer } from '../types';
 
 /** Postgres timestamps arrive as text with an offset; the API uses ISO in UTC. */
@@ -369,12 +370,18 @@ async listReviews(courseId: string) {
 async getSemester(userId: string) {
   const [semester, courses, tasks, settings] = await Promise.all([
     this.getSemesterRow(), this.listCourses(userId), this.listTasks(userId, {}),
-    this.client.from('student_settings').select('weekly_capacity').eq('user_id', userId).maybeSingle(),
+    this.client.from('student_settings').select('weekly_capacity, semester_start_date').eq('user_id', userId).maybeSingle(),
   ]);
   if (settings.error) throw new DatabaseError(`Failed to load student settings: ${settings.error.message}`);
+  const semesterStartDate = settings.data?.semester_start_date ?? null;
+  // #259: with a start date, the week follows the calendar; without one, the
+  // shared semester row still decides, as it did before.
+  const currentWeek =
+    semesterStartDate === null ? semester.current_week : currentWeekFrom(semesterStartDate, new Date()) ?? semester.current_week;
   return {
     label: semester.label,
-    currentWeek: semester.current_week,
+    currentWeek,
+    semesterStartDate,
     weeklyCapacity: settings.data ? Number(settings.data.weekly_capacity) : DEFAULT_WEEKLY_CAPACITY,
     courses,
     tasks,
@@ -382,9 +389,19 @@ async getSemester(userId: string) {
 }
 
 async updateSemester(userId: string, updates: SemesterUpdates) {
-  if (updates.weeklyCapacity !== undefined) {
+  if (updates.weeklyCapacity !== undefined || updates.semesterStartDate !== undefined) {
+    const row: { weekly_capacity?: number; semester_start_date?: string | null } = {};
+    if (updates.weeklyCapacity !== undefined) row.weekly_capacity = updates.weeklyCapacity;
+    if (updates.semesterStartDate !== undefined) row.semester_start_date = updates.semesterStartDate;
+    // weekly_capacity is NOT NULL, so a date-only change keeps the saved
+    // capacity (or the default when the student has no row yet).
+    if (row.weekly_capacity === undefined) {
+      const { data, error } = await this.client.from('student_settings').select('weekly_capacity').eq('user_id', userId).maybeSingle();
+      if (error) throw new DatabaseError(`Failed to load student settings: ${error.message}`);
+      row.weekly_capacity = data ? Number(data.weekly_capacity) : DEFAULT_WEEKLY_CAPACITY;
+    }
     const { error } = await this.client.from('student_settings')
-      .upsert({ user_id: userId, weekly_capacity: updates.weeklyCapacity }, { onConflict: 'user_id' });
+      .upsert({ user_id: userId, ...row }, { onConflict: 'user_id' });
     if (error) throw new DatabaseError(`Failed to update student settings: ${error.message}`);
   }
   return this.getSemester(userId);

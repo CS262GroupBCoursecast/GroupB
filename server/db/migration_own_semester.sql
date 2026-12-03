@@ -5,9 +5,12 @@
 begin;
 
 -- Each student chooses their own weekly capacity; no row means fifteen hours.
+-- The start date (#259) is the day their semester began; no date means the
+-- shared semester.current_week still decides which week it is.
 create table if not exists student_settings (
-  user_id         text primary key references "user" (id) on delete cascade,
-  weekly_capacity numeric not null check (weekly_capacity > 0)
+  user_id             text primary key references "user" (id) on delete cascade,
+  weekly_capacity     numeric not null check (weekly_capacity > 0),
+  semester_start_date date
 );
 
 alter table tasks add column if not exists user_id text references "user" (id) on delete cascade;

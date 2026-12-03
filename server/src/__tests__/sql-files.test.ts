@@ -133,6 +133,7 @@ describe('the Supabase store and the SQL agree', () => {
   it.each([
     ['course_checkins', ['user_id', 'course_id', 'answer', 'answered_at']],
     ['week_hours', ['user_id', 'week', 'hours']],
+    ['student_settings', ['user_id', 'weekly_capacity', 'semester_start_date']],
   ])('%s has every column the store reads or writes', (table, columns) => {
     const body = tableBody(schema, table) ?? '';
     for (const column of columns) {
@@ -202,6 +203,13 @@ describe('student semester migration', () => {
     expect(migration).toContain('alter table student_settings enable row level security;');
     expect(schema).toContain('alter table student_settings enable row level security;');
     expect(reset).toContain('student_settings');
+  });
+  it('adds the semester start date to student settings on upgrade (#259)', () => {
+    const start = read('migration_259_semester_start.sql');
+    expect(start.trim()).toMatch(/^(--.*\n|\s)*begin;[\s\S]*commit;$/);
+    expect(start).toContain('alter table student_settings add column if not exists semester_start_date date;');
+    expect(tableBody(schema, 'student_settings')).toMatch(/^semester_start_date\s/m);
+    expect(tableBody(migration, 'student_settings')).toMatch(/^semester_start_date\s/m);
   });
   it('uses the same atomic sample function with student locking and restricted access', () => {
     const fn = (sql: string) => /create or replace function load_sample_semester[\s\S]*?\$\$;/.exec(sql)?.[0];
