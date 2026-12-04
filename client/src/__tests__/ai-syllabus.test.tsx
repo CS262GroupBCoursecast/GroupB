@@ -153,12 +153,14 @@ describe('with an AI on the server', () => {
     });
 
     expect(screen.getByTestId('syllabus-ai-wait')).toBeTruthy();
+    expect(screen.getByTestId('syllabus-loading')).toBeTruthy();
     expect(screen.getAllByText('Reading your syllabus…').length).toBeGreaterThan(0);
     expect(screen.getByTestId('syllabus-find').props.accessibilityState.disabled).toBe(true);
 
     await act(async () => finish(READING));
 
     expect(screen.queryByTestId('syllabus-ai-wait')).toBeNull();
+    expect(screen.queryByTestId('syllabus-loading')).toBeNull();
     expect(screen.getByTestId('draft-title-0')).toBeTruthy();
   });
 

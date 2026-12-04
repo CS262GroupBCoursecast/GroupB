@@ -120,3 +120,47 @@ describe('US-29: upload a syllabus PDF', () => {
     expect(screen.getByTestId('task-count').props.children).toBe(before);
   });
 });
+it('shows the loading animation while the PDF is being read', async () => {
+  let finish!: (value: Awaited<ReturnType<typeof extractSyllabusText>>) => void;
+
+  extractMock.mockReturnValue(
+    new Promise((resolve) => { finish = resolve; })
+  );
+
+  renderScreen();
+  await choosePdf();
+
+  expect(screen.getByTestId('syllabus-loading')).toBeTruthy();
+  expect(screen.getByTestId('syllabus-pdf').props.accessibilityState.disabled).toBe(true);
+
+  await act(async () => {
+    finish({
+      text: PDF_TEXT,
+      pageCount: 1,
+      lineCount: 3,
+      pagesWithoutText: [],
+    });
+  });
+
+  expect(screen.queryByTestId('syllabus-loading')).toBeNull();
+});
+
+it('removes the loading animation when PDF processing fails', async () => {
+  let fail!: (error: Error) => void;
+
+  extractMock.mockReturnValue(
+    new Promise((_, reject) => { fail = reject; })
+  );
+
+  renderScreen();
+  await choosePdf();
+
+  expect(screen.getByTestId('syllabus-loading')).toBeTruthy();
+
+  await act(async () => {
+    fail(new Error('Could not read PDF.'));
+  });
+
+  expect(screen.queryByTestId('syllabus-loading')).toBeNull();
+  expect(screen.getByTestId('syllabus-pdf-error')).toBeTruthy();
+});

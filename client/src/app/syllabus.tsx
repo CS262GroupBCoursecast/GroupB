@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DraftBlocker, DraftCard, DraftNotice } from '../components/DraftCard';
+import { SyllabusLoading } from '../components/SyllabusLoading';
 import { SectionHeader } from '../components/SectionHeader';
 import { EmptyAction, EmptyState } from '../components/EmptyState';
 import { addTasks, AiReading, extractSyllabusText, getAiStatus, readSyllabusWithAi } from '../lib/api';
@@ -283,6 +284,10 @@ export default function SyllabusScreen() {
         <Text style={styles.buttonText}>{reading ? 'Reading the PDF…' : 'Choose PDF'}</Text>
       </Pressable>
 
+      {reading && !aiBusy && (
+        <SyllabusLoading message="Reading the PDF. Please wait." />
+      )}
+
       {pdfError !== null && (
         <Text testID="syllabus-pdf-error" style={styles.error}>
           {pdfError}
@@ -317,6 +322,10 @@ export default function SyllabusScreen() {
       >
         <Text style={styles.buttonText}>{aiBusy ? 'Reading your syllabus…' : 'Find assignments'}</Text>
       </Pressable>
+
+      {aiBusy && (
+        <SyllabusLoading message="Finding assignments in your syllabus." />
+      )}
 
       {aiBusy && (
         <Text testID="syllabus-ai-wait" accessibilityLiveRegion="polite" style={styles.faint}>
