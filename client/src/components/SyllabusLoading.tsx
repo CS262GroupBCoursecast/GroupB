@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -11,7 +11,7 @@ import { theme } from '../theme';
 
 export function SyllabusLoading({ message }: { message: string }) {
   const [reduceMotion, setReduceMotion] = useState(true);
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let mounted = true;
