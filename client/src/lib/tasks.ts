@@ -119,3 +119,24 @@ export function earlierStart(task: Task, capacity: number): number | null {
   const start = plannedStart(task, capacity);
   return start < task.dueWeek ? start : null;
 }
+
+export type UpcomingTaskGroup = {
+  week: number;
+  tasks: Task[];
+};
+
+/** Outstanding assignments due after next week, grouped by due week. */
+export function groupUpcoming(semester: Semester): UpcomingTaskGroup[] {
+  const groups = new Map<number, Task[]>();
+
+  for (const task of rankThisWeek(semester)) {
+    if (task.dueWeek <= semester.currentWeek + 1) continue;
+
+    const tasks = groups.get(task.dueWeek) ?? [];
+    tasks.push(task);
+    groups.set(task.dueWeek, tasks);
+  }
+
+  return Array.from(groups, ([week, tasks]) => ({ week, tasks }))
+    .sort((a, b) => a.week - b.week);
+}
