@@ -585,6 +585,8 @@ export type CalendarProposals = {
   proposals: CalendarProposal[];
   /** Events that describe an assignment already in the semester (#248). */
   enrichments?: CalendarEnrichment[];
+  /** Events the student removed while reviewing before (#254). Not offered, but can be shown again. */
+  skipped?: CalendarProposal[];
   /** Events skipped because they were added before. */
   alreadyAdded: number;
   /** Events skipped because they fall outside weeks 1 to 15. */
@@ -608,7 +610,8 @@ export async function fetchCalendarEvents(): Promise<CalendarProposals> {
     typeof json.alreadyAdded !== 'number' ||
     typeof json.outsideSemester !== 'number' ||
     (json.enrichments !== undefined && !Array.isArray(json.enrichments)) ||
-    !json.proposals.every(
+    (json.skipped !== undefined && !Array.isArray(json.skipped)) ||
+    ![...json.proposals, ...((json.skipped as unknown[] | undefined) ?? [])].every(
       (p) =>
         isObject(p) &&
         typeof p.eventId === 'string' &&
@@ -643,16 +646,18 @@ export type NewCalendarTask = {
  * POST /calendar/events (US-49). Adds the kept events as tasks, all or
  * nothing, and returns them with their ids. Optionally, `enrichments` (#248)
  * copies a matched event's description onto an existing task instead of adding
- * a duplicate. Rejects with the server's message.
+ * a duplicate. `skipped` (#254) names the events the student removed, so they
+ * are not offered again. Rejects with the server's message.
  */
 export async function addCalendarEvents(
   tasks: NewCalendarTask[],
-  enrichments: { eventId: string; taskId: string }[] = []
+  enrichments: { eventId: string; taskId: string }[] = [],
+  skipped: string[] = []
 ): Promise<Task[]> {
   const response = await send('/calendar/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tasks, enrichments }),
+    body: JSON.stringify({ tasks, enrichments, skipped }),
   });
   if (!response.ok) {
     throw new Error((await serverErrorMessage(response)) ?? `The server answered ${response.status}`);

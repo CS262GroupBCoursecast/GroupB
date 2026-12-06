@@ -38,6 +38,8 @@ export type CourseDetails = {
   calendarImports: Record<string, Record<string, CalendarImport>>;
   /** #248: the events whose description each student accepted, by user id, then event id. */
   calendarEnrichments: Record<string, Record<string, CalendarEnrichment>>;
+  /** #254: the events each student skipped while reviewing, by user id, in the order skipped. */
+  calendarSkips: Record<string, string[]>;
 };
 
 const noDetails = (): CourseDetails => ({
@@ -46,6 +48,7 @@ const noDetails = (): CourseDetails => ({
   calendarLinks: {},
   calendarImports: {},
   calendarEnrichments: {},
+  calendarSkips: {},
 });
 
 /** Starts empty, like the database's new tables. */

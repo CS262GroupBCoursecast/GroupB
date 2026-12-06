@@ -107,7 +107,7 @@ describe('GET /calendar/events', () => {
   it('proposes nothing for a calendar with no events', async () => {
     const { api } = await appWith('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n');
     const res = await api.get('/calendar/events');
-    expect(res.body).toEqual({ proposals: [], enrichments: [], alreadyAdded: 0, outsideSemester: 0 });
+    expect(res.body).toEqual({ proposals: [], enrichments: [], skipped: [], alreadyAdded: 0, outsideSemester: 0 });
   });
 
   // #253: once the student has set a start date, weeks count from it rather

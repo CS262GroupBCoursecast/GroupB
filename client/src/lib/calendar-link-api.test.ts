@@ -83,6 +83,12 @@ describe('fetchCalendarEvents (US-49)', () => {
     outsideSemester: 0,
   };
 
+  it('returns the skipped events too (#254)', async () => {
+    const withSkipped = { ...proposals, skipped: [{ ...proposals.proposals[0], eventId: 'e9' }] };
+    fetchMock.mockResolvedValue(reply(withSkipped));
+    await expect(fetchCalendarEvents()).resolves.toEqual(withSkipped);
+  });
+
   it('asks GET /calendar/events and returns the proposals', async () => {
     fetchMock.mockResolvedValue(reply(proposals));
     await expect(fetchCalendarEvents()).resolves.toEqual(proposals);
@@ -98,6 +104,8 @@ describe('fetchCalendarEvents (US-49)', () => {
     ['not an object', 'hello'],
     ['missing the counts', { proposals: [] }],
     ['a proposal without a week', { ...proposals, proposals: [{ eventId: 'e1', title: 'x', courseId: null }] }],
+    ['skipped events that are not a list', { ...proposals, skipped: 'e1' }],
+    ['a skipped event without a week', { ...proposals, skipped: [{ eventId: 'e1', title: 'x', courseId: null }] }],
   ])('rejects a reply that is %s', async (_case, body) => {
     fetchMock.mockResolvedValue(reply(body));
     await expect(fetchCalendarEvents()).rejects.toThrow('The server sent something that is not a list of calendar events');
@@ -114,7 +122,13 @@ describe('addCalendarEvents (US-49)', () => {
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/calendar\/events$/);
     expect(options.method).toBe('POST');
-    expect(JSON.parse(options.body)).toEqual({ tasks: [task], enrichments: [] });
+    expect(JSON.parse(options.body)).toEqual({ tasks: [task], enrichments: [], skipped: [] });
+  });
+
+  it('sends the events the student removed as skipped (#254)', async () => {
+    fetchMock.mockResolvedValue(reply({ tasks: [] }, 201));
+    await addCalendarEvents([], [], ['e2', 'e3']);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ tasks: [], enrichments: [], skipped: ['e2', 'e3'] });
   });
 
   it("passes the server's message on", async () => {

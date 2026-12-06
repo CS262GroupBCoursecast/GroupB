@@ -224,6 +224,19 @@ create table calendar_enrichments (
   primary key (user_id, event_uid)
 );
 
+-- ---------------------------------------------------------------------------
+-- calendar_skips: one row per Moodle event a student removed while reviewing
+-- (#254), so it is not offered again. Kept apart from calendar_imports: a
+-- skipped event created no task, so the moved/removed diff (#166) must not
+-- treat it as one. Deleting a student deletes theirs.
+-- ---------------------------------------------------------------------------
+create table calendar_skips (
+  user_id    text not null references "user" ("id") on delete cascade,
+  event_uid  text not null check (length(btrim(event_uid)) > 0),
+  skipped_at timestamptz not null default now(),
+  primary key (user_id, event_uid)
+);
+
 -- Login tables now exist, so tasks can reference the student who owns them.
 alter table tasks add constraint tasks_user_id_fkey
   foreign key (user_id) references "user" (id) on delete cascade;
@@ -440,5 +453,6 @@ alter table week_hours      enable row level security;
 alter table calendar_links  enable row level security;
 alter table calendar_imports enable row level security;
 alter table calendar_enrichments enable row level security;
+alter table calendar_skips enable row level security;
 
 commit;

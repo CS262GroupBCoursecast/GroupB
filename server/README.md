@@ -98,6 +98,7 @@ The tables follow `docs/DATABASE_DESIGN.md`. The SQL is in `db/`:
 | `db/migration_course_catalog.sql` | Backfills normalized code identity with a unique index and adds search and atomic create-and-enroll functions. Run after migration_own_semester.sql. |
 | `db/migration_own_semester.sql` | Adds student settings and task ownership, deletes only ownerless sample tasks and adds the transactional sample-copy function. Run after the existing migrations. |
 | `db/migration_259_semester_start.sql` | Adds `student_settings.semester_start_date`, the day each student's semester began (#259). Run after `migration_own_semester.sql`. Leaves existing rows alone. |
+| `db/migration_254_calendar_skips.sql` | Adds `calendar_skips`, the Moodle events each student removed while reviewing, so they are not offered again (#254). Run after `migration_165_calendar_imports.sql`. Leaves existing rows alone. |
 | `db/migration_atomic_task_ids.sql` | Adds atomic, student-scoped syllabus task creation. Run on existing databases after the student ownership migration and before deploying the matching server code. |
 | `db/reset.sql` | **Deletes every table and all data**, including saved reviews and accounts |
 

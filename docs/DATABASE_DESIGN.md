@@ -434,6 +434,8 @@ The link holds a private Moodle token, so it is a secret. Only the server reads 
 
 One row per Moodle calendar event a student added as a task: `user_id TEXT` (references `"user".id`, `ON DELETE CASCADE`), `event_uid TEXT` (Moodle's id for the event), `task_id TEXT` (the task it became) and `due_week INT CHECK (due_week BETWEEN 1 AND 15)` (its week when added), with `PRIMARY KEY (user_id, event_uid)`. It keeps an event from being offered twice, and its week lets a moved deadline be spotted later (#166). `tasks` itself is unchanged. Added by `migration_165_calendar_imports.sql`.
 
+**`calendar_skips` (#254).** One row per Moodle event a student removed while reviewing: `user_id TEXT` (references `"user".id`, `ON DELETE CASCADE`), `event_uid TEXT` and `skipped_at TIMESTAMPTZ NOT NULL DEFAULT now()`, with `PRIMARY KEY (user_id, event_uid)`. A skipped event is not offered again and is not counted as new on Forecast, but the review screen can show it again; adding it deletes its row. It is kept apart from `calendar_imports` because a skipped event created no task, so the moved/removed check (#166) must not read it. Added by `migration_254_calendar_skips.sql`.
+
 ### 3.11 Access: Row Level Security
 
 Supabase serves every table to anyone holding the project's **public**
@@ -450,7 +452,7 @@ session and decides what each student may see (US-21).
 ALTER TABLE semester ENABLE ROW LEVEL SECURITY;
 -- and courses, tasks, reviews, "user", "session", "account", "verification",
 -- enrollments, course_checkins, week_hours, student_settings,
--- calendar_links, calendar_imports
+-- calendar_links, calendar_imports, calendar_skips
 ```
 
 ---

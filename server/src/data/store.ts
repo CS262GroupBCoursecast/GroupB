@@ -117,4 +117,11 @@ export interface Store {
   listCalendarEnrichments(userId: string): Promise<CalendarEnrichment[]>;
   /** Records events whose descriptions were just accepted. An event recorded before is replaced. */
   recordCalendarEnrichments(userId: string, enrichments: CalendarEnrichment[]): Promise<void>;
+
+  /** The Moodle events a student removed while reviewing (#254), so they are not offered again. */
+  listCalendarSkips(userId: string): Promise<string[]>;
+  /** Remembers these events as skipped. An event skipped before stays skipped once. */
+  recordCalendarSkips(userId: string, eventIds: string[]): Promise<void>;
+  /** Forgets these skips, once the student brings the events back. */
+  deleteCalendarSkips(userId: string, eventIds: string[]): Promise<void>;
 }
