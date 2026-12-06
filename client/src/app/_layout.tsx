@@ -3,6 +3,8 @@ import React, { useEffect } from 'react';
 import { semester as fixture } from '../data/semester';
 import { localAuth } from '../lib/auth';
 import { serverAuth } from '../lib/auth-client';
+import { showRemindersWhileOpen } from '../lib/notifications';
+import { StartReminders } from '../components/StartReminders';
 import { SemesterProvider } from '../state/semester-store';
 import { SessionProvider, useSession } from '../state/session';
 import { theme } from '../theme';
@@ -19,6 +21,9 @@ const USE_FIXTURE = process.env.EXPO_PUBLIC_USE_FIXTURE === '1';
 // student who is still signed in never sees Log in flash past (Expo Router's
 // authentication guide).
 SplashScreen.preventAutoHideAsync();
+
+// #250: a start reminder that arrives while the app is open still shows.
+showRemindersWhileOpen();
 
 /** Hides the splash screen once the app knows whether anyone is signed in. */
 function SplashScreenController() {
@@ -65,7 +70,13 @@ function RootNavigator() {
   );
 
   if (!signedIn) return stack;
-  return <SemesterProvider initial={USE_FIXTURE ? fixture : undefined}>{stack}</SemesterProvider>;
+  return (
+    <SemesterProvider initial={USE_FIXTURE ? fixture : undefined}>
+      {/* #250: the phone's reminders for when to start big assignments. */}
+      <StartReminders />
+      {stack}
+    </SemesterProvider>
+  );
 }
 
 export default function RootLayout() {
