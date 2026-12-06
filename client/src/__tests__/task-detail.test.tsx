@@ -179,7 +179,7 @@ describe('what the details show', () => {
     expect(screen.getByLabelText('Status: Done')).toBeTruthy();
   });
 
-  it('names the kind of work, or says it is not sorted', () => {
+  it('shows an assigned or inferred kind of work', () => {
     const withKind: Semester = {
       ...wallSemester,
       tasks: wallSemester.tasks.map((t) => (t.id === 'exam' ? { ...t, category: 'exam' } : t)),
@@ -188,7 +188,7 @@ describe('what the details show', () => {
     expect(screen.getByLabelText('Kind: Exam')).toBeTruthy();
     screen.unmount();
     renderDetail('paper');
-    expect(screen.getByLabelText('Kind: Not sorted')).toBeTruthy();
+    expect(screen.getByLabelText('Kind: Writing')).toBeTruthy();
   });
 
   it('says so when the task is no longer there', () => {
