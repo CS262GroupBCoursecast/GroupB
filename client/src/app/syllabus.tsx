@@ -39,6 +39,12 @@ export default function SyllabusScreen() {
   const [inputError, setInputError] = useState<string | null>(null);
   /** The assignments being reviewed. null until Find assignments is pressed. */
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
+  /**
+   * How many assignments the last reading found, before any were removed.
+   * Zero changes the banner and opens the unread lines (#238): with nothing
+   * found there is no Add button to point at and no result to bury.
+   */
+  const [foundCount, setFoundCount] = useState(0);
   const [resultText, setResultText] = useState('');
   const [skipped, setSkipped] = useState<string[]>([]);
   /** One message per draft, or null when that draft is fine. */
@@ -110,6 +116,7 @@ export default function SyllabusScreen() {
         setResultRun(run);
         setResultText(syllabusText);
         setDrafts(answer.assignments.map(fromReading));
+        setFoundCount(answer.assignments.length);
         setSkipped([]);
         setAiReading(answer);
         return;
@@ -129,6 +136,7 @@ export default function SyllabusScreen() {
     setResultRun(run);
     setResultText(syllabusText);
     setDrafts(result.tasks.map(toDraft));
+    setFoundCount(result.tasks.length);
     setSkipped(result.skipped);
     setAiReading(null);
   };
@@ -257,6 +265,10 @@ export default function SyllabusScreen() {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
+      <Text testID="syllabus-guidance" style={styles.guidance}>
+        {"Choose your syllabus PDF. We'll find each assignment with its week and hours, and you check them before anything is added."}
+      </Text>
+
       <Text style={styles.heading}>Course</Text>
       <View style={styles.row}>
         {semester.courses.map((c) => (
@@ -289,10 +301,17 @@ export default function SyllabusScreen() {
         </Text>
       )}
 
-      <Text style={styles.label}>Or paste the syllabus text:</Text>
+      {/* #238: the example is a label, not placeholder text, so it can't be mistaken for real content. */}
+      <Text testID="syllabus-paste-label" style={styles.label}>
+        Or paste the syllabus, one assignment per line.
+      </Text>
+      <Text testID="syllabus-paste-example" style={styles.faint}>
+        For example: Week 4: Lab report (3 hours)
+      </Text>
       <TextInput
         testID="syllabus-input"
         accessibilityLabel="Syllabus text"
+        accessibilityHint="One assignment per line, for example Week 4: Lab report (3 hours)"
         multiline
         scrollEnabled
         value={text}
@@ -300,8 +319,6 @@ export default function SyllabusScreen() {
           setText(value);
           setInputError(null);
         }}
-        placeholder={'Week 4: Lab report (3 hours)\nWeek 7: Midterm 1 (8 hours)'}
-        placeholderTextColor={theme.faint}
         style={styles.input}
       />
 
@@ -342,7 +359,18 @@ export default function SyllabusScreen() {
           }}
         >
           <View testID="syllabus-review-banner" style={styles.banner}>
-            <Text style={styles.bannerText}>What we found. Check it before it reaches your forecast.</Text>
+            {foundCount === 0 ? (
+              <Text style={styles.bannerText}>
+                No assignments found. Each one needs a week, for example: Week 4: Lab report (3 hours).
+              </Text>
+            ) : (
+              <>
+                <Text style={styles.bannerText}>
+                  {"Check each assignment's week and hours, and remove anything that isn't an assignment."}
+                </Text>
+                <Text style={styles.bannerNote}>Nothing is added until you tap Add to semester.</Text>
+              </>
+            )}
           </View>
           <View style={styles.sectionRow}>
             <View style={styles.sectionLabel}><SectionHeader label="ASSIGNMENTS" /></View>
@@ -413,16 +441,7 @@ export default function SyllabusScreen() {
 
           {drafts.length > 0 && <DraftBlocker drafts={drafts} />}
 
-          {skipped.length > 0 && (
-            <>
-              <Text style={styles.heading}>
-                Could not read {skipped.length} {skipped.length === 1 ? 'line' : 'lines'}
-              </Text>
-              {skipped.map((line, i) => (
-                <Text key={i} style={styles.faint}>{line}</Text>
-              ))}
-            </>
-          )}
+          {skipped.length > 0 && <UnreadLines lines={skipped} initiallyOpen={foundCount === 0} />}
         </View>
       )}
 
@@ -435,7 +454,44 @@ export default function SyllabusScreen() {
   );
 }
 
+/**
+ * #238: the lines the basic reader could not read, folded into one row so a
+ * long PDF's leftovers do not bury the results. A new reading remounts it
+ * (its parent is keyed by run), so it always starts folded.
+ */
+function UnreadLines({ lines, initiallyOpen }: { lines: string[]; initiallyOpen: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const count = `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`;
+  return (
+    <View testID="syllabus-unread" style={styles.unread}>
+      <View style={styles.unreadRow}>
+        <Text style={[styles.heading, styles.unreadTitle]}>{`Couldn't read ${count}`}</Text>
+        <Pressable
+          testID="syllabus-unread-toggle"
+          accessibilityRole="button"
+          accessibilityLabel={open ? `Hide the ${count} we couldn't read` : `Show the ${count} we couldn't read`}
+          aria-expanded={open}
+          onPress={() => setOpen((was) => !was)}
+          style={[theme.touchTarget, styles.unreadToggle]}
+        >
+          <Text style={styles.link}>{open ? 'Hide' : 'Show'}</Text>
+        </Pressable>
+      </View>
+      {open && lines.map((line, i) => (
+        <Text key={i} style={styles.faint}>{line}</Text>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  guidance: { color: theme.muted, fontSize: 14, lineHeight: 20 },
+  bannerNote: { color: theme.accent, fontSize: 14, lineHeight: 20, marginTop: theme.space.xs },
+  unread: { gap: theme.space.xs },
+  unreadRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  unreadTitle: { flex: 1 },
+  unreadToggle: { alignItems: 'flex-end' },
+  link: { color: theme.accent, fontSize: 14, fontWeight: '600' },
   page: { padding: theme.space.md, gap: theme.space.sm },
   heading: { color: theme.ink, fontWeight: '700' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.xs },
