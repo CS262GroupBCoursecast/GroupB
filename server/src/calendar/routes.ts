@@ -12,8 +12,8 @@ import { resolveSemesterStart } from '../weeks';
  * A student's Moodle calendar link (US-48, #164). Mounted at /calendar, behind login.
  *
  * GET  /calendar/link            -> { saved: boolean, savedAt: string | null }
- * GET  /calendar/events          -> { proposals, alreadyAdded, outsideSemester }   (US-49, #165)
- * POST /calendar/events { tasks } -> 201 { tasks }                                  (US-49, #165)
+ * GET  /calendar/events          -> { proposals, enrichments, skipped, alreadyAdded, outsideSemester } (#165, #254)
+ * POST /calendar/events { tasks, enrichments, skipped } -> 201 { tasks }            (#165, #248, #254)
  * GET  /calendar/changes         -> { changes, newEvents }                          (US-50, #166)
  * POST /calendar/changes { accept, keep } -> { tasks, removedTaskIds }              (US-50, #166)
  * POST /calendar/link { url }     -> 200 { saved: true, savedAt }
@@ -30,7 +30,9 @@ import { resolveSemesterStart } from '../weeks';
  * saved, and the same 400, 422 or 502 as above when the link no longer works,
  * in plain words. POST /calendar/events adds the tasks the student kept, all
  * or nothing, and records which event each came from, so it is not offered
- * again.
+ * again. The events the student removed are sent as `skipped` and remembered,
+ * so they are not offered again either (#254); GET lists them apart, as
+ * `skipped`, and adding one later forgets the skip.
  *
  * GET /calendar/changes compares the events added before with a fresh copy
  * of the calendar (see changes.ts) and says how many new events wait for
@@ -112,7 +114,15 @@ export function calendarRouter(
       ...(await store.listCalendarEnrichments(userId)).map((row) => row.eventId),
     ]);
     const start = resolveSemesterStart(semester, now());
-    res.json(buildProposals(calendar.events, semester.courses, semester.tasks, imported, start));
+    const built = buildProposals(calendar.events, semester.courses, semester.tasks, imported, start);
+    // Events the student removed while reviewing are not offered again (#254),
+    // but are sent apart so the review screen can bring them back.
+    const skips = new Set(await store.listCalendarSkips(userId));
+    res.json({
+      ...built,
+      proposals: built.proposals.filter((p) => !skips.has(p.eventId)),
+      skipped: built.proposals.filter((p) => skips.has(p.eventId)),
+    });
   });
 
   router.get('/changes', async (_req, res) => {
@@ -127,9 +137,13 @@ export function calendarRouter(
     const imports = await store.listCalendarImports(userId);
     const start = resolveSemesterStart(semester, now());
     const imported = new Set(imports.map((row) => row.eventId));
+    const skips = new Set(await store.listCalendarSkips(userId));
     res.json({
       changes: findChanges(calendar.events, imports, semester.tasks, start),
-      newEvents: buildProposals(calendar.events, semester.courses, semester.tasks, imported, start).proposals.length,
+      // A skipped event (#254) is not new: it was seen and removed.
+      newEvents: buildProposals(calendar.events, semester.courses, semester.tasks, imported, start).proposals.filter(
+        (p) => !skips.has(p.eventId)
+      ).length,
     });
   });
 
@@ -182,15 +196,28 @@ export function calendarRouter(
 
   router.post('/events', async (req, res) => {
     const userId: string = res.locals.session.user.id;
-    const { tasks, enrichments } = req.body ?? {};
+    const { tasks, enrichments, skipped } = req.body ?? {};
     const taskList = Array.isArray(tasks) ? tasks : [];
     const enrichList = Array.isArray(enrichments) ? enrichments : [];
-    if (!Array.isArray(tasks) && !Array.isArray(enrichments)) {
+    if (!Array.isArray(tasks) && !Array.isArray(enrichments) && skipped === undefined) {
       res.status(400).json({ error: 'Send a list of tasks, enrichments, or both' });
       return;
     }
-    if (taskList.length + enrichList.length === 0) {
+    // The events the student removed while reviewing (#254), remembered so they are not offered again.
+    if (
+      skipped !== undefined &&
+      !(Array.isArray(skipped) && skipped.every((id) => typeof id === 'string' && id.trim() !== ''))
+    ) {
+      res.status(400).json({ error: 'skipped must be a list of event ids' });
+      return;
+    }
+    const skipList: string[] = skipped ?? [];
+    if (taskList.length + enrichList.length + skipList.length === 0) {
       res.status(400).json({ error: 'Add at least one task or description' });
+      return;
+    }
+    if (taskList.some((t) => skipList.includes(t?.eventId))) {
+      res.status(400).json({ error: 'An event cannot be both added and skipped' });
       return;
     }
 
@@ -264,6 +291,9 @@ export function calendarRouter(
       userId,
       added.map((task, i) => ({ eventId: taskList[i].eventId, taskId: task.id, dueWeek: task.dueWeek }))
     );
+    // An event brought back after being skipped is no longer skipped.
+    await store.deleteCalendarSkips(userId, taskList.map((t) => t.eventId));
+    await store.recordCalendarSkips(userId, skipList);
 
     // Copy each accepted event's description onto its existing task, verbatim.
     // The event's description is re-read from a fresh calendar so the model

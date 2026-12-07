@@ -172,20 +172,36 @@ describe('adding', () => {
     fireEvent.changeText(screen.getByTestId('draft-week-1'), '5');
     await pressAdd();
 
-    expect(mockAdd).toHaveBeenCalledWith([
-      { eventId: 'e1', courseId: 'c1', title: 'Lab 9', dueWeek: 3, estimatedHours: 2 },
-      { eventId: 'e2', courseId: 'c2', title: 'Club social', dueWeek: 5, estimatedHours: null },
-      { eventId: 'e3', courseId: 'c2', title: 'Midterm', dueWeek: 6, estimatedHours: null },
-    ]);
+    expect(mockAdd).toHaveBeenCalledWith(
+      [
+        { eventId: 'e1', courseId: 'c1', title: 'Lab 9', dueWeek: 3, estimatedHours: 2 },
+        { eventId: 'e2', courseId: 'c2', title: 'Club social', dueWeek: 5, estimatedHours: null },
+        { eventId: 'e3', courseId: 'c2', title: 'Midterm', dueWeek: 6, estimatedHours: null },
+      ],
+      [],
+      []
+    );
   });
 
-  it('leaves out an event the student removed', async () => {
+  it('leaves out an event the student removed, and sends it as skipped so it is not offered again (#254)', async () => {
     mockAdd.mockResolvedValue([]);
     await renderReview();
     fireEvent.press(screen.getByRole('button', { name: 'Remove Club social' }));
     fireEvent.press(screen.getByRole('button', { name: 'Remove Midterm' }));
     await pressAdd();
-    expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'e1' })]);
+    expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'e1' })], [], ['e2', 'e3']);
+    expect(screen.getByTestId('calendar-status')).toHaveTextContent(/Skipped 2 events\. They will not be offered again\./);
+  });
+
+  it('still saves the skips when the student removed every event (#254)', async () => {
+    mockAdd.mockResolvedValue([]);
+    await renderReview({ ...loaded, proposals: [loaded.proposals[1]] });
+    fireEvent.press(screen.getByRole('button', { name: 'Remove Club social' }));
+    expect(screen.getByTestId('calendar-add')).toHaveTextContent('Skip 1 event');
+    await pressAdd();
+    expect(mockAdd).toHaveBeenCalledWith([], [], ['e2']);
+    expect(screen.getByTestId('calendar-status')).toHaveTextContent('Skipped 1 event. It will not be offered again.');
+    expect(screen.queryByTestId('calendar-add')).toBeNull();
   });
 
   it('puts the added tasks in the semester and says how many', async () => {
@@ -218,6 +234,37 @@ describe('adding', () => {
 
 // #248 option c: an event that describes an assignment already in the semester
 // is offered as a description to add, not a duplicate task.
+describe('events skipped before (#254)', () => {
+  const withSkipped: CalendarProposals = {
+    ...loaded,
+    proposals: [],
+    skipped: [{ eventId: 'e2', title: 'Club social', dueWeek: 4, courseId: null, moodleCourse: null, alreadyInSemester: false }],
+  };
+
+  it('are not listed, but can be shown again', async () => {
+    await renderReview(withSkipped);
+    expect(screen.queryByTestId('calendar-event-0')).toBeNull();
+    expect(screen.getByTestId('calendar-nothing-new')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Show 1 skipped event' }));
+    expect(screen.getByTestId('draft-title-0').props.value).toBe('Club social');
+    expect(screen.queryByRole('button', { name: 'Show 1 skipped event' })).toBeNull();
+  });
+
+  it('can be added once shown', async () => {
+    mockAdd.mockResolvedValue([]);
+    await renderReview(withSkipped);
+    fireEvent.press(screen.getByRole('button', { name: 'Show 1 skipped event' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Put Club social in CS 262' }));
+    await pressAdd();
+    expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'e2', courseId: 'c1' })], [], []);
+  });
+
+  it('offers nothing to show when none were skipped', async () => {
+    await renderReview();
+    expect(screen.queryByRole('button', { name: /skipped event/ })).toBeNull();
+  });
+});
+
 describe('adding a description to an assignment you already have (#248)', () => {
   const withEnrichment: CalendarProposals = {
     proposals: [],

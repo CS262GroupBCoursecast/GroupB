@@ -585,4 +585,43 @@ async recordCalendarEnrichments(userId: string, enrichments: CalendarEnrichment[
     throw new DatabaseError(`Failed to record calendar enrichments: ${error.message}`);
   }
 }
+
+async listCalendarSkips(userId: string) {
+  const { data, error } = await this.client
+    .from('calendar_skips')
+    .select('event_uid')
+    .eq('user_id', userId);
+
+  if (error) {
+    throw new DatabaseError(`Failed to load skipped calendar events: ${error.message}`);
+  }
+
+  return data.map((row) => row.event_uid as string);
+}
+
+async recordCalendarSkips(userId: string, eventIds: string[]) {
+  if (eventIds.length === 0) return;
+  const rows = eventIds.map((eventId) => ({ user_id: userId, event_uid: eventId }));
+  // An event skipped before keeps its first skipped_at.
+  const { error } = await this.client
+    .from('calendar_skips')
+    .upsert(rows, { onConflict: 'user_id,event_uid', ignoreDuplicates: true });
+
+  if (error) {
+    throw new DatabaseError(`Failed to record skipped calendar events: ${error.message}`);
+  }
+}
+
+async deleteCalendarSkips(userId: string, eventIds: string[]) {
+  if (eventIds.length === 0) return;
+  const { error } = await this.client
+    .from('calendar_skips')
+    .delete()
+    .eq('user_id', userId)
+    .in('event_uid', eventIds);
+
+  if (error) {
+    throw new DatabaseError(`Failed to forget skipped calendar events: ${error.message}`);
+  }
+}
 }

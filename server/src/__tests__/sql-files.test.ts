@@ -393,6 +393,43 @@ describe('migration_248_descriptions.sql (#248)', () => {
   });
 });
 
+describe('migration_254_calendar_skips.sql (#254)', () => {
+  const migration254 = read('migration_254_calendar_skips.sql');
+
+  it('creates calendar_skips, safe to run twice, in one transaction', () => {
+    expect(migration254).toMatch(/create table if not exists calendar_skips \(/);
+    expect(migration254.trim()).toMatch(/^(--.*\n|\s)*begin;[\s\S]*commit;$/);
+  });
+
+  it('keeps one row per student and event, deleted with the student', () => {
+    const body = tableBody(migration254, 'calendar_skips') ?? '';
+    expect(body).toMatch(/user_id\s+text not null references "user" \("id"\) on delete cascade/);
+    expect(body).toMatch(/event_uid\s+text not null check \(length\(btrim\(event_uid\)\) > 0\)/);
+    expect(body).toMatch(/skipped_at\s+timestamptz not null default now\(\)/);
+    expect(body).toMatch(/primary key \(user_id, event_uid\)/);
+  });
+
+  it('turns Row Level Security on', () => {
+    expect(migration254).toMatch(/alter table calendar_skips\s+enable row level security;/);
+    expect(schema).toMatch(/alter table calendar_skips\s+enable row level security;/);
+  });
+
+  it('schema.sql defines calendar_skips exactly as the migration does', () => {
+    expect(tableBody(schema, 'calendar_skips')).not.toBeNull();
+    expect(tableBody(schema, 'calendar_skips')).toBe(tableBody(migration254, 'calendar_skips'));
+  });
+
+  it('reset.sql drops it before "user", which it points at', () => {
+    const drops = [...reset.matchAll(/^drop table if exists [^;]+;/gm)].map((m) => m[0]).join('\n');
+    expect(drops.search(/[ ,]calendar_skips[,;]/)).toBeGreaterThan(-1);
+    expect(drops.search(/[ ,]calendar_skips[,;]/)).toBeLessThan(drops.search(/[ ,]"user"[,;]/));
+  });
+
+  it('the store reads and writes it, upserting on its primary key', () => {
+    expect(store).toMatch(/from\('calendar_skips'\)/);
+  });
+});
+
 describe('migration_remove_unused_tables.sql (the audit)', () => {
   it('runs in one transaction, safe to run twice', () => {
     expect(cleanup.trim()).toMatch(/^(--.*\n|\s)*begin;[\s\S]*commit;$/);

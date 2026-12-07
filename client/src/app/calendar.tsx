@@ -6,6 +6,7 @@ import {
   addCalendarEvents,
   CalendarChange,
   CalendarEnrichment,
+  CalendarProposal,
   CalendarProposals,
   fetchCalendarChanges,
   fetchCalendarEvents,
@@ -28,6 +29,14 @@ type Row = {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+const toRow = (p: CalendarProposal): Row => ({
+  eventId: p.eventId,
+  draft: { title: p.title, week: String(p.dueWeek), hours: '' },
+  courseId: p.courseId,
+  moodleCourse: p.moodleCourse ?? null,
+  alreadyInSemester: p.alreadyInSemester,
+});
+
 /**
  * US-49 (#165): review the events from a saved Moodle calendar before they
  * become tasks, the same way a syllabus is reviewed (US-30).
@@ -39,12 +48,19 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  *
  * US-50 (#166): above them, deadlines that changed in Moodle since they were
  * added (moved or removed), each waiting for Accept or Keep mine.
+ *
+ * #254: an event the student removes is sent as skipped when they press Add
+ * (or Skip, when they removed every event), so it is not offered again.
+ * Events skipped before can be shown again and added.
  */
 export default function CalendarScreen() {
   const { semester, addTasks, replaceTasks, removeTasks } = useSemester();
   const [loaded, setLoaded] = useState<CalendarProposals | null>(null);
   const [changes, setChanges] = useState<CalendarChange[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
+  /** Events removed from the list since the last save, sent as skipped (#254). */
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [showedSkipped, setShowedSkipped] = useState(false);
   const [enrichments, setEnrichments] = useState<CalendarEnrichment[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [errors, setErrors] = useState<(string | null)[]>([]);
@@ -60,15 +76,7 @@ export default function CalendarScreen() {
         setLoaded(result);
         setChanges(changed?.changes ?? []);
         setEnrichments(result.enrichments ?? []);
-        setRows(
-          result.proposals.map((p) => ({
-            eventId: p.eventId,
-            draft: { title: p.title, week: String(p.dueWeek), hours: '' },
-            courseId: p.courseId,
-            moodleCourse: p.moodleCourse ?? null,
-            alreadyInSemester: p.alreadyInSemester,
-          }))
-        );
+        setRows(result.proposals.map(toRow));
       })
       .catch((error: Error) => {
         if (!cancelled) setLoadError(error.message);
@@ -106,12 +114,14 @@ export default function CalendarScreen() {
   const place = (index: number, courseId: string) =>
     setRows((current) => current.map((row, i) => (i === index ? { ...row, courseId } : row)));
   const remove = (index: number) => {
+    const eventId = rows[index]?.eventId;
+    if (eventId !== undefined) setRemoved((current) => (current.includes(eventId) ? current : [...current, eventId]));
     setRows((current) => current.filter((_, i) => i !== index));
     setErrors((current) => current.filter((_, i) => i !== index));
   };
 
   const add = async () => {
-    if (rows.length === 0 || saving) return;
+    if ((rows.length === 0 && removed.length === 0) || saving) return;
 
     // Check every row first, so the student sees every problem at once.
     const problems: (string | null)[] = [];
@@ -133,10 +143,16 @@ export default function CalendarScreen() {
 
     setSaving(true);
     try {
-      const saved = await addCalendarEvents(ready);
+      const saved = await addCalendarEvents(ready, [], removed);
       addTasks(saved);
-      setStatus(`Added ${plural(saved.length, 'assignment', 'assignments')} from your Moodle calendar.`);
+      const said: string[] = [];
+      if (ready.length > 0) said.push(`Added ${plural(saved.length, 'assignment', 'assignments')} from your Moodle calendar.`);
+      if (removed.length > 0) {
+        said.push(`Skipped ${plural(removed.length, 'event', 'events')}. ${removed.length === 1 ? 'It' : 'They'} will not be offered again.`);
+      }
+      setStatus(said.join(' '));
       setRows([]);
+      setRemoved([]);
       setErrors([]);
     } catch (error) {
       setStatus((error as Error).message);
@@ -164,6 +180,7 @@ export default function CalendarScreen() {
     );
   }
 
+  const hidden = showedSkipped ? [] : (loaded.skipped ?? []);
   const skipped: string[] = [];
   if (loaded.alreadyAdded > 0) skipped.push(`${plural(loaded.alreadyAdded, 'event was', 'events were')} added before`);
   if (loaded.outsideSemester > 0) skipped.push(`${plural(loaded.outsideSemester, 'event falls', 'events fall')} outside weeks 1 to 15`);
@@ -189,6 +206,7 @@ export default function CalendarScreen() {
         </>
       ) : (
         status === null &&
+        removed.length === 0 &&
         changes.length === 0 &&
         enrichments.length === 0 && (
           <Text testID="calendar-nothing-new" style={styles.text}>
@@ -200,6 +218,20 @@ export default function CalendarScreen() {
         <Text testID="calendar-skipped" style={styles.faint}>
           {`Not shown: ${skipped.join(', and ')}.`}
         </Text>
+      )}
+
+      {hidden.length > 0 && (
+        <Pressable
+          testID="calendar-show-skipped"
+          accessibilityRole="button"
+          onPress={() => {
+            setRows((current) => [...current, ...hidden.map(toRow)]);
+            setShowedSkipped(true);
+          }}
+          style={styles.link}
+        >
+          <Text style={styles.linkText}>{`Show ${plural(hidden.length, 'skipped event', 'skipped events')}`}</Text>
+        </Pressable>
       )}
 
       {enrichments.length > 0 && (
@@ -267,9 +299,9 @@ export default function CalendarScreen() {
         </View>
       ))}
 
-      {rows.length > 0 && (
+      {(rows.length > 0 || removed.length > 0) && (
         <>
-          <DraftBlocker drafts={rows.map((row) => row.draft)} />
+          {rows.length > 0 && <DraftBlocker drafts={rows.map((row) => row.draft)} />}
           <Pressable
             testID="calendar-add"
             accessibilityRole="button"
@@ -278,7 +310,15 @@ export default function CalendarScreen() {
             onPress={add}
             style={[styles.button, saving && styles.off]}
           >
-            <Text style={styles.buttonText}>{saving ? 'Adding…' : 'Add to semester'}</Text>
+            <Text style={styles.buttonText}>
+              {saving
+                ? rows.length > 0
+                  ? 'Adding…'
+                  : 'Saving…'
+                : rows.length > 0
+                  ? 'Add to semester'
+                  : `Skip ${plural(removed.length, 'event', 'events')}`}
+            </Text>
           </Pressable>
         </>
       )}
@@ -318,5 +358,7 @@ const styles = StyleSheet.create({
   chipTextOn: { color: theme.accent },
   button: { backgroundColor: theme.accent, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
   off: { opacity: 0.6 },
+  link: { ...theme.touchTarget },
+  linkText: { color: theme.accent, fontSize: 14, fontWeight: '600' },
   buttonText: { color: theme.surface, fontSize: 15, fontWeight: '700' },
 });

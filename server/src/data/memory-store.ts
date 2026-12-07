@@ -247,4 +247,18 @@ async recordCalendarEnrichments(userId: string, enrichments: CalendarEnrichment[
   details.calendarEnrichments[userId] = rows;
 }
 
+async listCalendarSkips(userId: string) {
+  return [...(details.calendarSkips[userId] ?? [])];
+}
+
+async recordCalendarSkips(userId: string, eventIds: string[]) {
+  const rows = [...(details.calendarSkips[userId] ?? [])];
+  for (const id of eventIds) if (!rows.includes(id)) rows.push(id);
+  details.calendarSkips[userId] = rows;
+}
+
+async deleteCalendarSkips(userId: string, eventIds: string[]) {
+  details.calendarSkips[userId] = (details.calendarSkips[userId] ?? []).filter((id) => !eventIds.includes(id));
+}
+
 }
