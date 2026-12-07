@@ -9,8 +9,9 @@ Each task is a goal a student would really have, read aloud by the facilitator. 
 them says where to tap. The scenarios come from the team's suggestions in #213 and the
 "important user stories" list from that discussion.
 
-**Status:** draft for the team to review.
-**Written for:** issue #215; round-2 updates from issue #247.
+**Status:** final for round 2.
+**Written for:** issue #215; round-2 updates from issues #247 and #238, and for the semester
+start date (#259).
 **Setup, test accounts and the observation sheet:** issue #216.
 
 ---
@@ -55,14 +56,30 @@ Before each session:
   been used to create an account. Hand it to the participant and ask them to type it
   exactly as printed.
 - [ ] Put the test syllabus PDF in the test phone's Files. Open the app's PDF picker
-  and check that the file can be found there before the participant arrives.
+  and check that the file can be found there before the participant arrives. The
+  file name is recorded in #216. Its schedule includes one line that looks like an
+  assignment but is not: **Week 9: No class (Thanksgiving)**. This is the wrong item
+  for Task 3.
 - [ ] Run that syllabus through Find assignments and check that AI reading works,
   without the "Couldn't read this with AI" note. Record the result. If it fails, decide whether to
   continue and note that decision; do not count the fallback as a successful AI check.
+  Check that **No class (Thanksgiving)** appears in the results in week 9. If it does
+  not, Task 3 has no wrong item to catch: note it, and do not score the "remove the
+  wrong item" part of Task 3.
+- [ ] Write the real first day of this semester on the observation sheet, not on the
+  participant's card. Task 1 asks for it (see Task 1), and the note-taker compares
+  what the participant chose.
 - [ ] Reset the prepared account for Tasks 5 to 7. Check that its current week has
   unfinished work, including an assignment named **Project proposal**, due that week
-  with an estimate. Check that the full semester is loaded, then log out so Task 1
-  starts on the first screen with no account signed in.
+  with an estimate. The app now works out the current week from the semester start
+  date (#259), so set the prepared account's start date to the Monday that makes
+  Project proposal's due week the current week. Forecast should say "Week N of 15"
+  with N equal to that due week. The start date can be changed from the **?** on
+  Forecast. Check that the full semester is loaded, then log out so Task 1 starts on
+  the first screen with no account signed in.
+- [ ] If the test phone runs a development build rather than Expo Go, check that it
+  was built after #286 merged (3 December), so the start-date picker is in it. Open
+  the welcome from the **?** on Forecast and check that the date picker opens.
 - [ ] Check the sound recording setup. Ask for consent before recording (see section 4
   of `USABILITY_TEST_INTRO.md`). If sound is not recorded, the note-taker writes the
   participant's exact words during the session.
@@ -139,15 +156,19 @@ prepared for them (#216).
 > point where you could start planning your semester. Your email for today is on this
 > printed card. Type it exactly as it is printed."
 
-Wait until they have finished or skipped the three welcome steps and reached their
-empty semester. Only then give the log-out and log-in task:
+Wait until they have finished or skipped the four welcome steps and reached their
+empty semester. The second step asks when their semester starts, and right after
+sign-up it cannot be skipped. If they ask you which date to choose, answer: "What
+would you choose?" Any date counts; the note-taker writes down what they chose. Only
+then give the log-out and log-in task:
 
 > "Now imagine you've closed the app and come back later. Log out, then log back in, and
 > this time type your password wrong once on purpose."
 
 **The participant has succeeded when they:**
 - Create an account, without trying to log in to an account that doesn't exist yet.
-- Get past the welcome screens to their own (empty) semester.
+- Choose a semester start date and get past the welcome screens to their own (empty)
+  semester.
 - See the wrong-password message, fix it, and get back in.
 - Find their semester the same as they left it.
 
@@ -157,6 +178,9 @@ empty semester. Only then give the log-out and log-in task:
   and whether it tells them what to fix.
 - What they do with the welcome screens: read them, skim them, or skip them. Note
   roughly how long they take.
+- On the start date step: whether they know their semester's first day, how they use
+  the date picker, and whether they understand why the app asks. Compare the date
+  they chose with the real one on the observation sheet.
 - On the empty semester: whether they understand the difference between adding their
   own course and trying the sample semester.
 
@@ -202,11 +226,15 @@ If they add everything without looking at it:
 **The participant has succeeded when they:**
 - Find where to add a syllabus and upload the PDF.
 - Look over the assignments the app found, including their weeks and hours.
-- Fix or remove at least one wrong item (the test PDF has one on purpose).
+- Remove **No class (Thanksgiving)** in week 9 before adding. The test PDF includes it
+  on purpose: it looks like an assignment but is not one (#238). If the setup check
+  found that the app did not list it, skip this point.
 - Add the assignments and find them afterwards on This week or the Forecast.
 
 **Watch for:**
 - Whether they check what was found or accept it all in one tap.
+- Whether they read the instructions above the results before tapping Add to semester,
+  and whether they notice No class (Thanksgiving) on their own.
 - Whether they can correct a wrong due week, and whether they find how to remove an item.
 - How they read the grade weights and policies, which are shown "for your information"
   and not saved.
