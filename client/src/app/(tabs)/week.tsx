@@ -98,7 +98,7 @@ export default function WeekScreen() {
             label="Work this week"
             value={String(wholeHours(thisWeekHours))}
             unit={`/ ${thisWeekCapacity} hrs`}
-            accessibilityLabel={`${wholeHours(thisWeekHours)} of your ${thisWeekCapacity} allocated hours of work this week`}
+            accessibilityLabel={`${wholeHours(thisWeekHours)} of your ${thisWeekCapacity} hours set aside outside class for work this week`}
           />
           <Figure
             testID="items-left"

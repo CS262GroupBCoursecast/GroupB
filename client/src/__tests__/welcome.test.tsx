@@ -212,3 +212,10 @@ describe('The welcome (US-47)', () => {
     expect(screen.getByText(/You have 2 courses\./)).toBeTruthy();
   });
 });
+
+
+it('explains Forecast on the first welcome step', () => {
+  renderWelcome();
+  expect(screen.getByText(/Forecast shows your upcoming workload/)).toBeTruthy();
+  expect(screen.queryAllByText(/allocated/i)).toHaveLength(0);
+});

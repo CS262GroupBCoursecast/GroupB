@@ -84,3 +84,9 @@ it.each([Courses, Syllabus])('hides course creation in an empty fixture screen',
     delete process.env.EXPO_PUBLIC_USE_FIXTURE;
   }
 });
+
+
+it('explains Forecast even when there are no courses', () => {
+  render(<SemesterProvider initial={empty}><Forecast /></SemesterProvider>);
+  expect(screen.getByText(/See how much schoolwork you have each week and plan ahead/)).toBeTruthy();
+});

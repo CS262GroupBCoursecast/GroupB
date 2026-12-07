@@ -125,7 +125,7 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
             Crunch Week adds up the hours your assignments need, week by week, for the whole semester.
           </Text>
           <Text style={styles.body}>
-            It shows your heavy weeks, the ones that need more than your allocated time, and when to start so they fit.
+            Forecast shows your upcoming workload, which weeks need more time than you set aside outside class, and when to start your assignments.
           </Text>
           <Pressable testID="welcome-next" accessibilityRole="button" onPress={() => setStep(2)} style={styles.button}>
             <Text style={styles.buttonText}>Next</Text>

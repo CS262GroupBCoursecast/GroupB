@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CheckinCard } from '../../components/CheckinCard';
 import { ReminderCard } from '../../components/ReminderCard';
@@ -115,7 +115,7 @@ export default function SemesterScreen() {
   const [openWeek, setOpenWeek] = useState<number | null>(null);
 
   if (semester.courses.length === 0) {
-    return <EmptySemesterScreen title="Forecast" message="Add courses and their syllabi to see your weekly workload." />;
+    return <EmptySemesterScreen title="Forecast" message="See how much schoolwork you have each week and plan ahead. Add courses and their syllabi to get started." />;
   }
 
   const loads = weeklyLoad(semester.tasks);
@@ -161,6 +161,10 @@ export default function SemesterScreen() {
             </>
           }
         />
+
+        <Text style={styles.forecastDescription}>
+          See how much schoolwork you have each week and plan ahead.
+        </Text>
 
         <SampleBanner />
 
@@ -309,6 +313,11 @@ const styles = StyleSheet.create({
     borderColor: theme.rule,
     padding: theme.space.md,
     gap: theme.space.sm,
+  },
+  forecastDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: theme.muted,
   },
   rows: {
     backgroundColor: theme.surface,

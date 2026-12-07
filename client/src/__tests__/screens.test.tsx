@@ -91,7 +91,7 @@ describe('Week screen', () => {
   it('reports how many hours land this week', () => {
     renderWith(<WeekScreen />);
     expect(screen.getByText('Work this week')).toBeTruthy();
-    expect(screen.getByLabelText('4 of your 10 allocated hours of work this week')).toBeTruthy();
+    expect(screen.getByLabelText('4 of your 10 hours set aside outside class for work this week')).toBeTruthy();
     // Only the 4-hour vision statement is due in week 3.
     expect(screen.getByTestId('week-hours')).toHaveTextContent(/4 \/ 10 hrs/);
   });
@@ -138,4 +138,12 @@ describe('the two screens together', () => {
       /No heavy weeks ahead/
     );
   });
+});
+
+
+it('explains what Forecast means', () => {
+  renderWith(<SemesterScreen />);
+  expect(screen.getByText('See how much schoolwork you have each week and plan ahead.')).toBeTruthy();
+  expect(screen.queryAllByText(/allocated/i)).toHaveLength(0);
+  expect(screen.queryAllByLabelText(/allocated/i)).toHaveLength(0);
 });

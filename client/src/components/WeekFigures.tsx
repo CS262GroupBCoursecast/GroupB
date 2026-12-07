@@ -28,7 +28,7 @@ export function WeekFigures({ hoursThisWeek, capacity, wallWeek }: Props) {
         label="This week"
         value={String(hours)}
         unit={`/ ${capacity} hrs`}
-        accessibilityLabel={`This week: ${WORDS[loadBand(hoursThisWeek, capacity)].replace(' week', '').toLowerCase()}, ${hours} of your ${capacity} allocated hours`}
+        accessibilityLabel={`This week: ${WORDS[loadBand(hoursThisWeek, capacity)].replace(' week', '').toLowerCase()}, ${hours} of your ${capacity} hours set aside outside class`}
       />
       <Figure
         testID="figure-next-wall"
