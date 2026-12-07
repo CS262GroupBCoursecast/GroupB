@@ -67,7 +67,7 @@ Leave it running. It listens on http://localhost:3000. To check it, open http://
 npm run web
 ```
 
-This opens the app in your browser. To use a phone instead, run `npm run client`, install Expo Go, and scan the QR code. The phone must be on the same Wi-Fi network as the computer running the server. In development the client works out the server's address by itself.
+This opens the app in your browser. To use a phone instead, run `npm run client`, install Expo Go, and scan the QR code. The phone must be on the same Wi-Fi network as the computer running the server. In development the client works out the server's address by itself. On a phone, the app reminds you on the Monday a big assignment should start (#250); it asks for notification permission the first time it has a reminder to schedule.
 
 **If the app shows "Could not load your semester":** the server is not running or cannot be reached. Start it as above, then press **Try again**.
 
