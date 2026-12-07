@@ -3,6 +3,7 @@ import {
   attendanceStatus,
   comingUp,
   groupThisWeek,
+  groupUpcoming,
   rankThisWeek,
   startsNow,
   startPhrase,
@@ -248,5 +249,68 @@ describe('startPhrase', () => {
     [undefined, 'Start working on Midterm'],
   ] as const)('uses the task kind %s', (category, phrase) => {
     expect(startPhrase({ title: 'Midterm', category })).toBe(phrase);
+  });
+});
+
+describe('groupUpcoming (#281)', () => {
+  it('returns no groups when there are no assignments', () => {
+    expect(groupUpcoming(semester([]))).toEqual([]);
+  });
+
+  it('excludes overdue, current-week and next-week assignments', () => {
+    const groups = groupUpcoming(semester([
+      task({ id: 'overdue', dueWeek: 4 }),
+      task({ id: 'current', dueWeek: 5 }),
+      task({ id: 'next', dueWeek: 6 }),
+      task({ id: 'later', dueWeek: 7 }),
+    ]));
+
+    expect(groups.map((g) => g.week)).toEqual([7]);
+    expect(groups[0].tasks.map((t) => t.id)).toEqual(['later']);
+  });
+
+  it('excludes completed assignments', () => {
+    const groups = groupUpcoming(semester([
+      task({ id: 'done', dueWeek: 8, done: true }),
+      task({ id: 'todo', dueWeek: 8 }),
+    ]));
+
+    expect(groups[0].tasks.map((t) => t.id)).toEqual(['todo']);
+  });
+
+  it('groups assignments by week in chronological order', () => {
+    const groups = groupUpcoming(semester([
+      task({ id: 'a', dueWeek: 10 }),
+      task({ id: 'b', dueWeek: 7 }),
+      task({ id: 'c', dueWeek: 10 }),
+    ]));
+
+    expect(groups.map((g) => g.week)).toEqual([7, 10]);
+    expect(groups[1].tasks).toHaveLength(2);
+  });
+
+  it('puts larger assignments first within the same week', () => {
+    const groups = groupUpcoming(semester([
+      task({ id: 'small', dueWeek: 8, estimatedHours: 2 }),
+      task({ id: 'large', dueWeek: 8, estimatedHours: 10 }),
+    ]));
+
+    expect(groups[0].tasks.map((t) => t.id)).toEqual([
+      'large', 'small',
+    ]);
+  });
+
+  it('includes assignments with no estimated hours', () => {
+    const groups = groupUpcoming(semester([
+      task({ dueWeek: 8, estimatedHours: null }),
+    ]));
+
+    expect(groups[0].tasks).toHaveLength(1);
+  });
+
+  it('returns no groups at the end of the semester', () => {
+    expect(groupUpcoming(semester([
+      task({ dueWeek: 15 }),
+    ], 15))).toEqual([]);
   });
 });

@@ -73,7 +73,7 @@ export default function WeekScreen() {
   const thisWeekHours = hoursInWeek(weeklyLoad(semester.tasks), semester.currentWeek);
   // #148: this week's own hours, if the student set some, or the weekly number.
   const thisWeekCapacity = capacityByWeek(semester)(semester.currentWeek);
-  // Work due after next week is not on this list; Forecast shows it week by week.
+  // Work due after next week is available on the upcoming assignments screen.
   const later = semester.tasks.filter(
     (t) => !t.done && t.dueWeek > semester.currentWeek + 1
   ).length;
@@ -161,8 +161,8 @@ export default function WeekScreen() {
               icon="calendar"
               tint={theme.accent}
               title="Later this semester"
-              detail={`${later} ${later === 1 ? 'assignment' : 'assignments'} after next week, on Forecast`}
-              onPress={() => router.push('/')}
+              detail={`${later} ${later === 1 ? 'assignment' : 'assignments'} after next week`}
+              onPress={() => router.push('/upcoming')}
             />
           </View>
         )}

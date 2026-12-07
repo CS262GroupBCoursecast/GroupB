@@ -54,6 +54,7 @@ function RootNavigator() {
         {/* The back button says Back, not the name of the screen before it, which was "(tabs)" (issue #163). */}
         <Stack.Screen name="syllabus" options={{ title: 'Add a Syllabus', headerBackTitle: 'Back' }} />
         <Stack.Screen name="task/[id]" options={{ title: 'Assignment', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="upcoming" options={{ title: 'Upcoming assignments', headerBackTitle: 'Back' }} />
         <Stack.Screen name="calendar" options={{ title: 'Moodle calendar', headerBackTitle: 'Back' }} />
         {/* US-47: the welcome draws its own Skip, so it needs no header. */}
         <Stack.Screen name="welcome" options={{ headerShown: false, presentation: 'modal' }} />

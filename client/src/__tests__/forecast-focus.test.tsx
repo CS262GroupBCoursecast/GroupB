@@ -116,7 +116,7 @@ describe('Headers: how this week sits, in a week label', () => {
 });
 
 describe('This week: work after next week', () => {
-  it('counts it and points to Forecast, where each week shows it', () => {
+  it('counts it and opens the upcoming assignments screen', () => {
     render(
       <SemesterProvider initial={wallSemester}>
         <WeekScreen />
@@ -125,7 +125,7 @@ describe('This week: work after next week', () => {
     // Week 3: the Big project, the Midterm (both week 6) and the Paper (week 7).
     expect(screen.getByTestId('later-row')).toHaveTextContent(/3 assignments after next week/);
     fireEvent.press(screen.getByTestId('later-row'));
-    expect(mockPush).toHaveBeenCalledWith('/');
+    expect(mockPush).toHaveBeenCalledWith('/upcoming');
   });
 });
 
