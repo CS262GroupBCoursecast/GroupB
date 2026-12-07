@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CategoryTile } from '../../components/CategoryTile';
 import { HoursReview } from '../../components/HoursReview';
-import { CATEGORY_INFO } from '../../lib/categories';
+import { CATEGORY_INFO, inferCategory } from '../../lib/categories';
 import { MAX_ESTIMATE_HOURS } from '../../lib/estimate';
 import { checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
 import { Task, WEEKS_IN_SEMESTER } from '../../lib/types';
@@ -121,7 +121,10 @@ export default function TaskDetailScreen() {
   }
 
   const course = semester.courses.find((c) => c.id === task.courseId);
-  const kind = task.category === undefined ? 'Not sorted' : CATEGORY_INFO[task.category].label;
+  const category = task.category ?? inferCategory(task.title);
+  const kind = category === undefined
+  ? undefined
+  : CATEGORY_INFO[category].label;
   const spread = spreadText(task);
   const start = earlierStart(task, capacityByWeek(semester)(task.dueWeek));
 
@@ -171,7 +174,7 @@ export default function TaskDetailScreen() {
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <View style={styles.top}>
-        <CategoryTile category={task.category} />
+        <CategoryTile category={category} />
         <View style={styles.names}>
           <Text testID="task-title" accessibilityRole="header" style={styles.title}>
             {task.title}
@@ -186,7 +189,9 @@ export default function TaskDetailScreen() {
         <Detail testID="task-due" label="Due" value={dueText(task, semester.currentWeek)} />
         {start !== null && <Detail testID="task-start" label="Start" value={start <= semester.currentWeek ? 'Now' : `Week ${start}`} />}
         {spread !== null && <Detail testID="task-spread" label="Worked on" value={spread} />}
-        <Detail testID="task-kind" label="Kind" value={kind} />
+        {kind !== undefined && (
+  <Detail testID="task-kind" label="Kind" value={kind} />
+)}
         <Detail testID="task-status" label="Status" value={task.done ? 'Done' : 'To do'} />
         <Detail testID="task-hours" label="Estimated hours" value={hoursText(task.estimatedHours)} />
       </View>

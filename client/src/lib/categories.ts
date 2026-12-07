@@ -22,3 +22,33 @@ export const CATEGORY_INFO: Record<Category, { label: string; tile: string }> = 
   writing: { label: 'Writing', tile: 'WR' },
   homework: { label: 'Lab / homework', tile: 'HW' },
 };
+
+export function inferCategory(title: string): Category | undefined {
+  const text = title.toLowerCase();
+
+  if (/\b(exam|examination|midterm|quiz|test)\b/.test(text)) {
+    return 'exam';
+  }
+
+  if (/\b(project|presentation|capstone)\b/.test(text)) {
+    return 'project';
+  }
+
+  if (/\bproblem[\s-]*sets?\b/.test(text)) {
+    return 'problemSet';
+  }
+
+  if (/\b(reading|readings)\b/.test(text)) {
+    return 'reading';
+  }
+
+  if (/\b(essay|paper|writing|reflection|report)\b/.test(text)) {
+    return 'writing';
+  }
+
+  if (/\b(lab|labs|laboratory|homework)\b/.test(text)) {
+    return 'homework';
+  }
+
+  return undefined;
+}
