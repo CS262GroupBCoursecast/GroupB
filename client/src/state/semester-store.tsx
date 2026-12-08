@@ -95,8 +95,12 @@ const keepTaskOnDevice: SaveTask = async (_taskId, change) => change;
 
 /** With the server, PATCH /tasks/:id saves them, and the task it returns is what was kept. */
 const saveTaskOnServer: SaveTask = async (taskId, change) => {
-  const { dueWeek, estimatedHours, done } = await updateTask(taskId, change);
-  return { dueWeek, estimatedHours, done };
+  const task = await updateTask(taskId, change);
+  const { dueWeek, estimatedHours, done } = task;
+  // The server leaves out a description it does not have, so an absent one was cleared (#310).
+  return change.description === undefined
+    ? { dueWeek, estimatedHours, done }
+    : { dueWeek, estimatedHours, done, description: task.description ?? null };
 };
 
 /** Keeps one week's own hours somewhere, and returns every week that has some. */
@@ -260,8 +264,9 @@ function SemesterState({
         }));
 
       const saveTask = async (taskId: string, change: TaskChange) => {
-        const kept = await persistTask(taskId, change);
-        changeTask(taskId, () => kept);
+        const { description, ...kept } = await persistTask(taskId, change);
+        // A task with no description has none at all, rather than a null one (#310).
+        changeTask(taskId, () => (description === undefined ? kept : { ...kept, description: description ?? undefined }));
       };
 
       return {

@@ -20,3 +20,10 @@ export const MAX_HOURS = 100;
 export function isValidHours(value: unknown): value is number {
   return typeof value === 'number' && value > 0 && value <= MAX_HOURS;
 }
+
+/**
+ * The longest description a student can save on an assignment (#310), after
+ * trimming. Same as the client's MAX_DESCRIPTION_LENGTH. Long enough for a
+ * pasted Moodle description; the database column has no limit of its own.
+ */
+export const MAX_DESCRIPTION_LENGTH = 10_000;

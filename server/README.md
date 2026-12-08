@@ -253,7 +253,7 @@ curl -b cookies.txt http://localhost:3000/semester
 | GET | `/tasks/:id` | One task | 200 | 404 |
 | PATCH | `/semester` | Set the weekly capacity: `{ weeklyCapacity }`, a whole number of hours from 1 to 80. Returns the whole semester | 200 | 400 bad body |
 | PATCH | `/semester/weeks/:week` | Give one week its own hours (#148): `{ hours }`, a whole number from 1 to 80, or `null` to use the weekly number again. Returns every week with its own hours. `GET /semester` includes them as `weekHours` | 200 | 400 bad week or body |
-| PATCH | `/tasks/:id` | Update any of `done`, `estimatedHours` and `dueWeek` (1 to 15); a bad field changes nothing | 200 | 400 bad body or none of those fields (TP-28), 404 |
+| PATCH | `/tasks/:id` | Update any of `done`, `estimatedHours`, `dueWeek` (1 to 15) and `description` (text up to 10,000 characters, trimmed; blank or `null` clears it, #310); a bad field changes nothing | 200 | 400 bad body or none of those fields (TP-28), 404 |
 | POST | `/syllabus/text` | A syllabus PDF in (`Content-Type: application/pdf`), its text out | 200 | 400 empty, 413 over 10 MB, 415 not a PDF, 422 no text / locked / damaged / over 50 pages |
 | GET | `/ai/status` | `{ available }`: whether the server has an AI to read syllabi with | 200 | |
 | GET | `/calendar/link` | Whether a Moodle calendar link is saved (US-48): `{ saved, savedAt }`. Never returns the link | 200 | |

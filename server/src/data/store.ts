@@ -22,7 +22,7 @@ export type TaskUpdates = {
   done?: boolean;
   estimatedHours?: number | null;
   dueWeek?: number;
-  /** The "what it is about" line (#248). Set when a Moodle description is accepted. */
+  /** The "what it is about" line (#248): from an accepted Moodle description, or typed by the student (#310). null clears it. */
   description?: string | null;
 };
 
