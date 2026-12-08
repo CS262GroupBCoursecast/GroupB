@@ -219,3 +219,39 @@ it('explains Forecast on the first welcome step', () => {
   expect(screen.getByText(/Forecast shows your upcoming workload/)).toBeTruthy();
   expect(screen.queryAllByText(/allocated/i)).toHaveLength(0);
 });
+
+describe('welcome starting options (#279)', () => {
+  it('offers Moodle, syllabus and course options to new students', async () => {
+    const onLinkCalendar = jest.fn();
+    const onAddSyllabus = jest.fn();
+    const onAddCourse = jest.fn();
+
+    render(
+      <Welcome
+        capacity={15}
+        courseCount={0}
+        startDate="2026-09-02"
+        onSaveStartDate={jest.fn().mockResolvedValue(undefined)}
+        onSaveHours={jest.fn().mockResolvedValue(undefined)}
+        onLinkCalendar={onLinkCalendar}
+        onAddSyllabus={onAddSyllabus}
+        onAddCourse={onAddCourse}
+        onClose={jest.fn()}
+      />
+    );
+
+    fireEvent.press(screen.getByTestId('welcome-next'));
+    fireEvent.press(screen.getByTestId('welcome-save-start'));
+    await screen.findByTestId('welcome-save-hours');
+    fireEvent.press(screen.getByTestId('welcome-save-hours'));
+
+    fireEvent.press(await screen.findByTestId('welcome-link-calendar'));
+    expect(onLinkCalendar).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByTestId('welcome-add-syllabus'));
+    expect(onAddSyllabus).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByTestId('welcome-add-course'));
+    expect(onAddCourse).toHaveBeenCalledTimes(1);
+  });
+});

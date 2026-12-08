@@ -44,6 +44,12 @@ export default function WelcomeScreen() {
           requireStartDate={fromSignUp === '1'}
           onSaveHours={setWeeklyCapacity}
           onAddCourse={() => router.replace('/add-course')}
+          onLinkCalendar={process.env.EXPO_PUBLIC_USE_FIXTURE !== '1'
+            ? () => router.replace('/calendar-link')
+            : undefined}
+          onAddSyllabus={process.env.EXPO_PUBLIC_USE_FIXTURE !== '1'
+            ? () => router.replace('/syllabus')
+            : undefined}
           onClose={close}
           accountEmail={fromSignUp === '1' ? session?.email : null}
           onStartOver={session?.restartSignUp}
