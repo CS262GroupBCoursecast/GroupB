@@ -17,11 +17,11 @@ export const semester: Semester = {
   weeklyCapacity: 15,
 
   courses: [
-    { id: 'cs262', code: 'CS 262', name: 'Software Engineering', attendance: { allowed: 4, used: 1 } },
-    { id: 'cs336', code: 'CS 336', name: 'Web Development', attendance: { allowed: 3, used: 0 } },
+    { id: 'cs262', code: 'CS 262', name: 'Software Engineering', attendance: null },
+    { id: 'cs336', code: 'CS 336', name: 'Web Development', attendance: null },
     { id: 'math251', code: 'MATH 251', name: 'Linear Algebra', attendance: null },
-    { id: 'phil153', code: 'PHIL 153', name: 'Ethics', attendance: { allowed: 2, used: 2 } },
-    { id: 'stat243', code: 'STAT 243', name: 'Statistics', attendance: { allowed: 3, used: 1 } },
+    { id: 'phil153', code: 'PHIL 153', name: 'Ethics', attendance: null },
+    { id: 'stat243', code: 'STAT 243', name: 'Statistics', attendance: null },
   ],
 
   tasks: [
