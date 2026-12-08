@@ -90,3 +90,73 @@ it('explains Forecast even when there are no courses', () => {
   render(<SemesterProvider initial={empty}><Forecast /></SemesterProvider>);
   expect(screen.getByText(/See how much schoolwork you have each week and plan ahead/)).toBeTruthy();
 });
+
+describe('empty semester starting options (#279)', () => {
+  it.each([Forecast, Week, Courses])(
+    'offers Moodle calendar and syllabus navigation',
+    async (Screen) => {
+      mockFetch.mockResolvedValue(reply(200, empty));
+
+      render(
+        <SemesterProvider>
+          <Screen />
+        </SemesterProvider>
+      );
+
+      fireEvent.press(
+        await screen.findByRole('button', {
+          name: 'Link Moodle calendar',
+        })
+      );
+
+      expect(mockPush).toHaveBeenCalledWith('/calendar-link');
+
+      fireEvent.press(
+        screen.getByRole('button', {
+          name: 'Add a syllabus',
+        })
+      );
+
+      expect(mockPush).toHaveBeenCalledWith('/syllabus');
+
+      expect(
+        screen.getByRole('button', { name: 'Add a course' })
+      ).toBeTruthy();
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Try a sample semester',
+        })
+      ).toBeTruthy();
+    }
+  );
+
+  it('hides server-dependent options in fixture mode', () => {
+    const previous = process.env.EXPO_PUBLIC_USE_FIXTURE;
+    process.env.EXPO_PUBLIC_USE_FIXTURE = '1';
+
+    try {
+      render(
+        <SemesterProvider initial={empty}>
+          <Courses />
+        </SemesterProvider>
+      );
+
+      expect(screen.queryByRole('button', {
+        name: 'Link Moodle calendar',
+      })).toBeNull();
+
+      expect(screen.queryByRole('button', {
+        name: 'Add a syllabus',
+      })).toBeNull();
+
+      expect(mockFetch).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) {
+        delete process.env.EXPO_PUBLIC_USE_FIXTURE;
+      } else {
+        process.env.EXPO_PUBLIC_USE_FIXTURE = previous;
+      }
+    }
+  });
+});

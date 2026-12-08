@@ -42,8 +42,25 @@ export function EmptySemesterScreen({ title, message }: { title: string; message
     <ScrollView contentContainerStyle={styles.page}>
     <ScreenHeader title={title} eyebrow={semester.label} right={<><HelpButton /><LogOutButton /></>} />
       <EmptyState title="No courses yet" message={message}>
-        {process.env.EXPO_PUBLIC_USE_FIXTURE !== '1' && <EmptyAction
-          label="Add a course" busy={loadingSample} onPress={() => router.push('/add-course')} />}
+        {process.env.EXPO_PUBLIC_USE_FIXTURE !== '1' && (
+          <>
+            <EmptyAction
+              label="Link Moodle calendar"
+              busy={loadingSample}
+              onPress={() => router.push('/calendar-link')}
+            />
+            <EmptyAction
+              label="Add a syllabus"
+              busy={loadingSample}
+              onPress={() => router.push('/syllabus')}
+            />
+            <EmptyAction
+              label="Add a course"
+              busy={loadingSample}
+              onPress={() => router.push('/add-course')}
+            />
+          </>
+        )}
         {canLoadSample && <EmptyAction
           label={loadingSample ? 'Loading sample semester' : 'Try a sample semester'}
           busy={loadingSample} onPress={() => { void loadSample(); }} />}

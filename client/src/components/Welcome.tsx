@@ -19,6 +19,8 @@ type Props = {
   onSaveHours: (hours: number) => Promise<void>;
   /** Opens Add a course, the first step to adding a syllabus. */
   onAddCourse: () => void;
+  onLinkCalendar?: () => void;
+  onAddSyllabus?: () => void;
   /** Leaves the welcome, from Skip or Later. */
   onClose: () => void;
   /** Only supplied for the welcome opened immediately after sign-up. */
@@ -41,7 +43,7 @@ const STEPS = 4;
  * words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words we use"):
  * allocated time, heavy week.
  */
-export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, requireStartDate, onSaveHours, onAddCourse, onClose, accountEmail, onStartOver, onHoursLayout }: Props) {
+export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, requireStartDate, onSaveHours, onAddCourse, onLinkCalendar, onAddSyllabus, onClose, accountEmail, onStartOver, onHoursLayout }: Props) {
   const [step, setStep] = useState(1);
   const [text, setText] = useState(String(capacity));
   const [chosen, setChosen] = useState<string | null>(startDate);
@@ -222,6 +224,26 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
               ? 'Add a course, then add its syllabus. The app finds the assignments and the week each one is due.'
               : `You have ${courseCount} ${courseCount === 1 ? 'course' : 'courses'}. Add another, then add its syllabus. The app finds the assignments and the week each one is due.`}
           </Text>
+          {courseCount === 0 && onLinkCalendar && (
+            <Pressable
+              testID="welcome-link-calendar"
+              accessibilityRole="button"
+              onPress={onLinkCalendar}
+              style={styles.button}
+            >
+              <Text style={styles.buttonText}>Link Moodle calendar</Text>
+            </Pressable>
+          )}
+          {courseCount === 0 && onAddSyllabus && (
+            <Pressable
+              testID="welcome-add-syllabus"
+              accessibilityRole="button"
+              onPress={onAddSyllabus}
+              style={styles.button}
+            >
+              <Text style={styles.buttonText}>Add a syllabus</Text>
+            </Pressable>
+          )}
           <Pressable testID="welcome-add-course" accessibilityRole="button" onPress={onAddCourse} style={styles.button}>
             <Text style={styles.buttonText}>Add a course</Text>
           </Pressable>
