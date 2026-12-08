@@ -44,16 +44,23 @@ export function WeekStrip({
   const peak = Math.max(capacity, ...loads.map((l) => Math.max(l.hours, capacityOf(l.week))));
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  const step = peak <= 20 ? 5 : 10;
+  // At most ten steps, so the labels never crowd (a week over 100 hours steps by 20 or more).
+  const step = peak <= 20 ? 5 : peak <= 100 ? 10 : 10 * Math.ceil(peak / 100);
   // Do not round the peak: the bars and every annotation share the old scale.
   const ticks = Array.from({ length: Math.floor(peak / step) + 1 }, (_, i) => i * step);
+  const barHeight = (hours: number) => Math.max(2, (hours / peak) * STRIP_HEIGHT);
   const selectedIndex = loads.findIndex((load) => load.week === selectedWeek);
   const selected = loads[selectedIndex];
+  // The label is wider than one bar, so it sits above the taller of its neighbours too.
+  const labelBottom = selected
+    ? Math.max(...loads.slice(Math.max(0, selectedIndex - 1), selectedIndex + 2).map((l) => barHeight(l.hours))) + 4
+    : 0;
 
   return (
     <View>
       <View style={styles.plotRow}>
-        <View testID="hours-scale" accessible={false} importantForAccessibility="no-hide-descendants" style={styles.scale}>
+        <View testID="hours-scale" accessible={false} accessibilityElementsHidden aria-hidden
+          importantForAccessibility="no-hide-descendants" style={styles.scale}>
           {ticks.map((tick) => (
             <Text key={tick} testID={`hours-tick-${tick}`}
               style={[styles.scaleLabel, { bottom: tick / peak * STRIP_HEIGHT - 7 }]}>
@@ -66,29 +73,29 @@ export function WeekStrip({
             <View key={tick} testID={`hours-grid-${tick}`} accessible={false} pointerEvents="none"
               style={[styles.grid, { bottom: tick / peak * STRIP_HEIGHT }]} />
           ))}
-        {loads.map((load) => (
-          <View key={load.week} style={styles.column}>
-            <Pressable
-              testID={`week-bar-${load.week}`}
-              accessibilityRole="button"
-              accessibilityLabel={
-                capacityOf(load.week) === capacity
-                  ? `Week ${load.week}, ${wholeHours(load.hours)} hours`
-                  : `Week ${load.week}, ${wholeHours(load.hours)} hours, you set aside ${capacityOf(load.week)} that week`
-              }
-              accessibilityState={{ selected: load.week === selectedWeek }}
-              onPress={() => onSelectWeek(load.week)}
-              style={[
-                styles.bar,
-                {
-                  height: Math.max(2, (load.hours / peak) * STRIP_HEIGHT),
-                  backgroundColor: loadColor(load.hours, capacityOf(load.week), theme),
-                },
-                load.week === selectedWeek && styles.barSelected,
-              ]}
-            />
-          </View>
-        ))}
+          {loads.map((load) => (
+            <View key={load.week} style={styles.column}>
+              <Pressable
+                testID={`week-bar-${load.week}`}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  capacityOf(load.week) === capacity
+                    ? `Week ${load.week}, ${wholeHours(load.hours)} hours`
+                    : `Week ${load.week}, ${wholeHours(load.hours)} hours, you set aside ${capacityOf(load.week)} that week`
+                }
+                accessibilityState={{ selected: load.week === selectedWeek }}
+                onPress={() => onSelectWeek(load.week)}
+                style={[
+                  styles.bar,
+                  {
+                    height: barHeight(load.hours),
+                    backgroundColor: loadColor(load.hours, capacityOf(load.week), theme),
+                  },
+                  load.week === selectedWeek && styles.barSelected,
+                ]}
+              />
+            </View>
+          ))}
           {/* Real filled dashes also render on iOS, unlike a one-sided dashed border.
               Draw after and above the bars without taking their taps. */}
           {loads.map((load, i) => (
@@ -104,16 +111,20 @@ export function WeekStrip({
             </View>
           ))}
           {selected && (
-            <Text testID="selected-week-hours" accessible={false} pointerEvents="none"
-              style={[styles.selectedHours, {
+            <View testID="selected-week-hours-box" pointerEvents="none" accessible={false}
+              accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
+              style={[styles.selectedHoursBox, {
                 left: `${(selectedIndex + 0.5) / loads.length * 100}%`,
-                bottom: Math.max(2, selected.hours / peak * STRIP_HEIGHT) + 4,
+                bottom: labelBottom,
               }]}>
-              {wholeHours(selected.hours)} h
-            </Text>
+              <Text testID="selected-week-hours" style={styles.selectedHours}>
+                {wholeHours(selected.hours)} h
+              </Text>
+            </View>
           )}
         </View>
-        <View style={styles.capacityLabelGutter} accessible={false} importantForAccessibility="no-hide-descendants">
+        <View testID="capacity-label-gutter" style={styles.capacityLabelGutter} accessible={false}
+          accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
           <Text testID="capacity-label" style={[styles.capacityLabel, { bottom: capacity / peak * STRIP_HEIGHT - 7 }]}>
             {capacity} h
           </Text>
@@ -160,8 +171,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
   grid: { position: 'absolute', left: 0, right: 0, height: 0.5, backgroundColor: theme.rule },
   capacityLabelGutter: { width: CAPACITY_LABEL_WIDTH, height: STRIP_HEIGHT },
   capacityLabel: { position: 'absolute', right: 0, fontSize: 11, lineHeight: 14, color: theme.muted },
-  selectedHours: { position: 'absolute', marginLeft: -16, width: 32, zIndex: 3,
-    backgroundColor: theme.surface, textAlign: 'center', fontSize: 11, lineHeight: 14, color: theme.ink },
+  selectedHoursBox: { position: 'absolute', marginLeft: -16, width: 32, zIndex: 3, backgroundColor: theme.surface },
+  selectedHours: { textAlign: 'center', fontSize: 11, lineHeight: 14, color: theme.ink },
   strip: {
     flex: 1,
     flexDirection: 'row',

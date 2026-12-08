@@ -83,46 +83,46 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
   if (!editing) {
     return (
       <View>
-      <View testID="own-week-hours" style={styles.line}>
-        <Text style={styles.note} accessibilityLiveRegion="polite">
-          {ownHours === null
-            ? `You set aside ${hours} hours in week ${week}, your weekly number`
-            : `You set aside ${hours} hours in week ${week}, set for this week only`}
-        </Text>
-        <Pressable
-          testID="own-week-hours-change"
-          accessibilityRole="button"
-          accessibilityLabel={`Change the hours you set aside in week ${week}, now ${hours}`}
-          style={theme.touchTarget}
-          onPress={() => {
-            setText(String(hours));
-            setProblem(null);
-            setSaved(null);
-            setEditing(true);
-          }}
-        >
-          <Text style={styles.link}>Change</Text>
-        </Pressable>
-        {ownHours !== null && (
-          <Pressable
-            testID="own-week-hours-clear"
-            accessibilityRole="button"
-            accessibilityLabel={`Use your weekly ${weeklyCapacity} hours in week ${week}`}
-            accessibilityState={{ busy: saving }}
-            disabled={saving}
-            style={theme.touchTarget}
-            onPress={() => void keep(null)}
-          >
-            <Text style={styles.link}>Use my weekly hours</Text>
-          </Pressable>
-        )}
-        {problem !== null && (
-          <Text testID="own-week-hours-problem" style={styles.problem} accessibilityLiveRegion="polite">
-            {problem}
+        <View testID="own-week-hours" style={styles.line}>
+          <Text style={styles.note} accessibilityLiveRegion="polite">
+            {ownHours === null
+              ? `You set aside ${hours} hours in week ${week}, your weekly number`
+              : `You set aside ${hours} hours in week ${week}, set for this week only`}
           </Text>
-        )}
-      </View>
-      {confirmation}
+          <Pressable
+            testID="own-week-hours-change"
+            accessibilityRole="button"
+            accessibilityLabel={`Change the hours you set aside in week ${week}, now ${hours}`}
+            style={theme.touchTarget}
+            onPress={() => {
+              setText(String(hours));
+              setProblem(null);
+              setSaved(null);
+              setEditing(true);
+            }}
+          >
+            <Text style={styles.link}>Change</Text>
+          </Pressable>
+          {ownHours !== null && (
+            <Pressable
+              testID="own-week-hours-clear"
+              accessibilityRole="button"
+              accessibilityLabel={`Use your weekly ${weeklyCapacity} hours in week ${week}`}
+              accessibilityState={{ busy: saving }}
+              disabled={saving}
+              style={theme.touchTarget}
+              onPress={() => void keep(null)}
+            >
+              <Text style={styles.link}>Use my weekly hours</Text>
+            </Pressable>
+          )}
+          {problem !== null && (
+            <Text testID="own-week-hours-problem" style={styles.problem} accessibilityLiveRegion="polite">
+              {problem}
+            </Text>
+          )}
+        </View>
+        {confirmation}
       </View>
     );
   }

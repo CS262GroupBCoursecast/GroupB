@@ -40,8 +40,8 @@ describe('Forecast hours scale (#241)', () => {
     expect(StyleSheet.flatten(line.props.style).borderTopWidth).toBeUndefined();
     expect(screen.getByTestId('capacity-dash-1-0')).toHaveStyle({ height: 1.5, backgroundColor: theme.muted });
     expect(screen.getByTestId('capacity-label', { includeHiddenElements: true })).toHaveTextContent('15 h');
-    expect(screen.getByTestId('selected-week-hours')).toHaveTextContent('9 h');
-    expect(screen.getByTestId('selected-week-hours')).toHaveStyle({ zIndex: 3 });
+    expect(screen.getByTestId('selected-week-hours', { includeHiddenElements: true })).toHaveTextContent('9 h');
+    expect(screen.getByTestId('selected-week-hours-box', { includeHiddenElements: true })).toHaveStyle({ zIndex: 3 });
     fireEvent.press(screen.getByTestId('week-bar-1'));
     expect(select).toHaveBeenCalledWith(1);
     expect(screen.getByTestId('week-bar-1').props.accessibilityLabel).toBe('Week 1, 9 hours, you set aside 5 that week');
@@ -50,9 +50,43 @@ describe('Forecast hours scale (#241)', () => {
   it('rounds the selected hours and scales to a larger per-week capacity', () => {
     render(<WeekStrip loads={[{ week: 1, hours: 8.6 }]} capacity={15} capacityOf={() => 40}
       currentWeek={1} selectedWeek={1} wallWeek={null} onSelectWeek={jest.fn()} />);
-    expect(screen.getByTestId('selected-week-hours')).toHaveTextContent('9 h');
+    expect(screen.getByTestId('selected-week-hours', { includeHiddenElements: true })).toHaveTextContent('9 h');
     expect(screen.getByTestId('week-bar-1')).toHaveStyle({ height: 8.6 / 40 * 140 });
     expect(screen.getByTestId('hours-grid-40')).toHaveStyle({ bottom: 140 });
+  });
+
+  // Review of #241: importantForAccessibility only hides on Android.
+  it('hides the scale and the weekly label from VoiceOver on iOS too', () => {
+    render(<WeekStrip loads={[{ week: 1, hours: 9 }]} capacity={15} currentWeek={1}
+      selectedWeek={1} wallWeek={null} onSelectWeek={jest.fn()} />);
+    expect(screen.getByTestId('hours-scale', { includeHiddenElements: true }).props.accessibilityElementsHidden).toBe(true);
+    const gutter = screen.getByTestId('capacity-label-gutter', { includeHiddenElements: true });
+    expect(gutter.props.accessibilityElementsHidden).toBe(true);
+    expect(gutter.props.importantForAccessibility).toBe('no-hide-descendants');
+    // aria-hidden also hides them in the web build (accessibilityElementsHidden is iOS only).
+    expect(screen.getByTestId('hours-scale', { includeHiddenElements: true }).props['aria-hidden']).toBe(true);
+    expect(gutter.props['aria-hidden']).toBe(true);
+    expect(screen.getByTestId('selected-week-hours-box', { includeHiddenElements: true }).props['aria-hidden']).toBe(true);
+  });
+
+  it('puts the selected hours above the taller neighbouring bar, without taking taps', () => {
+    const select = jest.fn();
+    render(<WeekStrip loads={[{ week: 1, hours: 5 }, { week: 2, hours: 30 }, { week: 3, hours: 5 }]}
+      capacity={10} currentWeek={1} selectedWeek={1} wallWeek={null} onSelectWeek={select} />);
+    const box = screen.getByTestId('selected-week-hours-box', { includeHiddenElements: true });
+    expect(box.props.pointerEvents).toBe('none');
+    // Week 2's bar is 140 points tall, so the label sits above it, not over it.
+    expect(box).toHaveStyle({ bottom: 144 });
+    fireEvent.press(screen.getByTestId('week-bar-2'));
+    expect(select).toHaveBeenCalledWith(2);
+  });
+
+  it('spaces the ticks out when a week is over 100 hours', () => {
+    render(<WeekStrip loads={[{ week: 1, hours: 150 }]} capacity={15} currentWeek={1}
+      selectedWeek={1} wallWeek={null} onSelectWeek={jest.fn()} />);
+    expect(screen.getByTestId('hours-tick-140', { includeHiddenElements: true })).toHaveTextContent('140 h');
+    expect(screen.queryByTestId('hours-tick-10', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('hours-tick-160', { includeHiddenElements: true })).toBeNull();
   });
 });
 
