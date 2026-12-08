@@ -29,7 +29,7 @@ import { useKeepAboveKeyboard } from '../lib/keep-above-keyboard';
 import { useSession } from '../state/session';
 import { checkEmail, EmailCheck } from '../lib/email-check';
 import { loginRefusalMessage } from '../lib/auth';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 /** The server refuses shorter passwords (docs/LOGIN_DESIGN.md), so say so first. */
 const MIN_PASSWORD_LENGTH = 8;
@@ -69,6 +69,8 @@ function formProblem(mode: Mode, name: string, email: string, password: string):
 
 /** US-27 and US-20: the login screen, and the first screen of the app. */
 export default function LoginScreen() {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const session = useSession();
   const [mode, setMode] = useState<Mode>(session.signUpEmail ? 'signUp' : 'logIn');
   const [name, setName] = useState('');
@@ -295,7 +297,8 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   screen: { flex: 1, backgroundColor: theme.bg },
   content: {
     flexGrow: 1,

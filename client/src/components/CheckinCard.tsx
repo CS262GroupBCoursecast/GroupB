@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { answerCheckin, CheckinAnswer, CheckinChange, CheckinQuestion } from '../lib/api';
 import { checkDraft, Draft } from '../lib/review';
 import { Task } from '../lib/types';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 type Props = {
   question: CheckinQuestion;
@@ -28,6 +28,7 @@ const toBoxes = (task: Task): Draft => ({
  * here comes from the semester, and nothing is saved until a button is tapped.
  */
 export function CheckinCard({ question, tasks, onSaved, onClose }: Props) {
+  const styles = useStyles(makeStyles);
   const [changing, setChanging] = useState(false);
   const [boxes, setBoxes] = useState<Record<string, Draft>>(() =>
     Object.fromEntries(tasks.map((t) => [t.id, toBoxes(t)]))
@@ -132,7 +133,7 @@ export function CheckinCard({ question, tasks, onSaved, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   card: { backgroundColor: theme.accentSoft, borderRadius: 14, padding: theme.space.md, gap: theme.space.sm },
   eyebrow: { color: theme.accent, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
   question: { color: theme.ink, fontSize: 17, fontWeight: '700' },

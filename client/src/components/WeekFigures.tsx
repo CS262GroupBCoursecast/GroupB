@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { loadBand, wholeHours } from '../lib/workload';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 import { WORDS } from './LoadPill';
 import { Figure } from './Figure';
 
@@ -19,6 +19,8 @@ type Props = {
  * doing" before the student has to read the chart.
  */
 export function WeekFigures({ hoursThisWeek, capacity, wallWeek }: Props) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const hours = wholeHours(hoursThisWeek);
 
   return (
@@ -44,7 +46,8 @@ export function WeekFigures({ hoursThisWeek, capacity, wallWeek }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -4,9 +4,10 @@ import { useRouter } from 'expo-router';
 import { CatalogCourse, createCourse, enrollInCourse, searchCatalog } from '../lib/api';
 import { Course } from '../lib/types';
 import { useSemester } from '../state/semester-store';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 export default function AddCourseScreen() {
+  const styles = useStyles(makeStyles);
   if (process.env.EXPO_PUBLIC_USE_FIXTURE === '1') {
     return <Text style={styles.note}>Adding courses needs a server connection. Sample data cannot be changed here.</Text>;
   }
@@ -14,6 +15,8 @@ export default function AddCourseScreen() {
 }
 
 function CourseSearch() {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   const router = useRouter();
   const { addCourse } = useSemester();
   const [query, setQuery] = useState('');
@@ -156,7 +159,7 @@ function CourseSearch() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   content: { padding: theme.space.md, gap: theme.space.md, paddingBottom: theme.space.xl },
   text: { color: theme.ink, fontSize: 16 },
   note: { color: theme.muted, fontSize: 14, padding: theme.space.sm },
@@ -165,6 +168,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius, padding: 12, fontSize: 16 },
   card: { backgroundColor: theme.surface, padding: theme.space.md, borderRadius: theme.radius, gap: 4 },
   button: { backgroundColor: theme.accent, borderRadius: theme.radius, padding: 14, alignItems: 'center' },
-  buttonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
+  buttonText: { color: theme.onAccent, fontWeight: '800', fontSize: 16 },
   error: { color: theme.heavy, fontSize: 16 },
 });

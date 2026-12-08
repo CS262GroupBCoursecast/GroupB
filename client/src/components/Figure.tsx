@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   label: string;
@@ -18,11 +18,13 @@ export function Figure({
   label,
   value,
   unit,
-  color = theme.ink,
+  color,
   align = 'left',
   testID,
   accessibilityLabel,
 }: Props) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <View
       testID={testID}
@@ -31,7 +33,7 @@ export function Figure({
       style={align === 'right' && styles.right}
     >
       <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.value, { color }]}>
+      <Text style={[styles.value, { color: color ?? theme.ink }]}>
         {value}
         {unit !== undefined && <Text style={styles.unit}> {unit}</Text>}
       </Text>
@@ -39,7 +41,7 @@ export function Figure({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   right: { alignItems: 'flex-end' },
   label: {
     fontSize: 10,

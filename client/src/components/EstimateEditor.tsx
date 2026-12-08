@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_ESTIMATE_HOURS, parseEstimate } from '../lib/estimate';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   taskId: string;
@@ -20,6 +20,8 @@ export function EstimateEditor({ taskId, title, onSave }: Props) {
   const [invalid, setInvalid] = useState(false);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
 
   const save = async () => {
     const parsed = parseEstimate(text);
@@ -111,7 +113,8 @@ export function EstimateEditor({ taskId, title, onSave }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   link: { fontSize: 11, fontWeight: '700', color: theme.accent },
   cancel: { fontSize: 11, color: theme.muted },
   editor: { gap: theme.space.xs },

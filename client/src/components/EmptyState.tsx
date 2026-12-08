@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSemester } from '../state/semester-store';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 import { LogOutButton } from './LogOutButton';
 import { ScreenHeader } from './ScreenHeader';
 import { HelpButton } from './HelpButton';
@@ -13,6 +13,7 @@ export function EmptyState({ title, message, children }: {
   message: string;
   children?: React.ReactNode;
 }) {
+  const styles = useStyles(makeStyles);
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={styles.title}>{title}</Text>
     <Text style={styles.message}>{message}</Text>
@@ -25,6 +26,7 @@ export function EmptyAction({ label, onPress, busy = false }: {
   onPress: () => void;
   busy?: boolean;
 }) {
+  const styles = useStyles(makeStyles);
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }}
     disabled={busy} onPress={onPress} style={styles.button}>
     <Text style={styles.buttonText}>{label}</Text>
@@ -33,6 +35,7 @@ export function EmptyAction({ label, onPress, busy = false }: {
 
 /** All empty tabs use the same pending request and error from the shared semester. */
 export function EmptySemesterScreen({ title, message }: { title: string; message: string }) {
+  const styles = useStyles(makeStyles);
   const router = useRouter();
   const { semester, canLoadSample, loadSample, loadingSample, sampleError } = useSemester();
   return <SafeAreaView edges={['top']} style={styles.screen}>
@@ -63,11 +66,15 @@ export function EmptySemesterScreen({ title, message }: { title: string; message
           busy={loadingSample} onPress={() => { void loadSample(); }} />}
         {sampleError !== null && <Text accessibilityRole="alert" style={styles.message}>{sampleError}</Text>}
       </EmptyState>
+         {/* #251: a new student can pick Light or Dark before adding anything. */}
+        
+
+
     </ScrollView>
   </SafeAreaView>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
   page: { padding: theme.space.lg, gap: theme.space.lg },
   card: { backgroundColor: theme.surface, padding: theme.space.lg, borderRadius: theme.radius, gap: theme.space.md },

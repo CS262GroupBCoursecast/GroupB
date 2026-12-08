@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 /** A small caps label with a rule running out to the edge. */
 export function SectionHeader({ label, warn = false }: { label: string; warn?: boolean }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.row} accessible accessibilityRole="header">
       <Text style={[styles.label, warn && styles.warn]}>{label}</Text>
@@ -12,7 +13,7 @@ export function SectionHeader({ label, warn = false }: { label: string; warn?: b
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, marginTop: 4 },
   label: {
     fontSize: 10,

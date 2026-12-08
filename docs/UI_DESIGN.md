@@ -434,6 +434,12 @@ and `surface`. A test (`client/src/__tests__/contrast.test.ts`) measures each pa
 a colour change that makes text hard to read fails the build. `faint` used to be
 `#93A3A8`, which measured 2.4 to 1 on `bg`.
 
+### Dark Mode
+By default the app follows the phone's own Light or Dark setting, and changes the moment the phone does. A switch with a sun on one side and a moon on the other sits at the top of every tab, on the line with the term (and on the empty screens). It shows what the app looks like now; turning it on or off chooses Dark or Light, which then wins over the phone, and the phone's own alerts and keyboard follow it too. The choice is kept on the device, so the app opens the way it was left. It shares the top line with the term so it doesn't squeeze the title, which already has the load pill, Help and Log out beside it.
+
+The accent and load colours are lighter in dark mode so they still read on a dark ground. Because the accent is light, text on it (buttons, the teal card) turns near-black. Category colours do not change: the tiles carry white letters, which read on those colours on either ground. The same contrast test covers both palettes.
+
+
 ### Load bands
 
 A week's colour is a function of its hours against the student's own allocated time, not a

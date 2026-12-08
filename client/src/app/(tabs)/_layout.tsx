@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOptionalSession } from '../../state/session';
-import { theme } from '../../theme';
+import { useTheme } from '../../theme';
 import { Tabs, useRouter } from 'expo-router';
 import React, { useEffect } from 'react';
 
@@ -42,6 +42,7 @@ function TabIcon({ focused, color, size, open, closed }: TabIconProps) {
  * brackets groups screens without adding to the path.
  */
 export default function TabsLayout() {
+  const theme = useTheme();
 
   // US-47: a student who has just created an account lands here first, and is
   // shown the welcome once. Saying so first means it never opens twice.

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { WEEKS_IN_SEMESTER } from '../lib/types';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   /** The week of the semester we are in, from semester.currentWeek. */
@@ -16,6 +16,8 @@ type Props = {
  */
 export function WeekChip({ week }: Props) {
   const text = `Week ${week} of ${WEEKS_IN_SEMESTER}`;
+  const styles = useStyles(makeStyles);
+  const theme = useTheme(); 
   return (
     <View
       testID="week-chip"
@@ -29,7 +31,8 @@ export function WeekChip({ week }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

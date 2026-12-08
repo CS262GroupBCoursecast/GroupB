@@ -14,7 +14,7 @@ import {
 } from '../lib/api';
 import { checkDraft, Draft } from '../lib/review';
 import { useSemester } from '../state/semester-store';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 /** One event under review: the draft the student edits, and what it came from. */
 type Row = {
@@ -66,6 +66,8 @@ export default function CalendarScreen() {
   const [errors, setErrors] = useState<(string | null)[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -332,7 +334,8 @@ export default function CalendarScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   page: { padding: theme.space.md, gap: theme.space.sm },
   center: { alignItems: 'center', justifyContent: 'center', gap: theme.space.sm, paddingTop: theme.space.xl },
   banner: { backgroundColor: theme.accentSoft, borderRadius: theme.radius, padding: theme.space.sm },

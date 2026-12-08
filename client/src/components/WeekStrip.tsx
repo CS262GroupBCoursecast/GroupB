@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { WeekLoad } from '../lib/types';
 import { wholeHours } from '../lib/workload';
-import { loadColor, theme } from '../theme';
+import { loadColor, Theme, useStyles, useTheme } from '../theme';
 import { CapacityEditor } from './CapacityEditor';
 
 const STRIP_HEIGHT = 110;
@@ -40,6 +40,8 @@ export function WeekStrip({
   capacityOf?: (week: number) => number;
 }) {
   const peak = Math.max(capacity, ...loads.map((l) => Math.max(l.hours, capacityOf(l.week))));
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
 
   return (
     <View>
@@ -75,7 +77,7 @@ export function WeekStrip({
                 styles.bar,
                 {
                   height: Math.max(2, (load.hours / peak) * STRIP_HEIGHT),
-                  backgroundColor: loadColor(load.hours, capacityOf(load.week)),
+                  backgroundColor: loadColor(load.hours, capacityOf(load.week), theme),
                 },
                 load.week === selectedWeek && styles.barSelected,
               ]}
@@ -116,7 +118,8 @@ export function WeekStrip({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   strip: {
     flexDirection: 'row',
     alignItems: 'flex-end',

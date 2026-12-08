@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 const TITLE = 'Keep your syllabi up to date';
 const BODY = 'If a class changed its schedule, update its syllabus so your forecast stays accurate.';
@@ -15,6 +15,8 @@ const BODY = 'If a class changed its schedule, update its syllabus so your forec
  * dismiss it until the app is opened again. Nothing is stored.
  */
 export function SyllabusReminder() {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
 
@@ -44,7 +46,8 @@ export function SyllabusReminder() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   card: {
     flexDirection: 'row',
     alignItems: 'flex-start',

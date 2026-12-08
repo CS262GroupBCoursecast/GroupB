@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 import { LogOutLink } from './LogOutButton';
 
 /**
@@ -8,6 +8,8 @@ import { LogOutLink } from './LogOutButton';
  * cannot reach the server can wait a long time here, so it offers Log out.
  */
 export function LoadingView() {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   return (
     <View style={styles.center}>
       <ActivityIndicator testID="loading" color={theme.accent} />
@@ -22,6 +24,7 @@ export function LoadingView() {
  * retry, and offers Log out, since the app's own Log out is not drawn yet.
  */
 export function ErrorView({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.center}>
       <Text style={styles.title}>Could not load your semester</Text>
@@ -41,7 +44,8 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry: () =
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   center: {
     flex: 1,
     alignItems: 'center',

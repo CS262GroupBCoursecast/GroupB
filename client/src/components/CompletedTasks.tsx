@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useState } from 'react';
+import React, {useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Task } from '../lib/types';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   /** The tasks that are marked done. */
@@ -22,6 +22,8 @@ type Props = {
  * task is done.
  */
 export function CompletedTasks({ tasks, courseCode, onUndo }: Props) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const [open, setOpen] = useState(true);
 
   if (tasks.length === 0) return null;
@@ -64,7 +66,8 @@ export function CompletedTasks({ tasks, courseCode, onUndo }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   wrap: { gap: theme.space.sm },
   toggle: {
     ...theme.touchTarget,

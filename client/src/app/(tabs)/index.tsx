@@ -35,7 +35,7 @@ import {
   weeklyLoad,
 } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
-import { theme } from '../../theme';
+import { Theme, useStyles, useTheme } from '../../theme';
 
 /** "2 changes and 1 new event", for the Moodle calendar row. */
 function calendarSummary({ changes, newEvents }: CalendarChanges): string {
@@ -54,6 +54,8 @@ function calendarSummary({ changes, newEvents }: CalendarChanges): string {
  * open when its bar is tapped.
  */
 export default function SemesterScreen() {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const router = useRouter();
   const { semester, setWeeklyCapacity, setWeekHours, fromServer, replaceTasks } = useSemester();
   // #155: the one check-in question, if the server has one to ask.
@@ -303,7 +305,8 @@ export default function SemesterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   screen: { flex: 1, backgroundColor: theme.bg },
   content: { padding: theme.space.md, gap: theme.space.md, paddingBottom: theme.space.xl },
   card: {

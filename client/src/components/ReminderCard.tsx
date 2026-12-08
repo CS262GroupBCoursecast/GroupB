@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Reminder } from '../lib/api';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   reminder: Reminder;
@@ -20,6 +20,8 @@ type Props = {
  * shows it.
  */
 export function ReminderCard({ reminder, onOpen, onDismiss }: Props) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   return (
     <View testID="reminder" style={styles.card}>
       <View style={styles.top}>
@@ -57,7 +59,8 @@ export function ReminderCard({ reminder, onOpen, onDismiss }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   card: {
     backgroundColor: theme.surface,
     borderRadius: 14,

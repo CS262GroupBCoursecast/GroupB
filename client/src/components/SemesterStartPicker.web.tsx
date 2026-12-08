@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { parseIsoDate } from '../lib/week';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 type Props = {
   /** The date the semester begins, as YYYY-MM-DD, or null when none is set. */
@@ -23,6 +23,7 @@ export function SemesterStartPicker({
   testID = 'semester-start',
   accessibilityLabel = 'Semester start date',
 }: Props) {
+  const styles = useStyles(makeStyles);
   const [text, setText] = useState(value ?? '');
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -57,7 +58,8 @@ export function SemesterStartPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   input: {
     borderWidth: 1,
     borderColor: theme.rule,

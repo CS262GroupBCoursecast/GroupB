@@ -7,9 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 export function SyllabusLoading({ message }: { message: string }) {
+  const styles = useStyles(makeStyles);
   const [reduceMotion, setReduceMotion] = useState(true);
   const [progress] = useState(() => new Animated.Value(0));
 
@@ -108,7 +109,8 @@ export function SyllabusLoading({ message }: { message: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   container: {
     alignItems: 'center',
     justifyContent: 'center',

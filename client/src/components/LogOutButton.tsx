@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useOptionalSession } from '../state/session';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
+  
 /** What a screen reader says for either button: the action and who is signed in. */
 function logOutLabel(email: string | null): string {
   return email ? `Log out ${email}` : 'Log out';
@@ -32,7 +33,9 @@ function confirmLogOut(email: string | null, signOut: () => void) {
  * the screen is shown without a session, as it is in tests and previews.
  */
 export function LogOutButton() {
+  
   const session = useOptionalSession();
+  const theme = useTheme();
   if (session === null) return null;
 
   return (
@@ -54,6 +57,8 @@ export function LogOutButton() {
  * student whose semester never loads could not sign out or switch email.
  */
 export function LogOutLink() {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const session = useOptionalSession();
   if (session === null) return null;
 
@@ -70,6 +75,7 @@ export function LogOutLink() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   link: { fontSize: 14, fontWeight: '600', color: theme.accent },
 });

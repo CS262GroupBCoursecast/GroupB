@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { addReview } from '../lib/api';
 import { parseEstimate } from '../lib/estimate';
 import { Task } from '../lib/types';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   /** The task the student just ticked done. */
@@ -26,6 +26,8 @@ export function HoursReview({ task, onClose, closeOnSave = false }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
 
   const save = async () => {
     const parsed = parseEstimate(hours);
@@ -93,7 +95,8 @@ export function HoursReview({ task, onClose, closeOnSave = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   card: {
     backgroundColor: theme.accentSoft,
     borderRadius: 14,

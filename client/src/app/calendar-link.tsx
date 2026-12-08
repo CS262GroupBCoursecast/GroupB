@@ -1,9 +1,11 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { CalendarLinkCard } from '../components/CalendarLinkCard';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 export default function CalendarLinkScreen() {
+  const styles = useStyles(makeStyles);
+
   if (process.env.EXPO_PUBLIC_USE_FIXTURE === '1') {
     return (
       <Text style={styles.note}>
@@ -26,7 +28,7 @@ export default function CalendarLinkScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   content: {
     padding: theme.space.md,
     gap: theme.space.md,

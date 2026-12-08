@@ -1,4 +1,5 @@
 import { SplashScreen, Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { semester as fixture } from '../data/semester';
 import { localAuth } from '../lib/auth';
@@ -7,9 +8,9 @@ import { showRemindersWhileOpen } from '../lib/notifications';
 import { StartReminders } from '../components/StartReminders';
 import { SemesterProvider } from '../state/semester-store';
 import { SessionProvider, useSession } from '../state/session';
-import { theme } from '../theme';
-
-
+import { useTheme } from '../theme';
+import { AppearanceProvider } from '../state/appearance'; 
+ 
 /**
  * Set EXPO_PUBLIC_USE_FIXTURE=1 (for example in client/.env.local) to run on
  * the hard-coded semester instead of the server. It is a manual switch: when
@@ -41,6 +42,7 @@ function SplashScreenController() {
  * server that is down never hides the Log in screen.
  */
 function RootNavigator() {
+  const theme = useTheme();
   const { signedIn } = useSession();
 
   const stack = (
@@ -83,9 +85,14 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <SessionProvider auth={USE_FIXTURE ? localAuth : serverAuth()}>
-      <SplashScreenController />
-      <RootNavigator />
-    </SessionProvider>
+    // #251: outside the session, so Log in follows the choice too.
+    <AppearanceProvider>                                        
+      <SessionProvider auth={USE_FIXTURE ? localAuth : serverAuth()}>
+        <SplashScreenController />
+        {/* #251: dark clock and battery on light, light ones on dark. */}
+        <StatusBar style="auto" />
+        <RootNavigator />
+      </SessionProvider>
+    </AppearanceProvider>                                        
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   week: number;
@@ -26,6 +26,8 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave }: Prop
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const hours = ownHours ?? weeklyCapacity;
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
 
   const keep = async (value: number | null) => {
     setSaving(true);
@@ -150,7 +152,8 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave }: Prop
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   line: {
     flexDirection: 'row',
     flexWrap: 'wrap',

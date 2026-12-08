@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { SemesterStartPicker } from './SemesterStartPicker';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   /** The student's allocated time now (hours a week), put in the box to start with. */
@@ -51,6 +51,8 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
   const [savingStart, setSavingStart] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
 
   const saveStartDate = async () => {
     if (chosen === null) {
@@ -255,7 +257,8 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   startOver: { minHeight: 44, justifyContent: 'center' },
   page: { padding: theme.space.lg, gap: theme.space.lg },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
