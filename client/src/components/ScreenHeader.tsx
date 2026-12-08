@@ -10,7 +10,7 @@ type Props = {
   title: string;
   /** The week of the semester we are in, shown as a chip under the title. */
   week?: number;
-  /** Anything that belongs beside the title: a load label, a button. */
+  /** Anything that goes with the title: a load label, a button. Shown on the line under it, at the right. */
   right?: React.ReactNode;
 };
 
