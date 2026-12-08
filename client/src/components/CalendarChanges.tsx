@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CalendarChange, settleCalendarChanges } from '../lib/api';
 import { Task } from '../lib/types';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 import { DraftNotice } from './DraftCard';
 
 type Props = {
@@ -25,6 +25,7 @@ function describe(change: CalendarChange): string {
  * stops showing that change. Nothing changes in the forecast until then.
  */
 export function CalendarChanges({ changes, onSettled }: Props) {
+  const styles = useStyles(makeStyles);
   const [shown, setShown] = useState(changes);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -101,7 +102,7 @@ export function CalendarChanges({ changes, onSettled }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   card: {
     backgroundColor: theme.surface,
     borderWidth: 1,

@@ -6,7 +6,7 @@ import { Welcome } from '../components/Welcome';
 import { useKeepAboveKeyboard } from '../lib/keep-above-keyboard';
 import { useSemester } from '../state/semester-store';
 import { useOptionalSession } from '../state/session';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 /**
  * US-47 (#162): the welcome, as its own screen. A new account is sent here
@@ -14,6 +14,7 @@ import { theme } from '../theme';
  * the empty screens opens it again.
  */
 export default function WelcomeScreen() {
+  const styles = useStyles(makeStyles);
   const router = useRouter();
   const { fromSignUp } = useLocalSearchParams<{ fromSignUp?: string }>();
   const session = useOptionalSession();
@@ -54,6 +55,6 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
 });

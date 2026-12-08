@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Course, Task } from '../lib/types';
 import { earlierStart } from '../lib/tasks';
 import { hoursLabel, WeekAssignment, wholeHours } from '../lib/workload';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   week: number;
@@ -26,6 +26,7 @@ type Props = {
  * so a tall bar can be traced back to the work that built it.
  */
 export function WeekDetail({ week, hours, assignments, unestimated = [], courses, footer, currentWeek, capacityOf, onOpenTask }: Props) {
+  const styles = useStyles(makeStyles);
   const courseCode = (id: string) =>
     courses.find((course) => course.id === id)?.code ?? '';
 
@@ -64,7 +65,8 @@ export function WeekDetail({ week, hours, assignments, unestimated = [], courses
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   card: {
     backgroundColor: theme.surface,
     borderRadius: theme.radius,

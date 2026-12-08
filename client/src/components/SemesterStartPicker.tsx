@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { parseIsoDate, toIsoDate } from '../lib/week';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 type Props = {
   /** The date the semester begins, as YYYY-MM-DD, or null when none is set. */
@@ -36,6 +36,7 @@ export function SemesterStartPicker({
   testID = 'semester-start',
   accessibilityLabel = 'Semester start date',
 }: Props) {
+  const styles = useStyles(makeStyles);
   // iOS shows a spinner in place; Android opens a dialog from the button.
   const [open, setOpen] = useState(Platform.OS === 'ios');
   const current = (value ? parseIsoDate(value) : null) ?? new Date();
@@ -69,7 +70,7 @@ export function SemesterStartPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   button: {
     borderWidth: 1,
     borderColor: theme.rule,

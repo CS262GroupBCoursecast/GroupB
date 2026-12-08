@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React from 'react';
+import React, { useActionState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   testID: string;
@@ -21,6 +21,8 @@ type Props = {
  * puts everything else one tap away behind rows like this.
  */
 export function SummaryRow({ testID, icon, tint, title, detail, onPress }: Props) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   return (
     <Pressable
       testID={testID}
@@ -42,7 +44,8 @@ export function SummaryRow({ testID, icon, tint, title, detail, onPress }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   row: {
     flexDirection: 'row',
     alignItems: 'center',

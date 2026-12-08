@@ -12,10 +12,11 @@ import { capacityByWeek } from '../../lib/capacity';
 import { earlierStart } from '../../lib/tasks';
 import { hoursLabel, wholeHours } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
-import { theme } from '../../theme';
+import { Theme, useStyles, useTheme } from '../../theme';
 
 /** One labelled line of the details, such as "Due · Week 6". */
 function Detail({ label, value, testID }: { label: string; value: string; testID: string }) {
+  const styles = useStyles(makeStyles);
   return (
     <View testID={testID} accessible accessibilityLabel={`${label}: ${value}`} style={styles.detail}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -71,7 +72,9 @@ function Field({
   onChange: (text: string) => void;
   numeric?: 'number-pad' | 'decimal-pad';
   problem: boolean;
-}) {
+})
+ {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -98,6 +101,8 @@ function Field({
  * what was kept; if saving fails, nothing changes and the screen says so.
  */
 export default function TaskDetailScreen() {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { semester, saveTask, toggleDone } = useSemester();
   const task = semester.tasks.find((t) => t.id === id);
@@ -282,7 +287,8 @@ export default function TaskDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   page: { padding: theme.space.md, gap: theme.space.md },
   completion: {
     minHeight: 44, borderRadius: 22, borderWidth: 1.5, borderColor: theme.accent,

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LoadBand, loadBand } from '../lib/workload';
-import { loadColor, theme } from '../theme';
+import { loadColor, Theme, useStyles, useTheme } from '../theme';
 
 export const WORDS: Record<LoadBand, string> = {
   calm: 'Light week',
@@ -16,8 +16,10 @@ export const WORDS: Record<LoadBand, string> = {
  * as small text on their own tint (Busy was 2.4 to 1).
  */
 export function LoadPill({ hours, capacity }: { hours: number; capacity: number }) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const band = loadBand(hours, capacity);
-  const color = loadColor(hours, capacity);
+  const color = loadColor(hours, capacity, theme);
 
   return (
     <View
@@ -33,7 +35,8 @@ export function LoadPill({ hours, capacity }: { hours: number; capacity: number 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

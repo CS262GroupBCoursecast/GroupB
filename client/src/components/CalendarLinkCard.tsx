@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CalendarLinkStatus, fetchCalendarLinkStatus, saveCalendarLink } from '../lib/api';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 /** "Nov 16", for when the link was saved. */
 function shortDate(iso: string): string {
@@ -26,6 +26,8 @@ export function CalendarLinkCard() {
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -166,7 +168,8 @@ export function CalendarLinkCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   card: {
     backgroundColor: theme.surface,
     borderRadius: theme.radius,

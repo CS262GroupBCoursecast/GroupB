@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { UpcomingSpike } from '../lib/difficulty';
 import { Capacity, capacityIn, wholeHours } from '../lib/workload';
-import { loadColor, theme } from '../theme';
+import { loadColor, Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   notices: UpcomingSpike[];
@@ -16,6 +16,8 @@ type Props = {
  * on the right, and a bar showing how much of that week the course alone takes.
  */
 export function SpikeNotice({ notices, capacity }: Props) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   if (notices.length === 0) return null;
 
   return (
@@ -24,7 +26,7 @@ export function SpikeNotice({ notices, capacity }: Props) {
         const hours = wholeHours(notice.hours);
         const available = capacityIn(capacity, notice.week);
         const share = Math.min(1, notice.hours / available);
-        const color = loadColor(notice.hours, available);
+        const color = loadColor(notice.hours, available, theme);
 
         return (
           <View
@@ -54,7 +56,7 @@ export function SpikeNotice({ notices, capacity }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   list: { gap: theme.space.sm },
   card: {
     flexDirection: 'row',

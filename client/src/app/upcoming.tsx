@@ -14,9 +14,11 @@ import { SectionHeader } from '../components/SectionHeader';
 import { groupUpcoming } from '../lib/tasks';
 import { hoursLabel } from '../lib/workload';
 import { useSemester } from '../state/semester-store';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 export default function UpcomingScreen() {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   const router = useRouter();
   const { semester } = useSemester();
   const groups = groupUpcoming(semester);
@@ -90,7 +92,8 @@ export default function UpcomingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   screen: {
     flex: 1,
     backgroundColor: theme.bg,

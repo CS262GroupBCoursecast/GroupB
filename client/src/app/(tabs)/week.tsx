@@ -17,7 +17,7 @@ import { groupThisWeek, startsNow } from '../../lib/tasks';
 import { Task } from '../../lib/types';
 import { hoursInWeek, weeklyLoad, wholeHours } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
-import { theme } from '../../theme';
+import { Theme, useStyles, useTheme } from '../../theme';
 
 /**
  * Screen 2: This week.
@@ -35,12 +35,15 @@ import { theme } from '../../theme';
  * question is saved and closed, or skipped.
  */
 export default function WeekScreen() {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const router = useRouter();
   const { semester, toggleDone, saveTask } = useSemester();
   /** The task just ticked done, so we can ask how long it took (US-23). */
   const [justDone, setJustDone] = useState<Task | null>(null);
   const [savingDone, setSavingDone] = useState<string | null>(null);
   const [doneProblem, setDoneProblem] = useState<string | null>(null);
+  
 
   if (semester.courses.length === 0) {
     return <EmptySemesterScreen title="This week" message="Your assignments will appear here once you have courses and syllabi." />;
@@ -171,7 +174,8 @@ export default function WeekScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   screen: { flex: 1, backgroundColor: theme.bg },
   content: { padding: theme.space.md, gap: theme.space.md, paddingBottom: theme.space.xl },
   figures: {

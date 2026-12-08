@@ -10,7 +10,7 @@ import { scanSyllabus } from '../lib/inputs';
 import { pickPdf } from '../lib/pick-pdf';
 import { checkDraft, courseMentioned, Draft, fromReading, isDuplicate, toDraft } from '../lib/review';
 import { useSemester } from '../state/semester-store';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 /**
  * US-28: paste a course's syllabus text and see the assignments found in it,
@@ -32,6 +32,7 @@ import { theme } from '../theme';
  * the course tables (#144).
  */
 export default function SyllabusScreen() {
+  const styles = useStyles(makeStyles);
   const router = useRouter();
   const { semester, addTasks: addToSemester } = useSemester();
   const [chosenCourseId, setCourseId] = useState(semester.courses[0]?.id ?? '');
@@ -469,6 +470,8 @@ export default function SyllabusScreen() {
  * (its parent is keyed by run), so it always starts folded.
  */
 function UnreadLines({ lines, initiallyOpen }: { lines: string[]; initiallyOpen: boolean }) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   const [open, setOpen] = useState(initiallyOpen);
   const count = `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}`;
   return (
@@ -493,7 +496,7 @@ function UnreadLines({ lines, initiallyOpen }: { lines: string[]; initiallyOpen:
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   guidance: { color: theme.muted, fontSize: 14, lineHeight: 20 },
   bannerNote: { color: theme.accent, fontSize: 14, lineHeight: 20, marginTop: theme.space.xs },
   unread: { gap: theme.space.xs },

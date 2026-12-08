@@ -2,12 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { checkDraft, Draft } from '../lib/review';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 /** An icon always accompanies the words, so colour never carries the notice alone. */
 export function DraftNotice({ children, testID, error = false }: {
   children: string; testID?: string; error?: boolean;
-}) {
+})
+
+{
+
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  
   return <View style={styles.notice}>
     <Ionicons name={error ? 'alert-circle-outline' : 'information-circle-outline'} size={18}
       color={error ? theme.heavy : theme.accent} accessible={false} />
@@ -20,6 +26,8 @@ export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemo
   draft: Draft; index: number; error?: string | null; duplicateHint?: string;
   onChange: (field: keyof Draft, value: string) => void; onRemove: () => void;
 }) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const ready = checkDraft(draft).ok && !error && !duplicateHint;
   const number = index + 1;
   return <View style={styles.card}>
@@ -71,7 +79,8 @@ export function DraftBlocker({ drafts }: { drafts: Draft[] }) {
   return <DraftNotice testID="syllabus-blocker">{message}</DraftNotice>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   card: { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.rule, borderRadius: 14, padding: theme.space.md, gap: theme.space.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
   title: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: '600', textAlignVertical: 'top' },

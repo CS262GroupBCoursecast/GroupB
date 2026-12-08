@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   capacity: number;
@@ -23,6 +23,8 @@ export function CapacityEditor({ capacity, onSave }: Props) {
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
 
   const open = () => {
     setText(String(capacity));
@@ -124,7 +126,8 @@ export function CapacityEditor({ capacity, onSave }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   line: {
     marginTop: theme.space.sm,
     flexDirection: 'row',

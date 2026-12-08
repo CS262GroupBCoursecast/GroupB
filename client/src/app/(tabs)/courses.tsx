@@ -14,7 +14,7 @@ import { SyllabusReminder } from '../../components/SyllabusReminder';
 import { confirmAction } from '../../lib/confirm';
 import { busyCourseCount, courseSpikes, LOOKAHEAD_WEEKS, upcomingSpikes } from '../../lib/difficulty';
 import { useSemester } from '../../state/semester-store';
-import { theme } from '../../theme';
+import { Theme, useStyles, useTheme } from '../../theme';
 
 /** A section's name with its symbol, and an optional line under it. */
 function SectionTitle({
@@ -26,6 +26,8 @@ function SectionTitle({
   title: string;
   note?: string;
 }) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.section}>
       <View style={styles.sectionRow}>
@@ -49,6 +51,8 @@ function SectionTitle({
  * (Option A, #96).
  */
 export default function CoursesScreen() {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   const router = useRouter();
   const { semester, fromServer, removeCourse } = useSemester();
   const [removeProblem, setRemoveProblem] = useState<string | null>(null);
@@ -76,7 +80,7 @@ export default function CoursesScreen() {
               onPress={() => router.push('/syllabus')}
               style={styles.add}
             >
-              <Ionicons name="add" size={18} color="#FFFFFF" />
+              <Ionicons name="add" size={18} color={theme.onAccent} />
               <Text style={styles.addText}>Syllabus</Text>
             </Pressable>
           }
@@ -129,12 +133,13 @@ export default function CoursesScreen() {
         {fromServer && <CalendarLinkCard />}
 
         <SyllabusReminder />
+
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
   content: { padding: theme.space.md, gap: theme.space.md, paddingBottom: theme.space.xl },
   problem: { color: theme.heavy, fontSize: 13 },
@@ -148,7 +153,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  addText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  addText: { color: theme.onAccent, fontWeight: '800', fontSize: 13 },
   section: { gap: 2, marginTop: theme.space.sm },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sectionTitle: { fontSize: 17, fontWeight: '800', color: theme.ink },

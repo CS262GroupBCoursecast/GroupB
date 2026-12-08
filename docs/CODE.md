@@ -507,7 +507,15 @@ Issue #238 (usability test 1) adds guidance in words only; the flow is unchanged
 
 ### `src/theme.ts`
 
-Colours and spacing in one object. `loadColor(hours, capacity)` maps a week's load band to its colour, and `categoryColor(category)` gives a category's colour (neutral when unknown). The three colour systems (interface, load bands, categories) are never mixed: no element takes colour from more than one. Every text colour (`ink`, `muted`, `faint`, `accent`) reaches the WCAG AA contrast of 4.5 to 1 on both `bg` and `surface`, and `contrast.test.ts` checks it.
+Colours and spacing. There are two palettes with the same names, `lightTheme` and `darkTheme` (#251); spacing, touch size and radius are shared. `useTheme()` returns the one that matches `useColorScheme()`: the phone's Light or Dark setting, or the student's in-app choice, which `state/appearance.tsx` hands to React Native with `Appearance.setColorScheme`. It changes while the app is open. Components never import the colours directly: each file has a `makeStyles(theme)` function outside the component, and the component calls `useStyles(makeStyles)`, which rebuilds the styles only when the theme changes. The plain `theme` export is the light palette, for tests. `loadColor(hours, capacity, theme)` maps a week's load band to that theme's colour, and `categoryColor(category)` gives a category's colour (the same in both, because the tiles carry white letters). `onAccent` and `onAccentSoft` are for text on the accent colour (buttons, the teal card): white in light, near-black in dark. The three colour systems (interface, load bands, categories) are never mixed. In both themes every text colour (`ink`, `muted`, `faint`, `accent`, and `heavy`, used for errors) reaches WCAG AA, 4.5 to 1, on `bg` and `surface`, and `onAccent` does on `accent`; `contrast.test.ts` checks it. `app.json` has `userInterfaceStyle: "automatic"`, without which the phone always reports Light, and `_layout.tsx` wraps the app in `AppearanceProvider` (outside the session, so the saved choice applies before Log in) and draws `<StatusBar style="auto" />`, which follows `useColorScheme()` and so the choice too.
+
+### `src/state/appearance.tsx`
+
+The student's choice of look (#251): `'system'` (Same as phone, the default), `'light'` or `'dark'`. It is applied with React Native's `Appearance.setColorScheme` (`'auto'` for Same as phone), so `useColorScheme()` reports it everywhere and the phone's own alerts, keyboard and date picker follow it too. That call does not exist on the web, which is fine because the app is for phones only. React Native forgets the override when the app closes, so `AppearanceProvider` saves each choice and applies the saved one at start; until it is read, or if it cannot be, the app follows the phone. It saves through an `AppearanceStorage` (`load`, `save`): SecureStore in the app, a stand-in in tests. A failed save still changes the look, it is only forgotten on restart. `useAppearance()` returns `'system'` when there is no provider, so screens rendered on their own in tests are unaffected.
+
+### `src/components/DarkModeSwitch.tsx`
+
+An on/off switch between light and dark (#251), with a sun on the left and a moon on the right; the one in use is filled in the accent colour. Screen readers hear "Dark mode, switch". It is drawn by `ScreenHeader` on the top line beside the eyebrow, so it is at the top of every tab and the empty screens. Its value is `theme.dark`: until the student touches it, it shows what the phone is set to. Turning it on or off calls `choose('dark')` or `choose('light')`.
 
 ---
 
@@ -632,7 +640,7 @@ The server does not require these scripts when running with
 ## Tests
 
 
-Client: 1280 passing tests across 70 suites. Server: 936 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December for #235). The model-client suite grew from 19 to 28 tests; no client code changed. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
+Client: 1523 passing tests across 89 suites. Server: 936 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December for #235). The model-client suite grew from 19 to 28 tests; no client code changed. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
 
 ```bash
 npm test                      # all of them

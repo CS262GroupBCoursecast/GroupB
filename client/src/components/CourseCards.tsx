@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CourseSpikeSummary } from '../lib/difficulty';
 import { Course, Semester } from '../lib/types';
 import { hoursLabel, weeklyLoad } from '../lib/workload';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 /** Height of the tallest bar in a course's strip. */
 const MINI_STRIP_HEIGHT = 28;
@@ -29,6 +29,8 @@ type Props = {
  * it says the peak in words, so colour is never the only signal.
  */
 export function CourseCards({ semester, summaries, onRemove }: Props) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
   return (
     <View testID="courses" style={styles.list}>
       {summaries.map((summary) => {
@@ -96,7 +98,8 @@ export function CourseCards({ semester, summaries, onRemove }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create(
+{
   list: { gap: theme.space.sm },
   remove: { ...theme.touchTarget, alignSelf: 'flex-end', paddingVertical: theme.space.xs },
   removeText: { fontSize: 12, fontWeight: '600', color: theme.muted },

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { startPhrase } from '../lib/tasks';
 import { CrunchWindow, WeekLoad } from '../lib/types';
 import { StartRecommendation, wholeHours } from '../lib/workload';
-import { theme } from '../theme';
+import { Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
   /** The next week over capacity, or null when every remaining week fits. */
@@ -23,9 +23,6 @@ type Props = {
   onOpenTask: (id: string) => void;
 };
 
-/** White at partial strength, for the quieter text on the teal card. */
-const ON_ACCENT_SOFT = 'rgba(255, 255, 255, 0.78)';
-
 /**
  * The one place on Forecast that tells the student what to do. It leads with
  * the action ("Start Midterm 1 in week 5."), then says why: the next week over
@@ -42,6 +39,8 @@ export function WallCard({
   onPlan,
   onOpenTask,
 }: Props) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   if (wall === null) {
     return (
       <View testID="crunch-summary" style={[styles.card, styles.clearCard]}>
@@ -65,7 +64,7 @@ export function WallCard({
   return (
     <View testID="crunch-summary" style={styles.card}>
       <View style={styles.eyebrowRow}>
-        <Ionicons name="flag" size={13} color={ON_ACCENT_SOFT} />
+        <Ionicons name="flag" size={13} color={theme.onAccentSoft} />
         <Text style={styles.eyebrow}>Next heavy week · week {wall.week}</Text>
       </View>
 
@@ -86,7 +85,7 @@ export function WallCard({
               : `in week ${recommendation.startWeek}`}
             .
           </Text>
-          <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+          <Ionicons name="chevron-forward" size={20} color={theme.onAccent} />
           </Pressable>
           <Text style={styles.why}>
             About {wholeHours(recommendation.task.estimatedHours ?? 0)} hours of work.
@@ -122,10 +121,10 @@ export function WallCard({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   recommendationLink: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   linkTitle: { flex: 1, textDecorationLine: 'underline' },
-  course: { color: ON_ACCENT_SOFT, fontSize: 13, fontWeight: '700' },
+  course: { color: theme.onAccentSoft, fontSize: 13, fontWeight: '700' },
   card: {
     backgroundColor: theme.accent,
     borderRadius: 14,
@@ -138,18 +137,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    color: ON_ACCENT_SOFT,
+    color: theme.onAccentSoft,
   },
   stack: { gap: 4 },
-  headline: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', lineHeight: 26 },
-  why: { fontSize: 13, color: ON_ACCENT_SOFT, lineHeight: 18 },
+  headline: { fontSize: 20, fontWeight: '800', color: theme.onAccent, lineHeight: 26 },
+  why: { fontSize: 13, color: theme.onAccentSoft, lineHeight: 18 },
   plan: {
     ...theme.touchTarget,
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.onAccent,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,

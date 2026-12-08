@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Task } from '../lib/types';
 import { hoursLabel } from '../lib/workload';
-import { theme } from '../theme';
+import { lightTheme, Theme, useStyles, useTheme } from '../theme';
 import { CategoryTile } from './CategoryTile';
 import { EstimateEditor } from './EstimateEditor';
 
@@ -45,6 +45,8 @@ export function TaskRow({
   onUndo,
   savingDone = false,
 }: Props) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   /** The line under the title: overdue, course, hours (or the estimate box), start now. */
   const meta = (estimateBox: React.ReactNode) => (
     <View style={styles.meta}>
@@ -144,9 +146,9 @@ export function TaskRow({
 }
 
 /** The category tile's width plus the gap after it, so lines under the title line up with it. */
-const TILE_INDENT = 32 + theme.space.sm;
+const TILE_INDENT = 32 + lightTheme.space.sm; // spacing is the same in light and dark
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   row: {
     backgroundColor: theme.surface,
     borderRadius: theme.radius,

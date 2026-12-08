@@ -3,13 +3,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { confirmAction } from '../lib/confirm';
 import { hasSample } from '../lib/sample';
 import { useSemester } from '../state/semester-store';
-import { theme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 /**
  * Says the semester on screen is the sample, with a way out of it (#262).
  * Shows nothing once the sample is gone, or with no server to clear it on.
  */
 export function SampleBanner() {
+  const styles = useStyles(makeStyles);
   const { semester, canClearSample, clearSample } = useSemester();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +57,7 @@ export function SampleBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: Theme) => StyleSheet.create({
   card: {
     backgroundColor: theme.accentSoft,
     padding: theme.space.md,
