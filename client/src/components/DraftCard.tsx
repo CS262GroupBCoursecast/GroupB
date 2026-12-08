@@ -22,8 +22,8 @@ export function DraftNotice({ children, testID, error = false }: {
 }
 
 /** A reviewable assignment. The caller still owns all editing and saving. */
-export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemove }: {
-  draft: Draft; index: number; error?: string | null; duplicateHint?: string;
+export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemove, disabled = false }: {
+  draft: Draft; index: number; disabled?: boolean; error?: string | null; duplicateHint?: string;
   onChange: (field: keyof Draft, value: string) => void; onRemove: () => void;
 }) {
   const styles = useStyles(makeStyles);
@@ -35,7 +35,7 @@ export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemo
       {/* Multiline only so a long title wraps. Return finishes editing, and a pasted
           line break becomes a space, so a title is always saved on one line. */}
       <TextInput testID={`draft-title-${index}`} accessibilityLabel={`Title of assignment ${number}`}
-        value={draft.title} onChangeText={(value) => onChange('title', value.replace(/[\r\n]+/g, ' '))}
+        editable={!disabled} value={draft.title} onChangeText={(value) => onChange('title', value.replace(/[\r\n]+/g, ' '))}
         multiline submitBehavior="blurAndSubmit" style={[styles.field, styles.title]} />
       <View accessible accessibilityRole="image"
         accessibilityLabel={`Assignment ${number}: ${ready ? 'ready to add' : 'needs review'}`}>
@@ -47,17 +47,17 @@ export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemo
       <View style={styles.fieldGroup}>
         <Text style={styles.label}>Week</Text>
         <TextInput testID={`draft-week-${index}`} accessibilityLabel={`Due week of assignment ${number}`}
-          value={draft.week} onChangeText={(value) => onChange('week', value)} keyboardType="number-pad"
+          editable={!disabled} value={draft.week} onChangeText={(value) => onChange('week', value)} keyboardType="number-pad"
           style={styles.field} />
       </View>
       <View style={styles.fieldGroup}>
         <Text style={styles.label}>Est. hours</Text>
         <TextInput testID={`draft-hours-${index}`} accessibilityLabel={`Estimated hours of assignment ${number}`}
-          value={draft.hours} onChangeText={(value) => onChange('hours', value)} placeholder="?"
+          editable={!disabled} value={draft.hours} onChangeText={(value) => onChange('hours', value)} placeholder="?"
           placeholderTextColor={theme.faint} keyboardType="decimal-pad" style={styles.field} />
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${draft.title || `assignment ${number}`}`}
-        onPress={onRemove} style={styles.remove}>
+        disabled={disabled} accessibilityState={{ disabled }} onPress={onRemove} style={styles.remove}>
         <Text style={styles.removeText}>Remove</Text>
       </Pressable>
     </View>
