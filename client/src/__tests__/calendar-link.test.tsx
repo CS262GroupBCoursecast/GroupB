@@ -41,7 +41,9 @@ async function renderCourses() {
       <CoursesScreen />
     </SemesterProvider>
   );
-  await screen.findByTestId('calendar-link');
+  // The first render of the whole Courses screen can pass findBy's default
+  // 1 second when the full suite runs in parallel, so allow longer.
+  await screen.findByTestId('calendar-link', {}, { timeout: 5000 });
 }
 
 const paste = (text: string) => fireEvent.changeText(screen.getByTestId('calendar-link-input'), text);
