@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useColorScheme } from 'react-native';
+import { useAppearance } from './state/appearance';
 import { Category } from './lib/categories';
 import { LoadBand, loadBand } from './lib/workload';
 
@@ -87,11 +88,16 @@ export const theme: Theme = lightTheme;
 
 /**
  * The theme to draw with (#251). useColorScheme reports the phone's Light or
- * Dark setting, or the student's choice in Appearance when they made one
- * (state/appearance.tsx sets it with Appearance.setColorScheme).
+ * Dark setting, unless the student chose Light or Dark in the app
+ * (state/appearance.tsx), which wins on phones and on the web.
  */
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? darkTheme : lightTheme;
+  const { choice } = useAppearance();
+  const phone = useColorScheme();
+  // The student's own choice wins, also on the web, where Appearance cannot
+  // be told it; "system" follows the phone (or the browser).
+  const scheme = choice === 'system' ? phone : choice;
+  return scheme === 'dark' ? darkTheme : lightTheme;
 }
 
 /**

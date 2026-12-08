@@ -8,6 +8,10 @@ import { Appearance } from 'react-native';
  * choice is handed to React Native's Appearance.setColorScheme: useColorScheme
  * (and so useTheme) then reports it, and the phone's own pieces drawn over the
  * app (alerts, the keyboard, the date picker) follow it too.
+ *
+ * React Native Web has no setColorScheme, so turning the switch on in the web
+ * build used to throw. useTheme now reads the choice from here as well, and
+ * the call is only made where it exists.
  */
 export type AppearanceChoice = 'system' | 'light' | 'dark';
 
@@ -31,9 +35,15 @@ export const deviceStorage: AppearanceStorage = {
   save: (value) => SecureStore.setItemAsync(KEY, value),
 };
 
-/** Tells React Native which look to use. "auto" removes any override. */
+/**
+ * Tells React Native which look to use, so the phone's own pieces follow it.
+ * "auto" removes any override. The web has no setColorScheme, so it is skipped
+ * there; useTheme reads the choice from AppearanceContext either way.
+ */
 function apply(choice: AppearanceChoice) {
-  Appearance.setColorScheme(choice === 'system' ? 'auto' : choice);
+  if (typeof Appearance.setColorScheme === 'function') {
+    Appearance.setColorScheme(choice === 'system' ? 'auto' : choice);
+  }
 }
 
 function isChoice(value: string | null): value is AppearanceChoice {
