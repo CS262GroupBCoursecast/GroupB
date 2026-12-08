@@ -48,7 +48,7 @@ describe('#263 Moodle course groups', () => {
       expect.objectContaining({ eventId: 'e1', courseId: 'c1' }),
       expect.objectContaining({ eventId: 'e2', courseId: 'c1' }),
       expect.objectContaining({ eventId: 'e3', courseId: 'c1' }),
-    ]);
+    ], [], []);
   });
   it('joins the catalog course and assigns all its events without importing them yet', async () => {
     await open();await chooseCatalog();
@@ -99,7 +99,7 @@ describe('#263 Moodle course groups', () => {
     await open();fireEvent.press(screen.getByRole('button', { name: 'Skip CS336-A FA26 for this import' }));
     expect(screen.queryByDisplayValue('Lab 1')).toBeNull();expect(screen.queryByDisplayValue('Lab 2')).toBeNull();
     expect(screen.getByText('Skipped CS336-A FA26 for this import.')).toBeTruthy();
-    await pressAdd();expect(add).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'e3', courseId: 'c1' })]);
+    await pressAdd();expect(add).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'e3', courseId: 'c1' })], [], []);
     expect(enroll).not.toHaveBeenCalled();expect(create).not.toHaveBeenCalled();
   });
   it('undoes a skip with edited drafts intact', async () => {
