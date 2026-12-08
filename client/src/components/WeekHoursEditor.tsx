@@ -23,6 +23,8 @@ type Props = {
  * the hours are saved, and a failed save leaves them as they were.
  */
 export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSaved }: Props) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -42,8 +44,6 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
     <Text testID="own-week-hours-saved" style={styles.note} accessibilityLiveRegion="polite">{saved.text}</Text>
   ) : null;
   const hours = ownHours ?? weeklyCapacity;
-  const theme = useTheme();
-  const styles = useStyles(makeStyles);
 
   const keep = async (value: number | null) => {
     setSaving(true);
