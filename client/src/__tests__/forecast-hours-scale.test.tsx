@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform, ScrollView, StyleSheet } from 'react-native';
 import Forecast from '../app/(tabs)/index';
 import { WeekHoursEditor } from '../components/WeekHoursEditor';
 import { WeekStrip } from '../components/WeekStrip';
@@ -151,6 +151,82 @@ describe('one-week save feedback', () => {
       expect(scroll).toHaveBeenCalledWith({ y: 120, animated: true });
     } finally {
       scroll.mockRestore();
+    }
+  });
+});
+
+/**
+ * Review of #241 (Codex New, 8 Dec): accessibilityLiveRegion only works on
+ * Android, so VoiceOver heard nothing after a save while the screen scrolled
+ * back to the chart. On iOS the message is now announced, queued after
+ * whatever VoiceOver is saying; on Android the live region still reads it.
+ */
+describe('one-week save feedback on VoiceOver', () => {
+  let announce: jest.SpyInstance;
+  beforeEach(() => {
+    // React Native's Jest setup already makes this a shared mock, so clear
+    // the calls left by earlier saves in this file.
+    announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => {});
+    announce.mockClear();
+  });
+  afterEach(() => announce.mockRestore());
+
+  const setWeek = async (props: React.ComponentProps<typeof WeekHoursEditor>, hours: string) => {
+    render(<WeekHoursEditor {...props} />);
+    fireEvent.press(screen.getByTestId('own-week-hours-change'));
+    fireEvent.changeText(screen.getByTestId('own-week-hours-input'), hours);
+    fireEvent.press(screen.getByTestId('own-week-hours-save'));
+    await act(async () => {});
+  };
+
+  it('announces a saved week on iOS', async () => {
+    await setWeek({ week: 9, weeklyCapacity: 15, ownHours: null, onSave: async () => {} }, '5');
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith("Saved. Week 9's line is now at 5 hours; the rest stay at 15.", { queue: true });
+  });
+
+  it('announces going back to the weekly number on iOS', async () => {
+    render(<WeekHoursEditor week={9} weeklyCapacity={15} ownHours={5} onSave={async () => {}} />);
+    fireEvent.press(screen.getByTestId('own-week-hours-clear'));
+    await act(async () => {});
+    expect(announce).toHaveBeenCalledWith('Saved. Week 9 uses your weekly 15 hours again.', { queue: true });
+  });
+
+  it('announces nothing when the save fails', async () => {
+    await setWeek({ week: 9, weeklyCapacity: 15, ownHours: null,
+      onSave: async () => { throw new Error('offline'); } }, '5');
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('announces nothing for an old save after a different week is selected', async () => {
+    let finish!: () => void;
+    const props = { week: 9, weeklyCapacity: 15, ownHours: 5,
+      onSave: () => new Promise<void>((resolve) => { finish = resolve; }) };
+    const view = render(<WeekHoursEditor {...props} />);
+    fireEvent.press(screen.getByTestId('own-week-hours-clear'));
+    view.rerender(<WeekHoursEditor {...props} week={10} />);
+    await act(async () => { finish(); });
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('announces nothing after the editor has closed', async () => {
+    let finish!: () => void;
+    const view = render(<WeekHoursEditor week={9} weeklyCapacity={15} ownHours={5}
+      onSave={() => new Promise<void>((resolve) => { finish = resolve; })} />);
+    fireEvent.press(screen.getByTestId('own-week-hours-clear'));
+    view.unmount();
+    await act(async () => { finish(); });
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('leaves Android to the live region, so it is not read twice', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      await setWeek({ week: 9, weeklyCapacity: 15, ownHours: null, onSave: async () => {} }, '5');
+      expect(announce).not.toHaveBeenCalled();
+      expect(screen.getByTestId('own-week-hours-saved').props.accessibilityLiveRegion).toBe('polite');
+    } finally {
+      os.restore();
     }
   });
 });

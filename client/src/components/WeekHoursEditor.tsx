@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { Theme, useStyles, useTheme } from '../theme';
 
@@ -53,9 +53,14 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
       await onSave(value);
       if (activeWeek.current !== week) return;
       setEditing(false);
-      setSaved({ week, text: value === null
+      const message = value === null
         ? `Saved. Week ${week} uses your weekly ${weeklyCapacity} hours again.`
-        : `Saved. Week ${week}'s line is now at ${value} hours; the rest stay at ${weeklyCapacity}.` });
+        : `Saved. Week ${week}'s line is now at ${value} hours; the rest stay at ${weeklyCapacity}.`;
+      setSaved({ week, text: message });
+      // accessibilityLiveRegion reads the message on Android only. On iOS,
+      // say it to VoiceOver, after whatever it is saying, as the screen
+      // scrolls back to the chart.
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
       onSaved?.();
     } catch {
       setProblem(`Could not save. Week ${week} still has ${hours} hours.`);
