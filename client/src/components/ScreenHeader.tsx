@@ -19,6 +19,11 @@ type Props = {
  * whatever belongs beside it. It replaces the plain navigation header so each
  * screen opens with a heading that says what it is for (Option A, #96).
  * The dark mode switch sits on the top line, beside the eyebrow (#251).
+ *
+ * The title has a line of its own. The week chip and the items beside it
+ * share the line under it and wrap when they do not fit, so they never
+ * squeeze the title: at 375 points, "Week 15 of 15" with Forecast's load
+ * pill, help and log-out buttons broke the title as "Forecas" / "t".
  */
 export function ScreenHeader({ eyebrow, title, week, right }: Props) {
   const styles = useStyles(makeStyles);
@@ -28,15 +33,19 @@ export function ScreenHeader({ eyebrow, title, week, right }: Props) {
         <Text style={styles.eyebrow}>{eyebrow}</Text>
         <DarkModeSwitch />
       </View>
-      <View style={styles.row}>
-        <View style={styles.text}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          {week !== undefined && <WeekChip week={week} />}
+      <Text accessibilityRole="header" style={styles.title}>
+        {title}
+      </Text>
+      {(week !== undefined || right !== undefined) && (
+        <View testID="screen-header-meta" style={styles.meta}>
+          {week !== undefined && (
+            <View>
+              <WeekChip week={week} />
+            </View>
+          )}
+          {right !== undefined && <View style={styles.right}>{right}</View>}
         </View>
-        {right !== undefined && <View style={styles.right}>{right}</View>}
-      </View>
+      )}
     </View>
   );
 }
@@ -44,13 +53,14 @@ export function ScreenHeader({ eyebrow, title, week, right }: Props) {
 const makeStyles = (theme: Theme) => StyleSheet.create({
   header: { paddingTop: theme.space.sm, gap: 2 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm },
-  row: {
+  meta: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: theme.space.sm,
+    columnGap: theme.space.sm,
+    rowGap: theme.space.xs,
   },
-  text: { flex: 1, gap: 2 },
   eyebrow: {
     flex: 1,
     fontSize: 11,
@@ -60,5 +70,5 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
     color: theme.muted,
   },
   title: { fontSize: 30, fontWeight: '800', color: theme.ink },
-  right: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingBottom: 4 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, marginLeft: 'auto' },
 });
