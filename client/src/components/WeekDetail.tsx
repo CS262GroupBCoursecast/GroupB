@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Course, Task } from '../lib/types';
 import { earlierStart } from '../lib/tasks';
 import { hoursLabel, WeekAssignment, wholeHours } from '../lib/workload';
-import { Theme, useStyles, useTheme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 type Props = {
   week: number;

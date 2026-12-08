@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { parseIsoDate } from '../lib/week';
-import { Theme, useStyles, useTheme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 type Props = {
   /** The date the semester begins, as YYYY-MM-DD, or null when none is set. */

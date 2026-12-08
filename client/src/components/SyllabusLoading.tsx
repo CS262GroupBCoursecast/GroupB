@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Theme, useStyles, useTheme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 export function SyllabusLoading({ message }: { message: string }) {
   const styles = useStyles(makeStyles);

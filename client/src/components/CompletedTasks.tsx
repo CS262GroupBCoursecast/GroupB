@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { use, useState } from 'react';
+import React, {useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Task } from '../lib/types';
 import { Theme, useStyles, useTheme } from '../theme';
