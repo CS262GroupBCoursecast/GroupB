@@ -273,6 +273,34 @@ describe('descriptions from the calendar (#248)', () => {
     expect(res.body.enrichments).toEqual([]);
   });
 
+  // #310: Moodle never overwrites what the student wrote.
+  it('offers no Moodle description for a task the student described themselves', async () => {
+    const { api } = await appWith(described('Build a responsive page layout.'));
+    await store.updateTask(userId, '336-2', { description: 'My own notes.' });
+    const res = await api.get('/calendar/events');
+    expect(res.body.enrichments).toEqual([]);
+    expect(res.body.proposals).toEqual([]);
+    expect((await store.getTask(userId, '336-2'))?.description).toBe('My own notes.');
+  });
+
+  it('keeps a Moodle description the student changed, and does not offer it again', async () => {
+    const { api } = await appWith(described('Build a responsive page layout.'));
+    await api.post('/calendar/events').send({ enrichments: [{ eventId: 'd1', taskId: '336-2' }] });
+    await store.updateTask(userId, '336-2', { description: 'Only the header part.' });
+    const res = await api.get('/calendar/events');
+    expect(res.body.enrichments).toEqual([]);
+    expect((await store.getTask(userId, '336-2'))?.description).toBe('Only the header part.');
+  });
+
+  it('does not offer a Moodle description again after the student cleared it', async () => {
+    const { api } = await appWith(described('Build a responsive page layout.'));
+    await api.post('/calendar/events').send({ enrichments: [{ eventId: 'd1', taskId: '336-2' }] });
+    await store.updateTask(userId, '336-2', { description: null });
+    const res = await api.get('/calendar/events');
+    expect(res.body.enrichments).toEqual([]);
+    expect((await store.getTask(userId, '336-2'))?.description).toBeUndefined();
+  });
+
   it('refuses an enrichment that names a task that is not the student’s (400)', async () => {
     const { api } = await appWith(described('x'));
     const res = await api.post('/calendar/events').send({ enrichments: [{ eventId: 'd1', taskId: 'nope' }] });

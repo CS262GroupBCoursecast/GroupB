@@ -69,9 +69,9 @@ function renderDetail(id: string, semester: Semester = wallSemester) {
 }
 
 /** The same, with the semester loaded from the (fake) server. */
-async function renderDetailFromServer(id: string) {
+async function renderDetailFromServer(id: string, semester: Semester = wallSemester) {
   mockParams = { id };
-  mockFetchSemester.mockResolvedValue(wallSemester);
+  mockFetchSemester.mockResolvedValue(semester);
   render(
     <SemesterProvider>
       <TaskDetailScreen />
@@ -416,6 +416,171 @@ describe('saving on the server', () => {
     pressSave();
     expect(screen.getByTestId('task-problem')).toBeTruthy();
     expect(mockUpdateTask).not.toHaveBeenCalled();
+  });
+});
+
+// #310: a student can add, change and clear an assignment's description.
+describe('the description (#310)', () => {
+  const midterm = wallSemester.tasks[1];
+  /** The sample with the midterm described. */
+  const described = (description: string): Semester => ({
+    ...wallSemester,
+    tasks: wallSemester.tasks.map((t) => (t.id === 'exam' ? { ...t, description } : t)),
+  });
+  const card = () => screen.getByTestId('task-description');
+  const input = () => screen.getByTestId('task-description-input');
+  const pressSaveDescription = () => fireEvent.press(screen.getByRole('button', { name: 'Save the description' }));
+
+  it('shows the description, with a button to edit it', () => {
+    renderDetail('exam', described('Chapters 1 to 4.'));
+    expect(card()).toHaveTextContent(/Chapters 1 to 4\./);
+    expect(screen.getByRole('button', { name: 'Edit the description' })).toBeTruthy();
+  });
+
+  it('says there is none, with a button to add one', () => {
+    renderDetail('exam');
+    expect(card()).toHaveTextContent(/No description yet/);
+    expect(screen.getByRole('button', { name: 'Add a description' })).toBeTruthy();
+    expect(screen.queryByTestId('task-description-input')).toBeNull();
+  });
+
+  it('adds one on the server, then shows it', async () => {
+    mockUpdateTask.mockResolvedValue({ ...midterm, description: 'Chapters 1 to 4.' });
+    await renderDetailFromServer('exam');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Add a description' }));
+    fireEvent.changeText(input(), '  Chapters 1 to 4. ');
+    pressSaveDescription();
+
+    expect(await screen.findByTestId('task-description-saved')).toHaveTextContent('Saved.');
+    expect(mockUpdateTask).toHaveBeenCalledWith('exam', { description: 'Chapters 1 to 4.' });
+    expect(card()).toHaveTextContent(/Chapters 1 to 4\./);
+    expect(screen.queryByTestId('task-description-input')).toBeNull();
+  });
+
+  it('starts the box at the whole description, even a long one', async () => {
+    const long = `${'word '.repeat(200)}end`;
+    await renderDetailFromServer('exam', described(long));
+    fireEvent.press(screen.getByRole('button', { name: 'Edit the description' }));
+    expect(input().props.value).toBe(long);
+    expect(input().props.multiline).toBe(true);
+  });
+
+  it('changes one, keeping its lines', async () => {
+    mockUpdateTask.mockResolvedValue({ ...midterm, description: 'Part A.\nPart B.' });
+    await renderDetailFromServer('exam', described('Chapters 1 to 4.'));
+
+    fireEvent.press(screen.getByRole('button', { name: 'Edit the description' }));
+    fireEvent.changeText(input(), 'Part A.\nPart B.');
+    pressSaveDescription();
+
+    await screen.findByTestId('task-description-saved');
+    expect(mockUpdateTask).toHaveBeenCalledWith('exam', { description: 'Part A.\nPart B.' });
+    expect(card()).toHaveTextContent(/Part A\.\s+Part B\./);
+  });
+
+  it('sends null to clear it when the box is emptied', async () => {
+    mockUpdateTask.mockResolvedValue(midterm);
+    await renderDetailFromServer('exam', described('Chapters 1 to 4.'));
+
+    fireEvent.press(screen.getByRole('button', { name: 'Edit the description' }));
+    fireEvent.changeText(input(), '   ');
+    pressSaveDescription();
+
+    await screen.findByTestId('task-description-saved');
+    expect(mockUpdateTask).toHaveBeenCalledWith('exam', { description: null });
+    expect(card()).toHaveTextContent(/No description yet/);
+  });
+
+  it('keeps a description added with no server on this device', async () => {
+    renderDetail('exam');
+    fireEvent.press(screen.getByRole('button', { name: 'Add a description' }));
+    fireEvent.changeText(input(), 'Chapters 1 to 4.');
+    pressSaveDescription();
+
+    expect(await screen.findByTestId('task-description-saved')).toBeTruthy();
+    expect(card()).toHaveTextContent(/Chapters 1 to 4\./);
+    expect(mockUpdateTask).not.toHaveBeenCalled();
+  });
+
+  it('Cancel puts back what was there and saves nothing', async () => {
+    await renderDetailFromServer('exam', described('Chapters 1 to 4.'));
+    fireEvent.press(screen.getByRole('button', { name: 'Edit the description' }));
+    fireEvent.changeText(input(), 'Something else');
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel editing the description' }));
+
+    expect(card()).toHaveTextContent(/Chapters 1 to 4\./);
+    expect(screen.queryByTestId('task-description-input')).toBeNull();
+    expect(mockUpdateTask).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Edit the description' }));
+    expect(input().props.value).toBe('Chapters 1 to 4.');
+  });
+
+  it('does not call the server when nothing changed', async () => {
+    await renderDetailFromServer('exam', described('Chapters 1 to 4.'));
+    fireEvent.press(screen.getByRole('button', { name: 'Edit the description' }));
+    fireEvent.changeText(input(), 'Chapters 1 to 4.  ');
+    pressSaveDescription();
+
+    expect(screen.queryByTestId('task-description-input')).toBeNull();
+    expect(mockUpdateTask).not.toHaveBeenCalled();
+  });
+
+  it('refuses more than 10,000 characters without calling the server', async () => {
+    await renderDetailFromServer('exam');
+    fireEvent.press(screen.getByRole('button', { name: 'Add a description' }));
+    fireEvent.changeText(input(), 'a'.repeat(10_001));
+    pressSaveDescription();
+
+    expect(screen.getByTestId('task-description-problem')).toHaveTextContent(
+      'Keep the description to 10,000 characters or fewer.'
+    );
+    expect(mockUpdateTask).not.toHaveBeenCalled();
+  });
+
+  it('keeps the old description and the typing, and says why, when saving fails', async () => {
+    mockUpdateTask.mockRejectedValue(new Error('Could not reach the server at http://x'));
+    await renderDetailFromServer('exam', described('Chapters 1 to 4.'));
+
+    fireEvent.press(screen.getByRole('button', { name: 'Edit the description' }));
+    fireEvent.changeText(input(), 'Chapters 5 to 8.');
+    pressSaveDescription();
+
+    expect(await screen.findByTestId('task-description-problem')).toHaveTextContent(
+      'Could not save, so nothing has changed. Could not reach the server at http://x'
+    );
+    expect(input().props.value).toBe('Chapters 5 to 8.');
+    expect(screen.queryByTestId('task-description-saved')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel editing the description' }));
+    expect(card()).toHaveTextContent(/Chapters 1 to 4\./);
+  });
+
+  it('says Saving… and cannot be pressed twice while it saves', async () => {
+    let finish: (value: Awaited<ReturnType<typeof updateTask>>) => void = () => {};
+    mockUpdateTask.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await renderDetailFromServer('exam');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Add a description' }));
+    fireEvent.changeText(input(), 'Chapters 1 to 4.');
+    pressSaveDescription();
+
+    expect(await screen.findByText('Saving…')).toBeTruthy();
+    pressSaveDescription();
+    expect(mockUpdateTask).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish({ ...midterm, description: 'Chapters 1 to 4.' }));
+    await waitFor(() => expect(screen.getByTestId('task-description-saved')).toBeTruthy());
+  });
+
+  it('leaves the description alone when the week or hours are saved', async () => {
+    mockUpdateTask.mockResolvedValue({ ...midterm, description: 'Chapters 1 to 4.', estimatedHours: 12 });
+    await renderDetailFromServer('exam', described('Chapters 1 to 4.'));
+    typeHours('12');
+    pressSave();
+    await screen.findByTestId('task-saved');
+    expect(mockUpdateTask).toHaveBeenCalledWith('exam', { estimatedHours: 12 });
+    expect(card()).toHaveTextContent(/Chapters 1 to 4\./);
   });
 });
 

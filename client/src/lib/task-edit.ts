@@ -42,3 +42,25 @@ export function checkTaskEdit(task: Task, text: TaskEditText): CheckedTaskEdit {
   if (hours.hours !== task.estimatedHours) change.estimatedHours = hours.hours;
   return { ok: true, change };
 }
+
+/**
+ * The longest description a student can save (#310), after trimming. Same as
+ * the server's MAX_DESCRIPTION_LENGTH, which refuses anything longer.
+ */
+export const MAX_DESCRIPTION_LENGTH = 10_000;
+
+export type CheckedDescription = { ok: true; change: TaskChange } | { ok: false; problem: string };
+
+/**
+ * Checks a description the student typed (#310). It is trimmed, and blank
+ * text clears it (null). The change is empty when the description is the
+ * same as before, so there is nothing to save.
+ */
+export function checkDescriptionEdit(task: Task, text: string): CheckedDescription {
+  const trimmed = text.trim();
+  if (trimmed.length > MAX_DESCRIPTION_LENGTH) {
+    return { ok: false, problem: `Keep the description to ${MAX_DESCRIPTION_LENGTH.toLocaleString('en-US')} characters or fewer.` };
+  }
+  const description = trimmed === '' ? null : trimmed;
+  return { ok: true, change: description === (task.description ?? null) ? {} : { description } };
+}

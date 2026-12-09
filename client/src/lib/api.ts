@@ -415,11 +415,13 @@ export type TaskChange = {
   /** null clears the hours. */
   estimatedHours?: number | null;
   dueWeek?: number;
+  /** What the assignment is about (#310). null clears it. */
+  description?: string | null;
 };
 
 /**
  * PATCH /tasks/:id. Saves a task's changed fields (done, hours, which null
- * clears, or due week) and returns the task as the server now holds
+ * clears, due week, or description, which null clears) and returns the task as the server now holds
  * it. Rejects with a message the user can read.
  */
 export async function updateTask(id: string, change: TaskChange): Promise<Task> {

@@ -6,7 +6,7 @@ import { CategoryTile } from '../../components/CategoryTile';
 import { HoursReview } from '../../components/HoursReview';
 import { CATEGORY_INFO, inferCategory } from '../../lib/categories';
 import { MAX_ESTIMATE_HOURS } from '../../lib/estimate';
-import { checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
+import { checkDescriptionEdit, checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
 import { Task, WEEKS_IN_SEMESTER } from '../../lib/types';
 import { capacityByWeek } from '../../lib/capacity';
 import { earlierStart } from '../../lib/tasks';
@@ -44,9 +44,10 @@ function hoursText(hours: number | null): string {
 }
 
 /**
- * A Moodle description shown on the details (#248). Some are pages long, so
- * the card shows the first part and says there is more. The text is Moodle's,
- * shown as it is: the app never rewrites it.
+ * A description shown on the details: from Moodle (#248), or typed by the
+ * student (#310). Some Moodle ones are pages long, so the card shows the first
+ * part and says there is more; editing shows all of it. The app never
+ * rewrites the text itself.
  */
 const MAX_DESCRIPTION_CHARS = 600;
 function descriptionText(description: string): string {
@@ -116,6 +117,12 @@ export default function TaskDetailScreen() {
   const [savingDone, setSavingDone] = useState(false);
   const [doneProblem, setDoneProblem] = useState<string | null>(null);
   const [showHoursReview, setShowHoursReview] = useState(false);
+  // #310: the description card, read or being edited.
+  const [editingDescription, setEditingDescription] = useState(false);
+  const [descriptionDraft, setDescriptionDraft] = useState('');
+  const [descriptionProblem, setDescriptionProblem] = useState<string | null>(null);
+  const [savingDescription, setSavingDescription] = useState(false);
+  const [descriptionSaved, setDescriptionSaved] = useState(false);
 
   if (task === undefined) {
     return (
@@ -163,6 +170,42 @@ export default function TaskDetailScreen() {
     }
   };
 
+  const editDescription = () => {
+    setDescriptionDraft(task.description ?? '');
+    setDescriptionProblem(null);
+    setDescriptionSaved(false);
+    setEditingDescription(true);
+  };
+
+  const cancelDescription = () => {
+    setDescriptionProblem(null);
+    setEditingDescription(false);
+  };
+
+  const saveDescription = async () => {
+    const checked = checkDescriptionEdit(task, descriptionDraft);
+    if (!checked.ok) {
+      setDescriptionProblem(checked.problem);
+      return;
+    }
+    setDescriptionProblem(null);
+    // The same as before: nothing to save.
+    if (Object.keys(checked.change).length === 0) {
+      setEditingDescription(false);
+      return;
+    }
+    setSavingDescription(true);
+    try {
+      await saveTask(task.id, checked.change);
+      setEditingDescription(false);
+      setDescriptionSaved(true);
+    } catch (error) {
+      setDescriptionProblem(`Could not save, so nothing has changed. ${(error as Error).message}`);
+    } finally {
+      setSavingDescription(false);
+    }
+  };
+
   const changeDone = async () => {
     setSavingDone(true);
     setDoneProblem(null);
@@ -202,12 +245,74 @@ export default function TaskDetailScreen() {
       </View>
 
       <View testID="task-description" style={styles.card}>
-        <Text style={styles.label}>What it is about</Text>
-        {task.description ? (
+        <View style={styles.cardHeader}>
+          <Text style={styles.label}>What it is about</Text>
+          {!editingDescription && (
+            <Pressable
+              testID="task-description-edit"
+              accessibilityRole="button"
+              accessibilityLabel={task.description ? 'Edit the description' : 'Add a description'}
+              onPress={editDescription}
+              hitSlop={8}
+            >
+              <Text style={styles.link}>{task.description ? 'Edit' : 'Add'}</Text>
+            </Pressable>
+          )}
+        </View>
+        {editingDescription ? (
+          <>
+            <TextInput
+              testID="task-description-input"
+              accessibilityLabel="Description"
+              value={descriptionDraft}
+              onChangeText={(value) => setDescriptionDraft(value)}
+              multiline
+              textAlignVertical="top"
+              placeholder="What the assignment asks for, or notes to yourself"
+              placeholderTextColor={theme.muted}
+              style={[styles.input, styles.descriptionInput, descriptionProblem !== null && styles.inputProblem]}
+            />
+            <Text style={styles.help}>Leave it empty to remove the description.</Text>
+            <View style={styles.row}>
+              <Pressable
+                testID="task-description-save"
+                accessibilityRole="button"
+                accessibilityLabel="Save the description"
+                accessibilityState={{ disabled: savingDescription }}
+                disabled={savingDescription}
+                onPress={saveDescription}
+                style={[styles.save, savingDescription && styles.saveOff]}
+              >
+                <Text style={styles.saveText}>{savingDescription ? 'Saving…' : 'Save'}</Text>
+              </Pressable>
+              <Pressable
+                testID="task-description-cancel"
+                accessibilityRole="button"
+                accessibilityLabel="Cancel editing the description"
+                accessibilityState={{ disabled: savingDescription }}
+                disabled={savingDescription}
+                onPress={cancelDescription}
+                style={[styles.cancel, savingDescription && styles.saveOff]}
+              >
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : task.description ? (
           <Text style={styles.description}>{descriptionText(task.description)}</Text>
         ) : (
           <Text style={styles.help}>
-            No description. Assignments imported from your Moodle calendar can show one.
+            No description yet. Add your own, or import your Moodle calendar to bring one in.
+          </Text>
+        )}
+        {descriptionProblem !== null && (
+          <Text testID="task-description-problem" accessibilityLiveRegion="polite" style={styles.problem}>
+            {descriptionProblem}
+          </Text>
+        )}
+        {descriptionSaved && !editingDescription && (
+          <Text testID="task-description-saved" accessibilityLiveRegion="polite" style={styles.saved}>
+            Saved.
           </Text>
         )}
       </View>
@@ -338,6 +443,18 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
     paddingVertical: theme.space.xs + 4,
   },
   saveOff: { opacity: 0.6 },
+  cancel: {
+    alignSelf: 'flex-start',
+    borderWidth: 1.5,
+    borderColor: theme.accent,
+    borderRadius: 999,
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.xs + 2.5,
+  },
+  cancelText: { fontSize: 14, fontWeight: '700', color: theme.accent },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  link: { fontSize: 14, fontWeight: '700', color: theme.accent },
+  descriptionInput: { minHeight: 120, lineHeight: 20 },
   saveText: { fontSize: 14, fontWeight: '700', color: theme.surface },
   help: { fontSize: 12, color: theme.muted },
   problem: { fontSize: 13, fontWeight: '600', color: theme.heavy },

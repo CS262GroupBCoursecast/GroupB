@@ -87,7 +87,7 @@ describe('PATCH /tasks/:id: nothing to update (TP-28)', () => {
   ])('refuses %s, and changes nothing', async (_case, body) => {
     const res = await patch(body);
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ error: 'Nothing to update: send done, estimatedHours or dueWeek' });
+    expect(res.body).toEqual({ error: 'Nothing to update: send done, estimatedHours, dueWeek or description' });
     expect((await api.get('/tasks/m-1')).body).toMatchObject({ title: 'Problem set 1', dueWeek: 3, estimatedHours: 3 });
   });
 
@@ -96,9 +96,74 @@ describe('PATCH /tasks/:id: nothing to update (TP-28)', () => {
     ['hours alone', { estimatedHours: 5 }],
     ['done alone', { done: true }],
     ['null hours alone, which clears them', { estimatedHours: null }],
+    ['a description alone', { description: 'Read chapter 4.' }],
+    ['a null description alone, which clears it', { description: null }],
   ])('accepts %s', async (_case, body) => {
     const res = await patch(body);
     expect(res.status).toBe(200);
+  });
+});
+
+// #310: a student can add, change and clear an assignment's description.
+describe('PATCH /tasks/:id: the description (#310)', () => {
+  it('adds one to a task that had none, and keeps it', async () => {
+    const res = await patch({ description: 'Problems 1 to 12 from chapter 3.' });
+    expect(res.status).toBe(200);
+    expect(res.body.description).toBe('Problems 1 to 12 from chapter 3.');
+    expect((await api.get('/tasks/m-1')).body.description).toBe('Problems 1 to 12 from chapter 3.');
+  });
+
+  it('changes one, keeping its lines', async () => {
+    await patch({ description: 'First try.' });
+    const res = await patch({ description: 'Part A: proofs.\nPart B: code.' });
+    expect(res.body.description).toBe('Part A: proofs.\nPart B: code.');
+  });
+
+  it('trims the spaces around it', async () => {
+    const res = await patch({ description: '  Read chapter 4.  \n' });
+    expect(res.body.description).toBe('Read chapter 4.');
+  });
+
+  it.each([
+    ['null', null],
+    ['an empty string', ''],
+    ['only spaces', '   \n  '],
+  ])('clears it when sent %s', async (_case, description) => {
+    await patch({ description: 'Read chapter 4.' });
+    const res = await patch({ description });
+    expect(res.status).toBe(200);
+    expect(res.body.description).toBeUndefined();
+    expect((await api.get('/tasks/m-1')).body.description).toBeUndefined();
+  });
+
+  it('accepts 10,000 characters', async () => {
+    const res = await patch({ description: 'a'.repeat(10_000) });
+    expect(res.status).toBe(200);
+    expect(res.body.description).toHaveLength(10_000);
+  });
+
+  it.each([
+    ['10,001 characters', 'a'.repeat(10_001)],
+    ['a number', 5],
+    ['a list', ['Read chapter 4.']],
+  ])('refuses %s, and changes nothing', async (_case, description) => {
+    await patch({ description: 'Read chapter 4.' });
+    const res = await patch({ description });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: 'description must be text of at most 10000 characters, or null' });
+    expect((await api.get('/tasks/m-1')).body.description).toBe('Read chapter 4.');
+  });
+
+  it('changes nothing when another field is bad', async () => {
+    const res = await patch({ description: 'Read chapter 4.', dueWeek: 99 });
+    expect(res.status).toBe(400);
+    expect((await api.get('/tasks/m-1')).body.description).toBeUndefined();
+  });
+
+  it('leaves the description alone when other fields change', async () => {
+    await patch({ description: 'Read chapter 4.' });
+    const res = await patch({ dueWeek: 4 });
+    expect(res.body.description).toBe('Read chapter 4.');
   });
 });
 
@@ -125,6 +190,13 @@ describe('the Supabase store sends every changed field', () => {
     const updates = calls.filter((c) => c.method === 'PATCH');
     expect(updates).toHaveLength(1);
     expect(updates[0].body).toEqual({ due_week: 4, estimated_hours: 5, done: true });
+  });
+
+  it('saves a description, and null to clear it (#310)', async () => {
+    await store().updateTask('alice', 'm-1', { description: 'Read chapter 4.' });
+    await store().updateTask('alice', 'm-1', { description: null });
+    const updates = calls.filter((c) => c.method === 'PATCH');
+    expect(updates.map((u) => u.body)).toEqual([{ description: 'Read chapter 4.' }, { description: null }]);
   });
 
   it('sends no update at all when nothing changes', async () => {
