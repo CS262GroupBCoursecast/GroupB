@@ -125,12 +125,13 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
         </Pressable>}
       </> : <>
         <Text style={styles.text}>Create a course only if it is not already in the catalog.</Text>
+        {/* The code box stays put, so a code that matches on the way to a longer one (CS 262 before CS 2620) never takes it away. */}
+        <TextInput accessibilityLabel="Course code" placeholder="Course code" value={code}
+          onChangeText={(text) => { version.current++; setMatches([]); setExisting(null); setCode(text); setError(null); }} editable={!busy && !disabled} autoCorrect={false} style={styles.input} />
         {joinTarget ? <>
           <Text style={styles.text}>That code already exists. Join this course?</Text>
           {courseRow(joinTarget)}
         </> : <>
-          <TextInput accessibilityLabel="Course code" placeholder="Course code" value={code}
-            onChangeText={(text) => { version.current++; setMatches([]); setCode(text); setError(null); }} editable={!busy && !disabled} autoCorrect={false} style={styles.input} />
           <Text style={styles.text}>Course name (optional)</Text>
           <TextInput accessibilityLabel="Course name (optional)" placeholder="e.g. Algorithms" value={name}
             onChangeText={(text) => { setName(text); setError(null); }} editable={!busy && !disabled} style={styles.input} />

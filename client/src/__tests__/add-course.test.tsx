@@ -115,6 +115,20 @@ it('offers Join for an existing code entered in the create form', async () => {
   expect(screen.getByLabelText('Join CS 300')).toBeTruthy();
   expect(screen.queryByLabelText('Course name (optional)')).toBeNull();
 });
+it('keeps the code box when a typed code matches on the way to a longer one', async () => {
+  mockFetch.mockResolvedValue(response(200, [{ ...course, enrolled: false }]));
+  setup();
+  fireEvent.press(screen.getByText('Create a new course'));
+  fireEvent.changeText(screen.getByLabelText('Course code'), 'CS 300');
+  await act(async () => { jest.advanceTimersByTime(250); });
+  expect(screen.getByLabelText('Join CS 300')).toBeTruthy();
+  mockFetch.mockResolvedValue(response(200, []));
+  fireEvent.changeText(screen.getByLabelText('Course code'), 'CS 3001');
+  await act(async () => { jest.advanceTimersByTime(250); });
+  expect(screen.getByLabelText('Course code').props.value).toBe('CS 3001');
+  expect(screen.queryByLabelText('Join CS 300')).toBeNull();
+  expect(screen.getByLabelText('Course name (optional)')).toBeTruthy();
+});
 it('says which field is missing instead of silently refusing to save', async () => {
   mockFetch.mockResolvedValueOnce(response(200, []));
   setup(); await search('CS 300');
