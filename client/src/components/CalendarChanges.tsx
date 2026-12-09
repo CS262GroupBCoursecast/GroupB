@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CalendarChange, settleCalendarChanges } from '../lib/api';
 import { Task } from '../lib/types';
 import { Theme, useStyles } from '../theme';
+import { BusyLabel } from './Busy';
 import { DraftNotice } from './DraftCard';
 
 type Props = {
@@ -27,13 +28,15 @@ function describe(change: CalendarChange): string {
 export function CalendarChanges({ changes, onSettled }: Props) {
   const styles = useStyles(makeStyles);
   const [shown, setShown] = useState(changes);
-  const [busy, setBusy] = useState(false);
+  /** Which button's save is running: accept or keep and an event id, or all. */
+  const [working, setWorking] = useState<string | null>(null);
+  const busy = working !== null;
   const [problem, setProblem] = useState<string | null>(null);
 
   if (shown.length === 0) return null;
 
-  const settle = async (accept: string[], keep: string[]) => {
-    setBusy(true);
+  const settle = async (accept: string[], keep: string[], button: string) => {
+    setWorking(button);
     setProblem(null);
     try {
       const result = await settleCalendarChanges({ accept, keep });
@@ -43,7 +46,7 @@ export function CalendarChanges({ changes, onSettled }: Props) {
     } catch (error) {
       setProblem(`Could not save, so nothing has changed. ${(error as Error).message}`);
     } finally {
-      setBusy(false);
+      setWorking(null);
     }
   };
 
@@ -63,20 +66,25 @@ export function CalendarChanges({ changes, onSettled }: Props) {
               }
               accessibilityState={{ disabled: busy }}
               disabled={busy}
-              onPress={() => settle([change.eventId], [])}
+              onPress={() => settle([change.eventId], [], `accept-${change.eventId}`)}
               style={[styles.button, busy && styles.off]}
             >
-              <Text style={styles.buttonText}>{change.kind === 'moved' ? `Move to week ${change.toWeek}` : 'Remove it'}</Text>
+              <BusyLabel
+                busy={working === `accept-${change.eventId}`}
+                label={change.kind === 'moved' ? `Move to week ${change.toWeek}` : 'Remove it'}
+                busyLabel="Saving…"
+                style={styles.buttonText}
+              />
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Keep ${change.title} as it is`}
               accessibilityState={{ disabled: busy }}
               disabled={busy}
-              onPress={() => settle([], [change.eventId])}
+              onPress={() => settle([], [change.eventId], `keep-${change.eventId}`)}
               style={styles.plain}
             >
-              <Text style={styles.plainText}>Keep mine</Text>
+              <BusyLabel busy={working === `keep-${change.eventId}`} label="Keep mine" busyLabel="Saving…" style={styles.plainText} />
             </Pressable>
           </View>
         </View>
@@ -87,10 +95,10 @@ export function CalendarChanges({ changes, onSettled }: Props) {
           accessibilityRole="button"
           accessibilityState={{ disabled: busy }}
           disabled={busy}
-          onPress={() => settle(shown.map((c) => c.eventId), [])}
+          onPress={() => settle(shown.map((c) => c.eventId), [], 'all')}
           style={styles.plain}
         >
-          <Text style={styles.plainText}>Accept all {shown.length}</Text>
+          <BusyLabel busy={working === 'all'} label={`Accept all ${shown.length}`} busyLabel="Saving…" style={styles.plainText} />
         </Pressable>
       )}
       {problem !== null && (

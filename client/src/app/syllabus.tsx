@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DraftBlocker, DraftCard, DraftNotice } from '../components/DraftCard';
-import { SyllabusLoading } from '../components/SyllabusLoading';
+import { BusyLabel, BusyPanel } from '../components/Busy';
 import { SectionHeader } from '../components/SectionHeader';
 import { EmptyAction, EmptyState } from '../components/EmptyState';
 import { addTasks, AiReading, extractSyllabusText, getAiStatus, readSyllabusWithAi } from '../lib/api';
@@ -298,7 +298,7 @@ export default function SyllabusScreen() {
       </Pressable>
 
       {reading && !aiBusy && (
-        <SyllabusLoading message="Reading the PDF. Please wait." />
+        <BusyPanel testID="syllabus-loading" message="Reading the PDF. Please wait." />
       )}
 
       {pdfError !== null && (
@@ -342,7 +342,7 @@ export default function SyllabusScreen() {
       </Pressable>
 
       {aiBusy && (
-        <SyllabusLoading message="Finding assignments in your syllabus." />
+        <BusyPanel testID="syllabus-loading" message="Finding assignments in your syllabus." />
       )}
 
       {aiBusy && (
@@ -445,7 +445,7 @@ export default function SyllabusScreen() {
             onPress={add}
             style={[styles.button, (saving || aiBusy) && styles.buttonOff]}
           >
-            <Text style={styles.buttonText}>Add to semester</Text>
+            <BusyLabel busy={saving} label="Add to semester" busyLabel="Adding…" style={styles.buttonText} />
           </Pressable>
           )}
 

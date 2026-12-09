@@ -3,6 +3,7 @@ import { LayoutChangeEvent, Pressable, StyleSheet, Text, TextInput, View } from 
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { SemesterStartPicker } from './SemesterStartPicker';
 import { Theme, useStyles, useTheme } from '../theme';
+import { BusyLabel } from './Busy';
 
 type Props = {
   /** The student's allocated time now (hours a week), put in the box to start with. */
@@ -167,7 +168,7 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
             onPress={saveStartDate}
             style={styles.button}
           >
-            <Text style={styles.buttonText}>{savingStart ? 'Saving…' : 'Save and continue'}</Text>
+            <BusyLabel busy={savingStart} label="Save and continue" busyLabel="Saving…" style={styles.buttonText} />
           </Pressable>
         </View>
       )}
@@ -209,7 +210,7 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
             onPress={saveHours}
             style={styles.button}
           >
-            <Text style={styles.buttonText}>{saving ? 'Saving…' : 'Save and continue'}</Text>
+            <BusyLabel busy={saving} label="Save and continue" busyLabel="Saving…" style={styles.buttonText} />
           </Pressable>
         </View>
       )}
