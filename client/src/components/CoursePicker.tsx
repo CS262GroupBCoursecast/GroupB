@@ -12,6 +12,10 @@ type Props = {
   disabled?: boolean;
 };
 
+function codeKey(code: string) {
+  return code.toUpperCase().replace(/[\s._-]/gu, '');
+}
+
 /** Shared catalog join/create flow; callers choose where the saved course goes next. */
 export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disabled = false }: Props) {
   const theme = useTheme();
@@ -34,12 +38,15 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
     return () => { mounted.current = false; };
   }, []);
 
+  const lookup = creating ? code : query;
+  const exactMatch = matches.find(course => codeKey(course.code) === codeKey(lookup));
+
   useEffect(() => {
     const current = version.current;
     let cancelled = false;
-    if (!query.trim() || creating) return;
+    if (!lookup.trim()) return;
     const timer = setTimeout(() => {
-      searchCatalog(query.trim()).then((courses) => {
+      searchCatalog(lookup.trim()).then((courses) => {
         if (!cancelled && mounted.current && version.current === current) setMatches(courses);
       }).catch((e: Error) => {
         if (!cancelled && mounted.current && version.current === current) setError(e.message);
@@ -48,7 +55,7 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
       });
     }, 250);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [query, creating]);
+  }, [lookup, creating]);
 
   function changeQuery(text: string) {
     version.current++;
@@ -95,6 +102,7 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
     );
   }
 
+  const joinTarget = existing ?? exactMatch;
   return (
     <View style={styles.content}>
       {!creating ? <>
@@ -108,7 +116,7 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
         {matches.map((course) => courseRow(course, course.enrolled))}
         {!searching && query.trim() !== '' && matches.length === 0 && !error &&
           <Text style={styles.note}>No matching courses.</Text>}
-        <Pressable accessibilityRole="button" disabled={busy || disabled} style={styles.button}
+        {!exactMatch && <Pressable accessibilityRole="button" disabled={busy || disabled} style={styles.button}
           onPress={() => {
             version.current++;
             setSearching(false);
@@ -118,16 +126,18 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
             setCreating(true);
           }}>
           <Text style={styles.buttonText}>Create a new course</Text>
-        </Pressable>
+        </Pressable>}
       </> : <>
         <Text style={styles.text}>Create a course only if it is not already in the catalog.</Text>
-        {existing ? <>
+        {/* The code box stays put, so a code that matches on the way to a longer one (CS 262 before CS 2620) never takes it away. */}
+        <TextInput accessibilityLabel="Course code" placeholder="Course code" value={code}
+          onChangeText={(text) => { version.current++; setMatches([]); setExisting(null); setCode(text); setError(null); }} editable={!busy && !disabled} autoCorrect={false} style={styles.input} />
+        {joinTarget ? <>
           <Text style={styles.text}>That code already exists. Join this course?</Text>
-          {courseRow(existing)}
+          {courseRow(joinTarget)}
         </> : <>
-          <TextInput accessibilityLabel="Course code" placeholder="Course code" value={code}
-            onChangeText={(text) => { setCode(text); setError(null); }} editable={!busy && !disabled} autoCorrect={false} style={styles.input} />
-          <TextInput accessibilityLabel="Course name" placeholder="Course name" value={name}
+          <Text style={styles.text}>Course name (optional)</Text>
+          <TextInput accessibilityLabel="Course name (optional)" placeholder="e.g. Algorithms" value={name}
             onChangeText={(text) => { setName(text); setError(null); }} editable={!busy && !disabled} style={styles.input} />
           <Text style={styles.note}>Code: up to 40 characters. Name: up to 200 characters.</Text>
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || disabled }}
@@ -135,9 +145,8 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
             onPress={() => {
               // Say what is missing rather than ignoring the tap.
               if (!code.trim()) { setError('Enter the course code to save it.'); return; }
-              if (!name.trim()) { setError('Enter the course name to save it.'); return; }
               void save(async () => {
-                const result = await createCourse({ code: code.trim(), name: name.trim() });
+                const result = await createCourse({ code: code.trim(), name: name.trim() || code.trim() });
                 if (result.created) return result.course;
                 if (mounted.current) setExisting(result.course);
                 return null;
@@ -148,6 +157,7 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
         </>}
         <Pressable accessibilityRole="button" disabled={busy || disabled} style={theme.touchTarget} onPress={() => {
           version.current++;
+          setMatches([]);
           setCreating(false);
           setExisting(null);
           setError(null);

@@ -670,7 +670,7 @@ The server does not require these scripts when running with
 ## Tests
 
 
-Client: 1619 passing tests across 95 suites (#307). Server: 936 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December for #235). The model-client suite grew from 19 to 28 tests; no client code changed. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
+Client: 1623 passing tests across 95 suites (#307). Server: 936 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December for #235). The model-client suite grew from 19 to 28 tests; no client code changed. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
 
 ```bash
 npm test                      # all of them
