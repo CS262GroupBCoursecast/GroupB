@@ -16,6 +16,7 @@ import { confirmAction } from '../../lib/confirm';
 import { busyCourseCount, courseSpikes, LOOKAHEAD_WEEKS, upcomingSpikes } from '../../lib/difficulty';
 import { useSemester } from '../../state/semester-store';
 import { Theme, useStyles, useTheme } from '../../theme';
+import { weeksIn } from '../../lib/types';
 
 /** A section's name with its symbol, and an optional line under it. */
 function SectionTitle({
@@ -74,6 +75,7 @@ export default function CoursesScreen() {
           eyebrow={`${semester.courses.length} courses · ${semester.label}`}
           title="Courses"
           week={semester.currentWeek}
+          weeks={weeksIn(semester)}
           right={
             <Pressable
               testID="go-to-syllabus"

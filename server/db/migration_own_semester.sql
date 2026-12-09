@@ -10,7 +10,8 @@ begin;
 create table if not exists student_settings (
   user_id             text primary key references "user" (id) on delete cascade,
   weekly_capacity     numeric not null check (weekly_capacity > 0),
-  semester_start_date date
+  semester_start_date date,
+  semester_weeks      int not null default 15 check (semester_weeks between 1 and 30)
 );
 
 alter table tasks add column if not exists user_id text references "user" (id) on delete cascade;

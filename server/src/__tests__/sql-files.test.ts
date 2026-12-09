@@ -133,7 +133,7 @@ describe('the Supabase store and the SQL agree', () => {
   it.each([
     ['course_checkins', ['user_id', 'course_id', 'answer', 'answered_at']],
     ['week_hours', ['user_id', 'week', 'hours']],
-    ['student_settings', ['user_id', 'weekly_capacity', 'semester_start_date']],
+    ['student_settings', ['user_id', 'weekly_capacity', 'semester_start_date', 'semester_weeks']],
   ])('%s has every column the store reads or writes', (table, columns) => {
     const body = tableBody(schema, table) ?? '';
     for (const column of columns) {
@@ -179,8 +179,8 @@ describe('the Supabase store and the SQL agree', () => {
     expect(tableBody(schema, 'course_checkins')).toMatch(/check \(answer in \('on-schedule', 'changed', 'none-of-these'\)\)/);
   });
 
-  it('the week hours limits match the code: weeks 1 to 15, hours 1 to 80', () => {
-    expect(tableBody(schema, 'week_hours')).toMatch(/check \(week between 1 and 15\)/);
+  it('the week hours limits match the code: weeks 1 to the longest semester (30, #320), hours 1 to 80', () => {
+    expect(tableBody(schema, 'week_hours')).toMatch(/check \(week between 1 and 30\)/);
     expect(tableBody(schema, 'week_hours')).toMatch(/check \(hours between 1 and 80\)/);
   });
 });
@@ -210,6 +210,19 @@ describe('student semester migration', () => {
     expect(start).toContain('alter table student_settings add column if not exists semester_start_date date;');
     expect(tableBody(schema, 'student_settings')).toMatch(/^semester_start_date\s/m);
     expect(tableBody(migration, 'student_settings')).toMatch(/^semester_start_date\s/m);
+  });
+  it('adds the semester length and widens every week to 30 on upgrade (#320)', () => {
+    const weeks = read('migration_320_semester_weeks.sql');
+    expect(weeks.trim()).toMatch(/^(--.*\n|\s)*begin;[\s\S]*commit;$/);
+    expect(weeks).toContain('alter table student_settings add column if not exists semester_weeks int not null default 15;');
+    expect(weeks).toContain('check (semester_weeks between 1 and 30)');
+    for (const [table, column] of [['tasks', 'due_week'], ['week_hours', 'week'], ['calendar_imports', 'due_week']]) {
+      expect(weeks).toContain(`alter table ${table} drop constraint if exists ${table}_${column}_check;`);
+      expect(weeks).toContain(`alter table ${table} add constraint ${table}_${column}_check check (${column} between 1 and 30);`);
+      expect(tableBody(schema, table)).toContain(`check (${column} between 1 and 30)`);
+    }
+    expect(tableBody(schema, 'student_settings')).toMatch(/^semester_weeks\s+int not null default 15 check \(semester_weeks between 1 and 30\)/m);
+    expect(tableBody(migration, 'student_settings')).toMatch(/^semester_weeks\s/m);
   });
   it('uses the same atomic sample function with student locking and restricted access', () => {
     const fn = (sql: string) => /create or replace function load_sample_semester[\s\S]*?\$\$;/.exec(sql)?.[0];
@@ -321,10 +334,10 @@ describe('migration_165_calendar_imports.sql (#165)', () => {
     }
   });
 
-  it('keeps one row per student and event, deleted with the student, with a week from 1 to 15', () => {
+  it('keeps one row per student and event, deleted with the student, with a week from 1 to the longest semester (30, #320)', () => {
     const body = tableBody(migration165, 'calendar_imports') ?? '';
     expect(body).toMatch(/user_id\s+text not null references "user" \("id"\) on delete cascade/);
-    expect(body).toMatch(/due_week\s+int not null check \(due_week between 1 and 15\)/);
+    expect(body).toMatch(/due_week\s+int not null check \(due_week between 1 and 30\)/);
     expect(body).toMatch(/primary key \(user_id, event_uid\)/);
   });
 

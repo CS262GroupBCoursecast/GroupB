@@ -26,7 +26,7 @@ export type Task = {
    * which is not a failure: the task shows a neutral tile and sorts normally.
    */
   category?: Category;
-  /** Week of the semester the task is due, 1-15. */
+  /** Week of the semester the task is due, 1 to 30. Past semesterWeeks when the semester was shortened later (#320). */
   dueWeek: number;
   /** How long we think it takes. null means nobody has estimated it. */
   estimatedHours: number | null;
@@ -49,7 +49,7 @@ export type Course = {
 
 export type Semester = {
   label: string;
-  /** Which week we are in right now, 1-15. */
+  /** Which week we are in right now, 1 to semesterWeeks. */
   currentWeek: number;
   /**
    * The day the student's semester began, as YYYY-MM-DD (#259), or null when
@@ -58,6 +58,8 @@ export type Semester = {
   semesterStartDate?: string | null;
   /** Hours per week the student says they have for school. */
   weeklyCapacity: number;
+  /** How many weeks the student's semester has, 1 to 30 (#320); 15 when they have not said. */
+  semesterWeeks?: number;
   courses: Course[];
   tasks: Task[];
 };

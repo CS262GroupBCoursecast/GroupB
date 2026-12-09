@@ -125,7 +125,7 @@ describe('#259: the Supabase store keeps the start date in student settings', ()
 
   it('keeps the saved capacity when only the date changes', async () => {
     const { store, upsert } = storeWithFakeDatabase(null, 12);
-    const saved = { label: 'Fall 2026', currentWeek: 3, semesterStartDate: '2026-09-02', weeklyCapacity: 12, courses: [], tasks: [] };
+    const saved = { label: 'Fall 2026', currentWeek: 3, semesterStartDate: '2026-09-02', weeklyCapacity: 12, semesterWeeks: 15, courses: [], tasks: [] };
     jest.spyOn(store, 'getSemester').mockResolvedValue(saved);
 
     await expect(store.updateSemester('student-a', { semesterStartDate: '2026-09-02' })).resolves.toEqual(saved);
@@ -138,7 +138,7 @@ describe('#259: the Supabase store keeps the start date in student settings', ()
   it('uses the default capacity when the student has no settings row yet', async () => {
     const { store, upsert } = storeWithFakeDatabase(null, null);
     jest.spyOn(store, 'getSemester').mockResolvedValue({
-      label: 'Fall 2026', currentWeek: 3, semesterStartDate: '2026-09-02', weeklyCapacity: 15, courses: [], tasks: [],
+      label: 'Fall 2026', currentWeek: 3, semesterStartDate: '2026-09-02', weeklyCapacity: 15, semesterWeeks: 15, courses: [], tasks: [],
     });
 
     await store.updateSemester('student-a', { semesterStartDate: '2026-09-02' });

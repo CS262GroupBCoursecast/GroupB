@@ -47,13 +47,14 @@ export function semesterStartFromDate(startDate: string): Date | null {
 
 /**
  * Which week today falls in, counted from the start date's Monday, clamped to
- * weeks 1 to 15. Null when the start date is not a real date.
+ * the semester's weeks (15 unless the student set another length, #320).
+ * Null when the start date is not a real date.
  */
-export function currentWeekFrom(startDate: string, today: Date): number | null {
+export function currentWeekFrom(startDate: string, today: Date, weeks: number = WEEKS_IN_SEMESTER): number | null {
   const start = semesterStartFromDate(startDate);
   if (start === null) return null;
   const week = Math.floor((today.getTime() - start.getTime()) / (7 * DAY_MS)) + 1;
-  return Math.min(Math.max(week, 1), WEEKS_IN_SEMESTER);
+  return Math.min(Math.max(week, 1), weeks);
 }
 
 /**
@@ -64,10 +65,10 @@ export function semesterStart(currentWeek: number, today: Date): Date {
   return new Date(mondayOf(today).getTime() - (currentWeek - 1) * 7 * DAY_MS);
 }
 
-/** The semester week a moment falls in, or null when it is outside weeks 1 to 15. */
-export function weekOf(moment: Date, start: Date): number | null {
+/** The semester week a moment falls in, or null when it is outside the semester's weeks (#320). */
+export function weekOf(moment: Date, start: Date, weeks: number = WEEKS_IN_SEMESTER): number | null {
   const week = Math.floor((moment.getTime() - start.getTime()) / (7 * DAY_MS)) + 1;
-  return week >= 1 && week <= WEEKS_IN_SEMESTER ? week : null;
+  return week >= 1 && week <= weeks ? week : null;
 }
 
 /** What the calendar import needs to know to find week 1. */

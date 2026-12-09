@@ -7,6 +7,8 @@ import { Theme, useStyles, useTheme } from '../theme';
 type Props = {
   /** The week of the semester we are in, from semester.currentWeek. */
   week: number;
+  /** How many weeks the semester has (#320), from weeksIn(semester). */
+  of?: number;
 };
 
 /**
@@ -14,8 +16,8 @@ type Props = {
  * (US-46, #161). It used to be a small grey line above the title, and a
  * first-time reader did not see it.
  */
-export function WeekChip({ week }: Props) {
-  const text = `Week ${week} of ${WEEKS_IN_SEMESTER}`;
+export function WeekChip({ week, of = WEEKS_IN_SEMESTER }: Props) {
+  const text = `Week ${week} of ${of}`;
   const styles = useStyles(makeStyles);
   const theme = useTheme(); 
   return (

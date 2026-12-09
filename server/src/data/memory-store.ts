@@ -5,6 +5,7 @@ import { DatabaseError } from './database-error';
 import type { Store, TaskFilters, TaskUpdates, NewReview, NewTask, SemesterUpdates } from './store';
 import { nextTaskId } from './task-ids';
 import { currentWeekFrom, parseIsoDate, semesterStartFromDate, weekOf } from '../weeks';
+import { WEEKS_IN_SEMESTER } from '../rules';
 import type { CalendarImport, CalendarEnrichment, CheckinAnswer, Review, Task } from '../types';
 
 /**
@@ -18,13 +19,19 @@ function requireCourse(courseId: string, action: string): void {
 }
 
 export class MemoryStore implements Store {
+async getSemesterWeeks(userId: string) {
+  return db.semesterWeeks.get(userId) ?? WEEKS_IN_SEMESTER;
+}
+
 async getSemester(userId: string) {
   const semesterStartDate = db.semesterStartDates.get(userId) ?? null;
-  const currentWeek = semesterStartDate ? currentWeekFrom(semesterStartDate, new Date()) ?? 1 : 1;
+  const semesterWeeks = await this.getSemesterWeeks(userId);
+  const currentWeek = semesterStartDate ? currentWeekFrom(semesterStartDate, new Date(), semesterWeeks) ?? 1 : 1;
   return {
     label: db.label,
     currentWeek,
     semesterStartDate,
+    semesterWeeks,
     weeklyCapacity: db.settings.get(userId) ?? DEFAULT_WEEKLY_CAPACITY,
     courses: await this.listCourses(userId),
     tasks: await this.listTasks(userId, {}),
@@ -33,15 +40,17 @@ async getSemester(userId: string) {
 
 async updateSemester(userId: string, updates: SemesterUpdates) {
   if (updates.weeklyCapacity !== undefined) db.settings.set(userId, updates.weeklyCapacity);
+  if (updates.semesterWeeks !== undefined) db.semesterWeeks.set(userId, updates.semesterWeeks);
   if (updates.semesterStartDate !== undefined) {
     if (updates.semesterStartDate === null) db.semesterStartDates.delete(userId);
     else if (updates.semesterStartDate !== db.semesterStartDates.get(userId)) {
       const start = semesterStartFromDate(updates.semesterStartDate);
+      const semesterWeeks = db.semesterWeeks.get(userId) ?? WEEKS_IN_SEMESTER;
       const tasks = new Map(db.tasks.filter(task => task.userId === userId).map(task => [task.id, task]));
       for (const row of Object.values(details.calendarImports[userId] ?? {})) {
         const task = tasks.get(row.taskId);
         const date = row.dueDate ? parseIsoDate(row.dueDate) : null;
-        const week = start && date ? weekOf(date, start) : null;
+        const week = start && date ? weekOf(date, start, semesterWeeks) : null;
         if (!task || week === null) continue;
         task.dueWeek = week;
         if (task.spreadWeeks !== undefined) task.spreadWeeks = Math.min(task.spreadWeeks, week);

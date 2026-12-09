@@ -42,7 +42,7 @@ export type Course = {
 
 export type Semester = {
   label: string;
-  /** Which week we are in right now, 1-15. */
+  /** Which week we are in right now, 1 to the semester's weeks. */
   currentWeek: number;
   /**
    * The day the student's semester began, as YYYY-MM-DD (#259), or null when
@@ -51,6 +51,8 @@ export type Semester = {
   semesterStartDate?: string | null;
   /** Hours per week the student says they have for school. */
   weeklyCapacity: number;
+  /** How many weeks the semester has, 1 to 30 (#320). Missing means 15; read it with weeksIn(). */
+  semesterWeeks?: number;
   /**
    * Weeks the student gave their own hours (#148), replacing weeklyCapacity
    * in those weeks. A week that is not listed uses weeklyCapacity.
@@ -79,5 +81,22 @@ export type CrunchWindow = {
   peakHours: number;
 };
 
-/** Weeks in a semester. Fixed for now; real dates arrive in phase 2. */
+/** Weeks in a semester when the student has not said otherwise (#320). */
 export const WEEKS_IN_SEMESTER = 15;
+
+/** #320: a semester can be anything from 1 to 30 weeks long. Same limits as the server. */
+export const MIN_SEMESTER_WEEKS = 1;
+export const MAX_SEMESTER_WEEKS = 30;
+
+/** How many weeks this semester has: the student's own length, or 15. */
+export function weeksIn(semester: Pick<Semester, 'semesterWeeks'>): number {
+  const weeks = semester.semesterWeeks;
+  return weeks !== undefined && Number.isInteger(weeks) && weeks >= MIN_SEMESTER_WEEKS && weeks <= MAX_SEMESTER_WEEKS
+    ? weeks
+    : WEEKS_IN_SEMESTER;
+}
+
+/** True when a task is due after the semester's last week, which happens when the semester was shortened (#320). */
+export function afterSemester(task: Pick<Task, 'dueWeek'>, semester: Pick<Semester, 'semesterWeeks'>): boolean {
+  return task.dueWeek > weeksIn(semester);
+}

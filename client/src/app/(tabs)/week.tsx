@@ -14,7 +14,7 @@ import { SummaryRow } from '../../components/SummaryRow';
 import { TaskRow } from '../../components/TaskRow';
 import { capacityByWeek } from '../../lib/capacity';
 import { groupThisWeek, startsNow } from '../../lib/tasks';
-import { Task } from '../../lib/types';
+import { Task, weeksIn, afterSemester } from '../../lib/types';
 import { hoursInWeek, weeklyLoad, wholeHours } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
 import { Theme, useStyles, useTheme } from '../../theme';
@@ -73,7 +73,7 @@ export default function WeekScreen() {
       setSavingDone((current) => current === taskId ? null : current);
     }
   };
-  const thisWeekHours = hoursInWeek(weeklyLoad(semester.tasks), semester.currentWeek);
+  const thisWeekHours = hoursInWeek(weeklyLoad(semester.tasks, weeksIn(semester)), semester.currentWeek);
   // #148: this week's own hours, if the student set some, or the weekly number.
   const thisWeekCapacity = capacityByWeek(semester)(semester.currentWeek);
   // Work due after next week is available on the upcoming assignments screen.
@@ -90,6 +90,7 @@ export default function WeekScreen() {
           eyebrow={semester.label}
           title="This week"
           week={semester.currentWeek}
+          weeks={weeksIn(semester)}
           right={<LoadPill hours={thisWeekHours} capacity={thisWeekCapacity} />}
         />
 
@@ -133,7 +134,8 @@ export default function WeekScreen() {
                       task={task}
                       courseCode={courseCode(task.courseId)}
                       overdueSince={overdue ? task.dueWeek : null}
-                      startNow={startsNow(task, semester.currentWeek, semester.weeklyCapacity)}
+                      startNow={!afterSemester(task, semester) && startsNow(task, semester.currentWeek, semester.weeklyCapacity)}
+                      afterSemester={afterSemester(task, semester)}
                       onDone={() => { void changeDone(task.id); }}
                       onEstimate={(hours) => saveTask(task.id, { estimatedHours: hours })}
                       onOpen={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}

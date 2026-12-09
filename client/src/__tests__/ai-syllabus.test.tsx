@@ -85,7 +85,7 @@ describe('with an AI on the server', () => {
 
     await pasteAndFind();
 
-    expect(readMock).toHaveBeenCalledWith(SYLLABUS);
+    expect(readMock).toHaveBeenCalledWith(SYLLABUS, 15); // with the semester's length (#320)
     expect(screen.getByText("Check each assignment's week and hours, and remove anything that isn't an assignment.")).toBeTruthy();
     // The AI path has no unread lines, so the folded row does not appear.
     expect(screen.queryByTestId('syllabus-unread')).toBeNull();
@@ -193,7 +193,7 @@ describe('with an AI on the server', () => {
       fireEvent.press(screen.getByTestId('syllabus-pdf'));
     });
 
-    expect(readMock).toHaveBeenCalledWith(SYLLABUS);
+    expect(readMock).toHaveBeenCalledWith(SYLLABUS, 15); // with the semester's length (#320)
     expect(screen.getByTestId('draft-title-1').props.value).toBe('Sprint 1 review');
     expect(screen.getByTestId('syllabus-input').props.value).toBe(SYLLABUS); // the text stays visible
   });

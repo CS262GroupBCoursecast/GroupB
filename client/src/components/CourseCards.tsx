@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CourseSpikeSummary } from '../lib/difficulty';
-import { Course, Semester } from '../lib/types';
+import { Course, Semester, weeksIn } from '../lib/types';
 import { hoursLabel, weeklyLoad } from '../lib/workload';
 import { Theme, useStyles, useTheme } from '../theme';
 
@@ -35,7 +35,7 @@ export function CourseCards({ semester, summaries, onRemove }: Props) {
     <View testID="courses" style={styles.list}>
       {summaries.map((summary) => {
         const { course } = summary;
-        const loads = weeklyLoad(semester.tasks.filter((task) => task.courseId === course.id));
+        const loads = weeklyLoad(semester.tasks.filter((task) => task.courseId === course.id), weeksIn(semester));
         const tallest = Math.max(1, ...loads.map((load) => load.hours));
         const spikeWeeks = new Set(summary.spikes.map((spike) => spike.week));
         const weeks = summary.spikes.map((spike) => spike.week);

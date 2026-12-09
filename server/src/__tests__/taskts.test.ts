@@ -104,7 +104,7 @@ describe("GET /tasks", () => {
 
   it.each([
     ["zero", "0"],
-    ["above maximum", "16"],
+    ["above the longest semester (#320)", "31"],
     ["spaces", "   "],
     ["decimal notation", "7.0"],
   ])("returns 400 when week is %s", async (_description, week) => {

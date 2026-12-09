@@ -6,7 +6,6 @@ import { CheckinCard } from '../../components/CheckinCard';
 import { ReminderCard } from '../../components/ReminderCard';
 import { EmptySemesterScreen } from '../../components/EmptyState';
 import { LoadPill } from '../../components/LoadPill';
-import { LogOutButton } from '../../components/LogOutButton';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SampleBanner } from '../../components/SampleBanner';
 import { SummaryRow } from '../../components/SummaryRow';
@@ -15,7 +14,6 @@ import { WeekDetail } from '../../components/WeekDetail';
 import { WeekHoursEditor } from '../../components/WeekHoursEditor';
 import { WeekFigures } from '../../components/WeekFigures';
 import { WeekStrip } from '../../components/WeekStrip';
-import { HelpButton } from '../../components/HelpButton';
 import {
   CalendarChanges,
   CheckinQuestion,
@@ -36,6 +34,7 @@ import {
 } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
 import { Theme, useStyles, useTheme } from '../../theme';
+import { weeksIn } from '../../lib/types';
 
 /** "2 changes and 1 new event", for the Moodle calendar row. */
 function calendarSummary({ changes, newEvents }: CalendarChanges): string {
@@ -126,7 +125,7 @@ export default function SemesterScreen() {
     return <EmptySemesterScreen title="Forecast" message="See how much schoolwork you have each week and plan ahead. Add courses and their syllabi to get started." />;
   }
 
-  const loads = weeklyLoad(semester.tasks);
+  const loads = weeklyLoad(semester.tasks, weeksIn(semester));
   const thisWeekHours = hoursInWeek(loads, semester.currentWeek);
   // #148: a week the student gave its own hours uses them; the rest use the weekly number.
   const capacityOf = capacityByWeek(semester);
@@ -134,7 +133,7 @@ export default function SemesterScreen() {
   const wall = nextWall(loads, capacityOf, semester.currentWeek);
   const period = wall && crunchPeriodAt(loads, capacityOf, wall.week);
   const recommendation =
-    wall && recommendStart(semester.tasks, wall.week, capacityOf(wall.week));
+    wall && recommendStart(semester.tasks, wall.week, capacityOf(wall.week), weeksIn(semester));
   // Which class the recommended assignment is for: "Midterm 1" alone could be any course.
   const courseLabel = (courseId: string | undefined) => {
     const course = semester.courses.find((c) => c.id === courseId);
@@ -161,13 +160,8 @@ export default function SemesterScreen() {
           eyebrow={semester.label}
           title="Forecast"
           week={semester.currentWeek}
-          right={
-            <>
-              <LoadPill hours={thisWeekHours} capacity={thisWeekCapacity} />
-               <HelpButton />
-              <LogOutButton />
-            </>
-          }
+          weeks={weeksIn(semester)}
+          right={<LoadPill hours={thisWeekHours} capacity={thisWeekCapacity} />}
         />
 
         <Text style={styles.forecastDescription}>
@@ -190,6 +184,7 @@ export default function SemesterScreen() {
         {question !== null && (
           <CheckinCard
             question={question}
+            weeks={weeksIn(semester)}
             tasks={semester.tasks.filter(
               (t) => t.courseId === question.courseId && !t.done && t.dueWeek >= semester.currentWeek
             )}
@@ -221,7 +216,7 @@ export default function SemesterScreen() {
           <WeekDetail
             week={openWeek}
             hours={hoursInWeek(loads, openWeek)}
-            assignments={assignmentsInWeek(semester.tasks, openWeek)}
+            assignments={assignmentsInWeek(semester.tasks, openWeek, weeksIn(semester))}
             unestimated={semester.tasks.filter(
               (task) => !task.done && task.estimatedHours === null && task.dueWeek === openWeek
             )}

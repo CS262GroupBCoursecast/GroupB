@@ -1,7 +1,7 @@
 import express from 'express';
 import type { Store } from '../data/store';
 import { fetchCalendar } from './fetch-calendar';
-import { isValidHours, WEEKS_IN_SEMESTER } from '../rules';
+import { isValidHours, isWeekIn } from '../rules';
 import { findChanges } from './changes';
 import { localCalendarDate, parseIcs, type CalendarEvent } from './ics';
 import { allowedCalendarHosts, checkCalendarLink } from './link';
@@ -127,7 +127,7 @@ export function calendarRouter(
       ...(await store.listCalendarEnrichments(userId)).map((row) => row.eventId),
     ]);
     const start = resolveSemesterStart(semester, now());
-    const built = buildProposals(calendar.events, semester.courses, semester.tasks, imported, start);
+    const built = buildProposals(calendar.events, semester.courses, semester.tasks, imported, start, semester.semesterWeeks);
     // Events the student removed while reviewing are not offered again (#254),
     // but are sent apart so the review screen can bring them back.
     const skips = new Set(await store.listCalendarSkips(userId));
@@ -152,9 +152,9 @@ export function calendarRouter(
     const imported = new Set(imports.map((row) => row.eventId));
     const skips = new Set(await store.listCalendarSkips(userId));
     res.json({
-      changes: findChanges(calendar.events, imports, semester.tasks, start),
+      changes: findChanges(calendar.events, imports, semester.tasks, start, semester.semesterWeeks),
       // A skipped event (#254) is not new: it was seen and removed.
-      newEvents: buildProposals(calendar.events, semester.courses, semester.tasks, imported, start).proposals.filter(
+      newEvents: buildProposals(calendar.events, semester.courses, semester.tasks, imported, start, semester.semesterWeeks).proposals.filter(
         (p) => !skips.has(p.eventId)
       ).length,
     });
@@ -181,7 +181,7 @@ export function calendarRouter(
     }
     const semester = await store.getSemester(userId);
     const imports = await store.listCalendarImports(userId);
-    const changes = findChanges(calendar.events, imports, semester.tasks, resolveSemesterStart(semester, now()));
+    const changes = findChanges(calendar.events, imports, semester.tasks, resolveSemesterStart(semester, now()), semester.semesterWeeks);
 
     const tasks = [];
     const removedTaskIds: string[] = [];
@@ -239,6 +239,7 @@ export function calendarRouter(
     const imported = new Set((await store.listCalendarImports(userId)).map((row) => row.eventId));
     const enriched = new Set((await store.listCalendarEnrichments(userId)).map((row) => row.eventId));
     const eventIds = new Set<string>();
+    const weeks = await store.getSemesterWeeks(userId);
 
     // Check every task before adding any, like POST /tasks.
     for (const [i, t] of taskList.entries()) {
@@ -260,8 +261,8 @@ export function calendarRouter(
         res.status(400).json({ error: `Task ${n}: title must name the assignment` });
         return;
       }
-      if (!Number.isInteger(t.dueWeek) || t.dueWeek < 1 || t.dueWeek > WEEKS_IN_SEMESTER) {
-        res.status(400).json({ error: `Task ${n}: dueWeek must be a whole number from 1 to ${WEEKS_IN_SEMESTER}` });
+      if (!isWeekIn(t.dueWeek, weeks)) {
+        res.status(400).json({ error: `Task ${n}: dueWeek must be a whole number from 1 to ${weeks}` });
         return;
       }
       const hours = t.estimatedHours ?? null;

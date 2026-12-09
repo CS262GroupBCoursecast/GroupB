@@ -1,4 +1,4 @@
--- #321: run after migration_165_calendar_imports and migration_259_semester_start.
+-- #321: run after migration_320_semester_weeks. Safe to rerun after the original #321 migration.
 begin;
 
 alter table calendar_imports add column if not exists due_date date;
@@ -29,8 +29,7 @@ begin
       and entry.user_id = task.user_id
       and entry.task_id = task.id
       and entry.due_date >= first_monday
-      -- #320: use the student's semester length once it is stored.
-      and (entry.due_date - first_monday) / 7 + 1 <= 15
+      and (entry.due_date - first_monday) / 7 + 1 <= new.semester_weeks
     returning entry.event_uid, task.due_week
   )
   update calendar_imports as entry

@@ -8,7 +8,7 @@ import { syllabusRouter } from './syllabus/routes';
 import { createModelClient } from './ai/model';
 import { aiRouter } from './ai/routes';
 import { DatabaseError } from './data/database-error';
-import { isValidHours, MAX_DESCRIPTION_LENGTH, MAX_WEEKLY_CAPACITY, WEEKS_IN_SEMESTER } from './rules';
+import { isValidHours, isValidSemesterWeeks, isWeekIn, MAX_DESCRIPTION_LENGTH, MAX_SEMESTER_WEEKS, MAX_WEEKLY_CAPACITY, MIN_SEMESTER_WEEKS } from './rules';
 import { isIsoDate } from './weeks';
 import type { Semester, WeekHours } from './types';
 import { checkinRouter } from './ai/checkin-routes';
@@ -132,18 +132,27 @@ app.post('/semester/sample/clear', async (_req, res) => {
 });
 
 /**
- * PATCH /semester (US-32, #259)
+ * PATCH /semester (US-32, #259, #320)
  * Body: { weeklyCapacity?: a whole number of hours from 1 to 80,
- *         semesterStartDate?: a YYYY-MM-DD date, or null to clear it }.
- * Saves the hours the student has each week and/or the day their semester
- * began, and returns the whole semester with them. 400 when neither field is
- * sent, or when a field is not in its range.
+ *         semesterStartDate?: a YYYY-MM-DD date, or null to clear it,
+ *         semesterWeeks?: a whole number of weeks from 1 to 30 }.
+ * Saves the hours the student has each week, the day their semester began
+ * and/or how many weeks it has, and returns the whole semester with them.
+ * 400 when no field is sent, or when a field is not in its range. A shorter
+ * semester keeps the assignments due after its new end.
  */
 app.patch('/semester', async (req, res) => {
-  const { weeklyCapacity, semesterStartDate } = req.body ?? {};
+  const { weeklyCapacity, semesterStartDate, semesterWeeks } = req.body ?? {};
 
-  if (weeklyCapacity === undefined && semesterStartDate === undefined) {
-    res.status(400).json({ error: 'Send weeklyCapacity, semesterStartDate, or both' });
+  if (weeklyCapacity === undefined && semesterStartDate === undefined && semesterWeeks === undefined) {
+    res.status(400).json({ error: 'Send weeklyCapacity, semesterStartDate or semesterWeeks' });
+    return;
+  }
+
+  if (semesterWeeks !== undefined && !isValidSemesterWeeks(semesterWeeks)) {
+    res.status(400).json({
+      error: `semesterWeeks must be a whole number of weeks from ${MIN_SEMESTER_WEEKS} to ${MAX_SEMESTER_WEEKS}`,
+    });
     return;
   }
 
@@ -179,7 +188,7 @@ app.patch('/semester', async (req, res) => {
       }
     }
   }
-  const semester = await store.updateSemester(userId, { weeklyCapacity, semesterStartDate });
+  const semester = await store.updateSemester(userId, { weeklyCapacity, semesterStartDate, semesterWeeks });
   res.json(await withWeekHours(userId, semester));
 });
 
@@ -188,13 +197,14 @@ app.patch('/semester', async (req, res) => {
  * Body: { hours: a whole number from 1 to 80, or null }.
  * Gives one week its own hours, replacing the weekly number that week, or
  * clears them with null so the weekly number applies again. Returns every
- * week that has its own hours, in order. 400 for a week outside 1 to 15 or
- * hours outside the weekly limits (US-32).
+ * week that has its own hours, in order. 400 for a week outside the
+ * student's semester (#320) or hours outside the weekly limits (US-32).
  */
 app.patch('/semester/weeks/:week', async (req, res) => {
   const week = Number(req.params.week);
-  if (!/^\d+$/.test(req.params.week) || week < 1 || week > WEEKS_IN_SEMESTER) {
-    res.status(400).json({ error: `week must be a whole number from 1 to ${WEEKS_IN_SEMESTER}` });
+  const weeks = await store.getSemesterWeeks(studentId(res));
+  if (!/^\d+$/.test(req.params.week) || !isWeekIn(week, weeks)) {
+    res.status(400).json({ error: `week must be a whole number from 1 to ${weeks}` });
     return;
   }
 
@@ -303,16 +313,17 @@ app.get('/tasks', async (req, res) => {
   let weekNumber: number | undefined;
   let doneValue: boolean | undefined;
 
-  // Accept only whole-number week values from 1 through 15.
+  // Accept only whole-number week values from 1 through the longest
+  // semester (#320): a task can be due after a shortened semester's end.
   if (week !== undefined) {
     if (typeof week !== 'string' || !/^[0-9]+$/.test(week)) {
-      res.status(400).json({ error: 'week must be a whole number from 1 to 15' });
+      res.status(400).json({ error: `week must be a whole number from 1 to ${MAX_SEMESTER_WEEKS}` });
       return;
     }
 
     const parsedWeek = Number(week);
-    if (!Number.isInteger(parsedWeek) || parsedWeek < 1 || parsedWeek > 15) {
-      res.status(400).json({ error: 'week must be a whole number from 1 to 15' });
+    if (!isWeekIn(parsedWeek, MAX_SEMESTER_WEEKS)) {
+      res.status(400).json({ error: `week must be a whole number from 1 to ${MAX_SEMESTER_WEEKS}` });
       return;
     }
 
@@ -339,7 +350,7 @@ app.get('/tasks', async (req, res) => {
 /**
  * PATCH /tasks/:id
  * Body: { done?: boolean, estimatedHours?: number (more than 0, up to 100) | null,
- *         dueWeek?: whole number from 1 to 15,
+ *         dueWeek?: whole number from 1 to the student's semester weeks (#320),
  *         description?: text of at most 10000 characters | null }.
  * The due week can be corrected on the task's details (US-44), and the
  * description added, changed or cleared (#310): it is trimmed, and blank
@@ -377,12 +388,12 @@ app.patch('/tasks/:id', async (req, res) => {
     res.status(400).json({ error: 'estimatedHours must be a number more than 0 and up to 100, or null' });
     return;
   }
-  if (
-    dueWeek !== undefined &&
-    (!Number.isInteger(dueWeek) || dueWeek < 1 || dueWeek > WEEKS_IN_SEMESTER)
-  ) {
-    res.status(400).json({ error: `dueWeek must be a whole number from 1 to ${WEEKS_IN_SEMESTER}` });
-    return;
+  if (dueWeek !== undefined) {
+    const weeks = await store.getSemesterWeeks(studentId(res));
+    if (!isWeekIn(dueWeek, weeks)) {
+      res.status(400).json({ error: `dueWeek must be a whole number from 1 to ${weeks}` });
+      return;
+    }
   }
   if (
     description !== undefined &&
@@ -462,7 +473,7 @@ app.get('/courses/:id/reviews', async (req, res) => {
 
 /**
  * POST /tasks
- * Body: { tasks: [{ courseId, title, dueWeek (1-15), estimatedHours (more than 0, up to 100, or null) }] }.
+ * Body: { tasks: [{ courseId, title, dueWeek (1 to the student's semester weeks, #320), estimatedHours (more than 0, up to 100, or null) }] }.
  * US-30: adds the assignments a student reviewed. All or nothing: if any task
  * is invalid, none are added. 201 with the new tasks, 400 with a message.
  */
@@ -474,6 +485,7 @@ app.post('/tasks', async (req, res) => {
   }
 
   const courseIds = new Set((await store.listCourses(studentId(res))).map((course) => course.id));
+  const weeks = await store.getSemesterWeeks(studentId(res));
 
   // Check every task before adding any (same idea as PATCH /tasks/:id).
   for (const [i, t] of tasks.entries()) {
@@ -489,8 +501,8 @@ app.post('/tasks', async (req, res) => {
       return;
     }
 
-    if (!Number.isInteger(t.dueWeek) || t.dueWeek < 1 || t.dueWeek > 15) {
-      res.status(400).json({ error: `Task ${n}: dueWeek must be a whole number from 1 to 15` });
+    if (!isWeekIn(t.dueWeek, weeks)) {
+      res.status(400).json({ error: `Task ${n}: dueWeek must be a whole number from 1 to ${weeks}` });
       return;
     }
 

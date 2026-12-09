@@ -31,6 +31,8 @@ export type SemesterUpdates = {
   weeklyCapacity?: number;
   /** The day the semester began, as YYYY-MM-DD, or null to clear it (#259). */
   semesterStartDate?: string | null;
+  /** How many weeks the semester has, 1 to 30 (#320). */
+  semesterWeeks?: number;
 };
 
 export type NewTask = {
@@ -49,6 +51,8 @@ export type NewReview = {
 
 export interface Store {
   getSemester(userId: string): Promise<Semester>;
+  /** How many weeks the student's semester has (#320): 15 until they set another length. */
+  getSemesterWeeks(userId: string): Promise<number>;
   /** Copies the sample only into an empty account; null means it already has data. */
   loadSample(userId: string): Promise<Semester | null>;
   /** Changes the student's settings and returns the semester with them. */

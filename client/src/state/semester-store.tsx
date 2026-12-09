@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { ErrorView, LoadingView } from '../components/ServerStatus';
-import { clearSampleSemester, fetchSemester, leaveCourse, loadSampleSemester, saveSemesterStartDate, saveWeekHours, saveWeeklyCapacity, TaskChange, updateTask } from '../lib/api';
-import { Course, Semester, Task, WeekHours } from '../lib/types';
+import { clearSampleSemester, fetchSemester, leaveCourse, loadSampleSemester, saveSemesterStartDate, saveSemesterWeeks, saveWeekHours, saveWeeklyCapacity, TaskChange, updateTask } from '../lib/api';
+import { Course, Semester, Task, WeekHours, weeksIn } from '../lib/types';
 import { currentWeekFrom } from '../lib/week';
 
 /**
@@ -60,6 +60,12 @@ type SemesterStore = {
    */
   setSemesterStartDate: (date: string) => Promise<void>;
   /**
+   * Saves how many weeks the semester has (#320), then keeps the current week
+   * inside it. Assignments past a shortened end stay. Rejects, changing
+   * nothing, when it could not be saved.
+   */
+  setSemesterWeeks: (weeks: number) => Promise<void>;
+  /**
    * Gives one week its own hours (#148), or clears them with null so the
    * weekly number applies again. Saves first, then uses them everywhere.
    * Rejects, changing nothing, when they could not be saved.
@@ -86,6 +92,11 @@ const keepStartDateOnDevice: SaveStartDate = async () => null;
 
 /** With the server, PATCH /semester saves the date and says what it holds. */
 const saveStartDateOnServer: SaveStartDate = (date) => saveSemesterStartDate(date);
+
+/** Keeps a semester length somewhere, and returns the length that was kept (#320). */
+type SaveWeeks = (weeks: number) => Promise<number>;
+const keepWeeksOnDevice: SaveWeeks = async (weeks) => weeks;
+const saveWeeksOnServer: SaveWeeks = (weeks) => saveSemesterWeeks(weeks);
 
 /** Keeps a task's changed fields somewhere, and returns the fields that were kept. */
 type SaveTask = (taskId: string, change: TaskChange) => Promise<TaskChange>;
@@ -144,6 +155,7 @@ export function SemesterProvider({
         initial={initial}
         saveCapacity={keepOnDevice}
         saveStartDate={keepStartDateOnDevice}
+        saveWeeks={keepWeeksOnDevice}
         persistTask={keepTaskOnDevice}
         saveWeek={keepWeekOnDevice}
         leave={leaveOnDevice}
@@ -190,6 +202,7 @@ function SemesterFromServer({ children }: { children: React.ReactNode }) {
       initial={semester}
       saveCapacity={saveWeeklyCapacity}
       saveStartDate={saveStartDateOnServer}
+      saveWeeks={saveWeeksOnServer}
       persistTask={saveTaskOnServer}
       saveWeek={saveWeekOnServer}
       leave={leaveOnServer}
@@ -208,6 +221,7 @@ function SemesterState({
   initial,
   saveCapacity,
   saveStartDate,
+  saveWeeks,
   persistTask,
   saveWeek,
   leave,
@@ -219,6 +233,7 @@ function SemesterState({
   initial: Semester;
   saveCapacity: SaveCapacity;
   saveStartDate: SaveStartDate;
+  saveWeeks: SaveWeeks;
   persistTask: SaveTask;
   saveWeek: SaveWeek;
   leave: LeaveCourse;
@@ -239,7 +254,7 @@ function SemesterState({
     const refresh = () =>
       setSemester((current) => {
         if (!current.semesterStartDate) return current;
-        const week = currentWeekFrom(current.semesterStartDate, new Date());
+        const week = currentWeekFrom(current.semesterStartDate, new Date(), weeksIn(current));
         return week === null || week === current.currentWeek ? current : { ...current, currentWeek: week };
       });
     refresh();
@@ -342,8 +357,19 @@ function SemesterState({
           setSemester((current) => saved ?? {
             ...current,
             semesterStartDate: date,
-            currentWeek: currentWeekFrom(date, new Date()) ?? current.currentWeek,
+            currentWeek: currentWeekFrom(date, new Date(), weeksIn(current)) ?? current.currentWeek,
           });
+        },
+        // Saved first too; then the week is worked out again inside the new length.
+        setSemesterWeeks: async (weeks: number) => {
+          const kept = await saveWeeks(weeks);
+          setSemester((current) => ({
+            ...current,
+            semesterWeeks: kept,
+            currentWeek: current.semesterStartDate
+              ? currentWeekFrom(current.semesterStartDate, new Date(), kept) ?? Math.min(current.currentWeek, kept)
+              : Math.min(current.currentWeek, kept),
+          }));
         },
         // Saved first too, so a week's line only moves to hours that were kept.
         setWeekHours: async (week: number, hours: number | null) => {
@@ -352,7 +378,7 @@ function SemesterState({
         },
       };
     },
-    [semester, saveCapacity, saveStartDate, persistTask, saveWeek, leave, fetchSample, clearSampleOnServer, loadingSample, sampleError, fromServer]
+    [semester, saveCapacity, saveStartDate, saveWeeks, persistTask, saveWeek, leave, fetchSample, clearSampleOnServer, loadingSample, sampleError, fromServer]
   );
 
   return (

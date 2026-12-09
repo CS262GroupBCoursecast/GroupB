@@ -171,6 +171,17 @@ describe('POST /calendar/events', () => {
     expect((await api.get('/calendar/changes')).body.changes).toEqual([]);
   });
 
+  it.each([[20, 17], [12, 4]])('reflows within the saved %i-week semester', async (semesterWeeks, expectedWeek) => {
+    const { api } = await appWith();
+    const created = await api.post('/calendar/events').send({ tasks: [lab9] });
+    expect(created.status).toBe(201);
+    const [task] = created.body.tasks;
+
+    const saved = await store.updateSemester(userId, { semesterStartDate: '2026-08-03', semesterWeeks });
+    expect(saved.tasks.find(row => row.id === task.id)?.dueWeek).toBe(expectedWeek);
+    expect((await store.listCalendarImports(userId))[0].dueWeek).toBe(expectedWeek);
+  });
+
   it('saves a reviewed task without a due date when Moodle is unreachable', async () => {
     const { api, fetchFn } = await appWith();
     expect((await api.get('/calendar/events')).status).toBe(200);

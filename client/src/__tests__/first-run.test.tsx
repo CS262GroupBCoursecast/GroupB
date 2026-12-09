@@ -6,7 +6,8 @@ import RootLayout from '../app/_layout';
 import TabsLayout from '../app/(tabs)/_layout';
 import LoginScreen from '../app/login';
 import WelcomeScreen from '../app/welcome';
-import { HelpButton } from '../components/HelpButton';
+import { SettingsButton } from '../components/SettingsButton';
+import SettingsScreen from '../app/settings';
 import { saveSemesterStartDate, saveWeeklyCapacity } from '../lib/api';
 import { Auth, AuthResult, RestoredSession } from '../lib/auth';
 import { useSemester } from '../state/semester-store';
@@ -67,14 +68,14 @@ beforeEach(() => {
   (saveWeeklyCapacity as jest.Mock).mockClear();
 });
 
-/** Stands in for Forecast: shows the hours a week, with the real Help button. */
+/** Stands in for Forecast: shows the hours a week, with the real Settings button (#315). */
 function ForecastStandIn() {
   const { semester } = useSemester();
   return (
     <>
       <Text>Forecast: {semester.weeklyCapacity} hours a week</Text>
       <Text testID="first-task-week">{semester.tasks[0]?.dueWeek}</Text>
-      <HelpButton />
+      <SettingsButton />
     </>
   );
 }
@@ -85,6 +86,7 @@ function renderApp() {
     _layout: RootLayout,
     login: LoginScreen,
     welcome: WelcomeScreen,
+    settings: SettingsScreen,
     '(tabs)/_layout': TabsLayout,
     '(tabs)/index': ForecastStandIn,
     '(tabs)/week': () => <Text>This week</Text>,
@@ -109,9 +111,10 @@ function logIn() {
 
 /** Picks the start date on step 2 and moves to the hours step (#259). */
 async function passStartDate() {
-  fireEvent.press(await screen.findByTestId('mock-date-picker'));
+  fireEvent.press(await screen.findByTestId('semester-start-button'));
+  fireEvent.press(screen.getByTestId('mock-date-picker'));
   fireEvent.press(screen.getByTestId('welcome-save-start'));
-  await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 3 of 4'));
+  await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 3 of 4'));
 }
 
 describe('First run (US-47)', () => {
@@ -151,6 +154,7 @@ describe('First run (US-47)', () => {
   it('does not show the account line when Help reopens welcome after sign-up', async () => {
     await renderApp(); signUp();
     fireEvent.press(await screen.findByTestId('welcome-skip'));
+    fireEvent.press(await screen.findByTestId('open-settings'));
     fireEvent.press(await screen.findByTestId('open-welcome'));
     await screen.findByTestId('welcome');
     expect(screen.queryByText('Your account: new@example.edu')).toBeNull();
@@ -216,9 +220,10 @@ describe('First run (US-47)', () => {
     expect(app.getPathname()).toBe('/add-course');
   });
 
-  it('opens again from Help, for any student', async () => {
+  it('opens again from How Crunch Week works in Settings, for any student', async () => {
     const app = await renderApp();
     logIn();
+    fireEvent.press(await screen.findByTestId('open-settings'));
     fireEvent.press(await screen.findByTestId('open-welcome'));
 
     expect(await screen.findByTestId('welcome')).toBeTruthy();

@@ -23,7 +23,7 @@ create table if not exists calendar_imports (
   user_id   text not null references "user" ("id") on delete cascade,
   event_uid text not null check (length(btrim(event_uid)) > 0),
   task_id   text not null,
-  due_week  int not null check (due_week between 1 and 15),
+  due_week  int not null check (due_week between 1 and 30),
   primary key (user_id, event_uid)
 );
 

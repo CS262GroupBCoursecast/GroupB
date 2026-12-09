@@ -37,7 +37,7 @@ export function fromReading(assignment: AiAssignment): Draft {
 }
 
 /** Checks one reviewed assignment. The first problem found is the message. */
-export function checkDraft(draft: Draft): CheckedDraft {
+export function checkDraft(draft: Draft, weeks: number = WEEKS_IN_SEMESTER): CheckedDraft {
   const title = draft.title.trim();
   if (title === '') {
     return { ok: false, error: 'Give the assignment a title.' };
@@ -45,8 +45,8 @@ export function checkDraft(draft: Draft): CheckedDraft {
 
   const week = draft.week.trim();
   const dueWeek = Number(week);
-  if (!/^\d+$/.test(week) || dueWeek < 1 || dueWeek > WEEKS_IN_SEMESTER) {
-    return { ok: false, error: `The week must be a whole number from 1 to ${WEEKS_IN_SEMESTER}.` };
+  if (!/^\d+$/.test(week) || dueWeek < 1 || dueWeek > weeks) {
+    return { ok: false, error: `The week must be a whole number from 1 to ${weeks}.` };
   }
 
   const hours = parseEstimate(draft.hours);
