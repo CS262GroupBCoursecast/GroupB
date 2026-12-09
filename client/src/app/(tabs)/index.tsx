@@ -6,7 +6,6 @@ import { CheckinCard } from '../../components/CheckinCard';
 import { ReminderCard } from '../../components/ReminderCard';
 import { EmptySemesterScreen } from '../../components/EmptyState';
 import { LoadPill } from '../../components/LoadPill';
-import { LogOutButton } from '../../components/LogOutButton';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { SampleBanner } from '../../components/SampleBanner';
 import { SummaryRow } from '../../components/SummaryRow';
@@ -15,7 +14,6 @@ import { WeekDetail } from '../../components/WeekDetail';
 import { WeekHoursEditor } from '../../components/WeekHoursEditor';
 import { WeekFigures } from '../../components/WeekFigures';
 import { WeekStrip } from '../../components/WeekStrip';
-import { HelpButton } from '../../components/HelpButton';
 import {
   CalendarChanges,
   CheckinQuestion,
@@ -161,13 +159,7 @@ export default function SemesterScreen() {
           eyebrow={semester.label}
           title="Forecast"
           week={semester.currentWeek}
-          right={
-            <>
-              <LoadPill hours={thisWeekHours} capacity={thisWeekCapacity} />
-               <HelpButton />
-              <LogOutButton />
-            </>
-          }
+          right={<LoadPill hours={thisWeekHours} capacity={thisWeekCapacity} />}
         />
 
         <Text style={styles.forecastDescription}>

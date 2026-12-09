@@ -65,6 +65,7 @@ function RootNavigator() {
         <Stack.Screen name="calendar" options={{ title: 'Moodle calendar', headerBackTitle: 'Back' }} />
         <Stack.Screen name="calendar-link" options={{ title: 'Link Moodle calendar', headerBackTitle: 'Back' }} />
         {/* US-47: the welcome draws its own Skip, so it needs no header. */}
+        <Stack.Screen name="settings" options={{ title: 'Settings', headerBackTitle: 'Back' }} />
         <Stack.Screen name="welcome" options={{ headerShown: false, presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
