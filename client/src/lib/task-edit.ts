@@ -25,11 +25,11 @@ export function editTextFor(task: Task): TaskEditText {
  * The change holds only the fields that differ from the task, so an empty
  * change means there is nothing to save.
  */
-export function checkTaskEdit(task: Task, text: TaskEditText): CheckedTaskEdit {
+export function checkTaskEdit(task: Task, text: TaskEditText, weeks: number = WEEKS_IN_SEMESTER): CheckedTaskEdit {
   const weekText = text.dueWeek.trim();
   const dueWeek = Number(weekText);
-  if (!/^\d+$/.test(weekText) || dueWeek < 1 || dueWeek > WEEKS_IN_SEMESTER) {
-    return { ok: false, problem: `The due week must be a whole number from 1 to ${WEEKS_IN_SEMESTER}.` };
+  if (!/^\d+$/.test(weekText) || dueWeek < 1 || dueWeek > weeks) {
+    return { ok: false, problem: `The due week must be a whole number from 1 to ${weeks}.` };
   }
 
   const hours = parseEstimate(text.hours);

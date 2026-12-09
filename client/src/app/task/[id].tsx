@@ -8,7 +8,7 @@ import { HoursReview } from '../../components/HoursReview';
 import { CATEGORY_INFO, inferCategory } from '../../lib/categories';
 import { MAX_ESTIMATE_HOURS } from '../../lib/estimate';
 import { checkDescriptionEdit, checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
-import { Task, WEEKS_IN_SEMESTER } from '../../lib/types';
+import { afterSemester, Task, weeksIn } from '../../lib/types';
 import { capacityByWeek } from '../../lib/capacity';
 import { earlierStart } from '../../lib/tasks';
 import { hoursLabel, wholeHours } from '../../lib/workload';
@@ -27,7 +27,9 @@ function Detail({ label, value, testID }: { label: string; value: string; testID
 }
 
 /** The due week, and whether it has passed with the work not done. */
-function dueText(task: Task, currentWeek: number): string {
+function dueText(task: Task, currentWeek: number, weeks: number): string {
+  // #320: a shortened semester keeps the work due after its end, and says so.
+  if (afterSemester(task, { semesterWeeks: weeks })) return `Week ${task.dueWeek} · after the semester`;
   const overdue = !task.done && task.dueWeek < currentWeek;
   return `Week ${task.dueWeek}${overdue ? ' · overdue' : ''}`;
 }
@@ -139,7 +141,8 @@ export default function TaskDetailScreen() {
   ? undefined
   : CATEGORY_INFO[category].label;
   const spread = spreadText(task);
-  const start = earlierStart(task, capacityByWeek(semester)(task.dueWeek));
+  // Work after the semester has no start week to plan (#320).
+  const start = afterSemester(task, semester) ? null : earlierStart(task, capacityByWeek(semester)(task.dueWeek));
 
   const type = (field: keyof TaskEditText) => (value: string) => {
     setText((current) => ({ ...current, [field]: value }));
@@ -147,7 +150,7 @@ export default function TaskDetailScreen() {
   };
 
   const save = async () => {
-    const checked = checkTaskEdit(task, text);
+    const checked = checkTaskEdit(task, text, weeksIn(semester));
     if (!checked.ok) {
       setSaved(false);
       setProblem(checked.problem);
@@ -235,7 +238,7 @@ export default function TaskDetailScreen() {
       </View>
 
       <View style={styles.card}>
-        <Detail testID="task-due" label="Due" value={dueText(task, semester.currentWeek)} />
+        <Detail testID="task-due" label="Due" value={dueText(task, semester.currentWeek, weeksIn(semester))} />
         {start !== null && <Detail testID="task-start" label="Start" value={start <= semester.currentWeek ? 'Now' : `Week ${start}`} />}
         {spread !== null && <Detail testID="task-spread" label="Worked on" value={spread} />}
         {kind !== undefined && (
@@ -368,7 +371,7 @@ export default function TaskDetailScreen() {
         </View>
         <Text testID="task-hours-help" style={styles.help}>
           Estimated hours: how long you expect it to take you, outside class. More than 0 and up to{' '}
-          {MAX_ESTIMATE_HOURS}; leave it blank if you do not know yet. Due week: 1 to {WEEKS_IN_SEMESTER}.
+          {MAX_ESTIMATE_HOURS}; leave it blank if you do not know yet. Due week: 1 to {weeksIn(semester)}.
         </Text>
         <Pressable
           testID="task-save"

@@ -22,13 +22,15 @@ export function DraftNotice({ children, testID, error = false }: {
 }
 
 /** A reviewable assignment. The caller still owns all editing and saving. */
-export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemove, disabled = false }: {
+export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemove, disabled = false, weeks }: {
   draft: Draft; index: number; disabled?: boolean; error?: string | null; duplicateHint?: string;
+  /** How many weeks the semester has (#320). */
+  weeks?: number;
   onChange: (field: keyof Draft, value: string) => void; onRemove: () => void;
 }) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  const ready = checkDraft(draft).ok && !error && !duplicateHint;
+  const ready = checkDraft(draft, weeks).ok && !error && !duplicateHint;
   const number = index + 1;
   return <View style={styles.card}>
     <View style={styles.titleRow}>
@@ -70,10 +72,10 @@ export function DraftCard({ draft, index, error, duplicateHint, onChange, onRemo
 }
 
 /** Explains the existing validation gate without changing the Add action. */
-export function DraftBlocker({ drafts }: { drafts: Draft[] }) {
-  const invalid = drafts.filter((draft) => !checkDraft(draft).ok);
+export function DraftBlocker({ drafts, weeks }: { drafts: Draft[]; weeks?: number }) {
+  const invalid = drafts.filter((draft) => !checkDraft(draft, weeks).ok);
   if (invalid.length === 0) return null;
-  const onlyWeeks = invalid.every((draft) => draft.week.trim() === '' && checkDraft({ ...draft, week: '1' }).ok);
+  const onlyWeeks = invalid.every((draft) => draft.week.trim() === '' && checkDraft({ ...draft, week: '1' }, weeks).ok);
   const singular = invalid.length === 1;
   const message = `${invalid.length} ${singular ? 'assignment needs' : 'assignments need'} ${onlyWeeks ? 'a week' : 'fixing'} before ${singular ? 'it' : 'they'} can be added.`;
   return <DraftNotice testID="syllabus-blocker">{message}</DraftNotice>;

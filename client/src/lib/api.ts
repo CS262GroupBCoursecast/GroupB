@@ -216,6 +216,29 @@ export async function saveSemesterStartDate(date: string): Promise<string | null
 }
 
 /**
+ * PATCH /semester (#320). Saves how many weeks the semester has, 1 to 30, and
+ * returns the length the server now holds. Rejects with a message the user
+ * can read.
+ */
+export async function saveSemesterWeeks(weeks: number): Promise<number> {
+  const response = await send(`/semester`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ semesterWeeks: weeks }),
+  });
+
+  if (!response.ok) {
+    throw new Error((await serverErrorMessage(response)) ?? `The server answered ${response.status}`);
+  }
+
+  const json: unknown = await response.json();
+  if (!isSemester(json)) {
+    throw new Error('The server sent invalid semester data');
+  }
+  return json.semesterWeeks ?? weeks;
+}
+
+/**
  * PATCH /semester/weeks/:week (#148). Gives one week its own hours, or clears
  * them with null so the weekly number applies again. Returns every week that
  * has its own hours, as the server now holds them. Rejects with a message the
@@ -358,11 +381,12 @@ export async function getAiStatus(): Promise<boolean> {
  * Rejects with a message the user can read. The server's own message is used
  * when it sent one, since it says what to do.
  */
-export async function readSyllabusWithAi(text: string): Promise<AiReading> {
+export async function readSyllabusWithAi(text: string, weeks?: number): Promise<AiReading> {
   const response = await send('/ai/syllabus', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
+    // #320: the semester's length, so the reading keeps weeks inside it.
+    body: JSON.stringify(weeks === undefined ? { text } : { text, weeks }),
   });
 
   if (!response.ok) {

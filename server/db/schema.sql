@@ -59,7 +59,8 @@ create table tasks (
   description     text,
   -- Must match client/src/lib/categories.ts. Empty means not classified.
   category        text check (category in ('exam', 'project', 'problemSet', 'reading', 'writing', 'homework')),
-  due_week        int not null check (due_week between 1 and 15),
+  -- Up to the longest semester (#320); the server checks the student's own length.
+  due_week        int not null check (due_week between 1 and 30),
   -- Empty means nobody has estimated it. Same limits as MAX_ESTIMATE_HOURS.
   estimated_hours numeric check (estimated_hours is null or (estimated_hours > 0 and estimated_hours <= 100)),
   -- Work cannot spread back before week 1.
@@ -182,7 +183,7 @@ create index course_checkins_course_id_idx on course_checkins (course_id);  -- a
 -- ---------------------------------------------------------------------------
 create table week_hours (
   user_id text not null references "user" ("id") on delete cascade,
-  week    int not null check (week between 1 and 15),
+  week    int not null check (week between 1 and 30),
   hours   int not null check (hours between 1 and 80),
   primary key (user_id, week)
 );
@@ -207,7 +208,7 @@ create table calendar_imports (
   user_id   text not null references "user" ("id") on delete cascade,
   event_uid text not null check (length(btrim(event_uid)) > 0),
   task_id   text not null,
-  due_week  int not null check (due_week between 1 and 15),
+  due_week  int not null check (due_week between 1 and 30),
   primary key (user_id, event_uid)
 );
 
@@ -243,11 +244,13 @@ alter table tasks add constraint tasks_user_id_fkey
 
 -- Each student chooses their own weekly capacity; no row means fifteen hours.
 -- The start date (#259) is the day their semester began; no date means the
--- shared semester.current_week still decides which week it is.
+-- shared semester.current_week still decides which week it is. semester_weeks
+-- (#320) is how many weeks their semester has, 1 to 30.
 create table if not exists student_settings (
   user_id             text primary key references "user" (id) on delete cascade,
   weekly_capacity     numeric not null check (weekly_capacity > 0),
-  semester_start_date date
+  semester_start_date date,
+  semester_weeks      int not null default 15 check (semester_weeks between 1 and 30)
 );
 
 -- A sample is copied all at once, only when the account has no courses or tasks.

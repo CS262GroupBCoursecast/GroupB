@@ -2,6 +2,7 @@ import type { Course, Task } from '../types';
 import type { CalendarEvent } from './ics';
 import { localCalendarDate } from './ics';
 import { semesterStart, weekOf } from '../weeks';
+import { WEEKS_IN_SEMESTER } from '../rules';
 
 /**
  * US-49 (#165): turning calendar events into tasks the student can review.
@@ -83,7 +84,7 @@ export type Proposals = {
   enrichments: Enrichment[];
   /** Events skipped because they were added before. */
   alreadyAdded: number;
-  /** Events skipped because they fall outside weeks 1 to 15. */
+  /** Events skipped because they fall outside the student's semester weeks (#320). */
   outsideSemester: number;
 };
 
@@ -98,7 +99,8 @@ export function buildProposals(
   courses: Pick<Course, 'id' | 'code'>[],
   tasks: Pick<Task, 'id' | 'courseId' | 'title' | 'dueWeek' | 'description'>[],
   importedIds: Set<string>,
-  start: Date
+  start: Date,
+  weeks: number = WEEKS_IN_SEMESTER
 ): Proposals {
   let alreadyAdded = 0;
   let outsideSemester = 0;
@@ -113,7 +115,7 @@ export function buildProposals(
       alreadyAdded += 1;
       continue;
     }
-    const dueWeek = weekOf(localCalendarDate(event.start, event.timeZone), start);
+    const dueWeek = weekOf(localCalendarDate(event.start, event.timeZone), start, weeks);
     if (dueWeek === null) {
       outsideSemester += 1;
       continue;

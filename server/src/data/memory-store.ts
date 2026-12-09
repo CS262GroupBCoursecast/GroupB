@@ -5,6 +5,7 @@ import { DatabaseError } from './database-error';
 import type { Store, TaskFilters, TaskUpdates, NewReview, NewTask, SemesterUpdates } from './store';
 import { nextTaskId } from './task-ids';
 import { currentWeekFrom } from '../weeks';
+import { WEEKS_IN_SEMESTER } from '../rules';
 import type { CalendarImport, CalendarEnrichment, CheckinAnswer, Review, Task } from '../types';
 
 /**
@@ -18,16 +19,25 @@ function requireCourse(courseId: string, action: string): void {
 }
 
 export class MemoryStore implements Store {
+async getSemesterWeeks(userId: string) {
+  return db.semesterWeeks.get(userId) ?? WEEKS_IN_SEMESTER;
+}
+
 async getSemester(userId: string) {
   const semesterStartDate = db.semesterStartDates.get(userId) ?? null;
+  const semesterWeeks = await this.getSemesterWeeks(userId);
   // #259: with a start date, the week follows the calendar; without one, the
-  // shared sample's week still decides, as it did before.
-  const currentWeek =
-    semesterStartDate === null ? db.currentWeek : currentWeekFrom(semesterStartDate, new Date()) ?? db.currentWeek;
+  // shared sample's week still decides, as it did before. Either way it stays
+  // inside the student's semester (#320).
+  const currentWeek = Math.min(
+    semesterStartDate === null ? db.currentWeek : currentWeekFrom(semesterStartDate, new Date(), semesterWeeks) ?? db.currentWeek,
+    semesterWeeks
+  );
   return {
     label: db.label,
     currentWeek,
     semesterStartDate,
+    semesterWeeks,
     weeklyCapacity: db.settings.get(userId) ?? DEFAULT_WEEKLY_CAPACITY,
     courses: await this.listCourses(userId),
     tasks: await this.listTasks(userId, {}),
@@ -40,6 +50,7 @@ async updateSemester(userId: string, updates: SemesterUpdates) {
     if (updates.semesterStartDate === null) db.semesterStartDates.delete(userId);
     else db.semesterStartDates.set(userId, updates.semesterStartDate);
   }
+  if (updates.semesterWeeks !== undefined) db.semesterWeeks.set(userId, updates.semesterWeeks);
   return this.getSemester(userId);
 }
 

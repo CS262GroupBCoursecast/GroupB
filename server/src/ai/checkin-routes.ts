@@ -1,7 +1,7 @@
 import express from 'express';
 import type { Store } from '../data/store';
 import type { CheckinAnswer } from '../types';
-import { isValidHours } from '../rules';
+import { isValidHours, isWeekIn } from '../rules';
 import type { ModelClient } from './model';
 import { buildSnapshot, checkModelAnswer, CHECKIN_INSTRUCTIONS } from './checkin';
 
@@ -91,6 +91,7 @@ export function checkinRouter(store: Store, model: ModelClient | null) {
         return;
       }
       // Check every change before saving any (same idea as POST /tasks).
+      const weeks = await store.getSemesterWeeks(userId);
       for (const [i, c] of changes.entries()) {
         const n = i + 1;
         const task = typeof c?.taskId === 'string' ? await store.getTask(userId, c.taskId) : null;
@@ -98,8 +99,8 @@ export function checkinRouter(store: Store, model: ModelClient | null) {
           res.status(400).json({ error: `Change ${n}: taskId must be an open task of ${course.code}` });
           return;
         }
-        if (!Number.isInteger(c.dueWeek) || c.dueWeek < 1 || c.dueWeek > 15) {
-          res.status(400).json({ error: `Change ${n}: dueWeek must be a whole number from 1 to 15` });
+        if (!isWeekIn(c.dueWeek, weeks)) {
+          res.status(400).json({ error: `Change ${n}: dueWeek must be a whole number from 1 to ${weeks}` });
           return;
         }
         if (c.estimatedHours !== null && !isValidHours(c.estimatedHours)) {

@@ -6,8 +6,25 @@
 /** Most hours a week a student can say they have. Same as the client's MAX_WEEKLY_HOURS. */
 export const MAX_WEEKLY_CAPACITY = 80;
 
-/** Weeks in a semester. Fixed for now, like the phone's WEEKS_IN_SEMESTER. */
+/** Weeks in a semester when the student has not said (#320). Same as the phone's WEEKS_IN_SEMESTER. */
 export const WEEKS_IN_SEMESTER = 15;
+
+/**
+ * #320: how long a semester can be. One-week sessions exist, so anything from
+ * 1 to 30 weeks is allowed. The database's week checks use the same 30.
+ */
+export const MIN_SEMESTER_WEEKS = 1;
+export const MAX_SEMESTER_WEEKS = 30;
+
+/** True when value is a whole number of weeks a semester can have. */
+export function isValidSemesterWeeks(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= MIN_SEMESTER_WEEKS && (value as number) <= MAX_SEMESTER_WEEKS;
+}
+
+/** True when value is a whole-number week inside a semester of `weeks` weeks. */
+export function isWeekIn(value: unknown, weeks: number): value is number {
+  return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= weeks;
+}
 
 /**
  * The most hours a task estimate or a review can have. Same limit as the

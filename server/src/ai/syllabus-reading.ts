@@ -11,7 +11,7 @@ import type { ModelClient } from './model';
 /** Most characters of syllabus sent to the model. Longer text is refused. */
 export const MAX_SYLLABUS_CHARS = 30_000;
 
-/** Weeks in the semester, the same limit as the client's WEEKS_IN_SEMESTER. */
+/** Weeks in the semester when the request does not say (#320), the same as the client's WEEKS_IN_SEMESTER. */
 export const WEEKS_IN_SEMESTER = 15;
 
 /** The same estimate limit as the rest of the API: more than 0, up to 100. */
@@ -23,7 +23,7 @@ const MAX_TEXT = 200;
 
 export type ReadAssignment = {
   title: string;
-  /** A week from 1 to 15, or null when the syllabus does not say. */
+  /** A week inside the semester, or null when the syllabus does not say. */
   dueWeek: number | null;
   /** More than 0 and up to 100, or null when the syllabus does not say. */
   estimatedHours: number | null;
@@ -53,7 +53,7 @@ export class ReadingError extends Error {
 }
 
 /** The prompt for one syllabus. The text between the markers is data only. */
-export function buildPrompt(syllabus: string): string {
+export function buildPrompt(syllabus: string, weeks: number = WEEKS_IN_SEMESTER): string {
   return [
     'You read a college course syllabus and extract facts from it.',
     'Answer with JSON only, in exactly this shape:',
@@ -62,7 +62,7 @@ export function buildPrompt(syllabus: string): string {
     '"policies":{"absencesAllowed":number|null,"dropRule":string|null}}',
     '',
     'Rules:',
-    '- dueWeek is the week of the semester, a whole number from 1 to 15.',
+    `- dueWeek is the week of the semester, a whole number from 1 to ${weeks}.`,
     '- Use null for anything the syllabus does not say. Never guess a week or an hour count.',
     '- estimatedHours only when the syllabus states how long the work takes.',
     '- weights are the parts of the grade, as percentages.',
@@ -125,11 +125,11 @@ function extractJson(answer: string): unknown {
 /**
  * Checks the model's answer against the fixed shape. An assignment with no
  * usable title, or a weight that is not a label and a percentage from 0 to
- * 100, is dropped. A week that is not 1 to 15, or hours that are not more than
+ * 100, is dropped. A week outside the semester's weeks, or hours that are not more than
  * 0 and up to 100, become null, so the student fills them in. Throws
  * ReadingError when the answer is not a JSON object at all.
  */
-export function parseReading(answer: string): Reading {
+export function parseReading(answer: string, weeks: number = WEEKS_IN_SEMESTER): Reading {
   const raw = extractJson(answer);
   if (!isObject(raw)) throw new ReadingError('The AI answer could not be read.');
 
@@ -147,7 +147,7 @@ export function parseReading(answer: string): Reading {
     const hours = item.estimatedHours;
     assignments.push({
       title,
-      dueWeek: wholeNumber(item.dueWeek, 1, WEEKS_IN_SEMESTER),
+      dueWeek: wholeNumber(item.dueWeek, 1, weeks),
       estimatedHours: typeof hours === 'number' && hours > 0 && hours <= MAX_HOURS ? hours : null,
     });
   }
@@ -175,7 +175,7 @@ export function parseReading(answer: string): Reading {
 }
 
 /** Asks the model to read one syllabus and returns the checked result. */
-export async function readSyllabus(model: ModelClient, syllabus: string): Promise<Reading> {
-  const answer = await model.complete(buildPrompt(syllabus));
-  return parseReading(answer);
+export async function readSyllabus(model: ModelClient, syllabus: string, weeks: number = WEEKS_IN_SEMESTER): Promise<Reading> {
+  const answer = await model.complete(buildPrompt(syllabus, weeks));
+  return parseReading(answer, weeks);
 }

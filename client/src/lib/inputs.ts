@@ -1,5 +1,5 @@
 import { MAX_ESTIMATE_HOURS, parseEstimate } from './estimate';
-import { CrunchWindow, Semester, Task, WeekLoad, WEEKS_IN_SEMESTER } from './types';
+import { CrunchWindow, Semester, Task, WeekLoad, weeksIn, WEEKS_IN_SEMESTER } from './types';
 import { capacityByWeek } from './capacity';
 import { detectCrunch, weeklyLoad } from './workload';
 
@@ -54,7 +54,7 @@ const TRAILING_HOURS = /\(\s*(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\s*\)\s*$/i;
  * title. Hours are taken from a trailing "(N hours)" when they are a usable
  * estimate; otherwise the assignment is kept with no estimate, never a guess.
  */
-export function scanSyllabus(text: string, courseId: string): ScanResult {
+export function scanSyllabus(text: string, courseId: string, weeks: number = WEEKS_IN_SEMESTER): ScanResult {
   const tasks: ScannedTask[] = [];
   const skipped: string[] = [];
 
@@ -62,7 +62,7 @@ export function scanSyllabus(text: string, courseId: string): ScanResult {
     const line = rawLine.trim();
     if (line === '') continue;
 
-    const scanned = scanLine(line, courseId);
+    const scanned = scanLine(line, courseId, weeks);
     if (scanned === null) skipped.push(line);
     else tasks.push(scanned);
   }
@@ -70,12 +70,12 @@ export function scanSyllabus(text: string, courseId: string): ScanResult {
   return { tasks, skipped };
 }
 
-function scanLine(line: string, courseId: string): ScannedTask | null {
+function scanLine(line: string, courseId: string, weeks: number): ScannedTask | null {
   const match = SYLLABUS_LINE.exec(line);
   if (match === null) return null;
 
   const dueWeek = Number(match[1]);
-  if (dueWeek < 1 || dueWeek > WEEKS_IN_SEMESTER) return null;
+  if (dueWeek < 1 || dueWeek > weeks) return null;
 
   let title = match[2].trim().replace(LEADING_SEPARATORS, '');
   title = title.replace(LEADING_DATES, '').replace(LEADING_SEPARATORS, '').trim();
@@ -210,7 +210,7 @@ export function processInputs(semester: Semester, inputs: Inputs = {}): Processe
       continue;
     }
 
-    const scan = scanSyllabus(syllabus.text, syllabus.courseId);
+    const scan = scanSyllabus(syllabus.text, syllabus.courseId, weeksIn(semester));
     for (const line of scan.skipped) {
       skipped.push({ courseId: syllabus.courseId, line, reason: 'unrecognised' });
     }
@@ -234,7 +234,7 @@ export function processInputs(semester: Semester, inputs: Inputs = {}): Processe
   }
 
   const tasks = applyCrowdEstimates([...semester.tasks, ...added], crowdReports);
-  const loads = weeklyLoad(tasks);
+  const loads = weeklyLoad(tasks, weeksIn(semester));
 
   return {
     tasks,
