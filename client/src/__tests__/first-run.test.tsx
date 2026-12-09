@@ -8,7 +8,7 @@ import LoginScreen from '../app/login';
 import WelcomeScreen from '../app/welcome';
 import { SettingsButton } from '../components/SettingsButton';
 import SettingsScreen from '../app/settings';
-import { saveWeeklyCapacity } from '../lib/api';
+import { saveSemesterStartDate, saveWeeklyCapacity } from '../lib/api';
 import { Auth, AuthResult, RestoredSession } from '../lib/auth';
 import { useSemester } from '../state/semester-store';
 
@@ -20,7 +20,10 @@ jest.mock('../lib/api', () => ({
   ...jest.requireActual('../lib/api'),
   fetchSemester: jest.fn(() => Promise.resolve(jest.requireActual('../testing/fixtures').wallSemester)),
   saveWeeklyCapacity: jest.fn((hours: number) => Promise.resolve(hours)),
-  saveSemesterStartDate: jest.fn((date: string) => Promise.resolve(date)),
+  saveSemesterStartDate: jest.fn(async (date: string) => ({
+    ...jest.requireActual('../testing/fixtures').wallSemester,
+    semesterStartDate: date,
+  })),
 }));
 
 // The native picker has no jest build; pressing this stands in for choosing
@@ -71,6 +74,7 @@ function ForecastStandIn() {
   return (
     <>
       <Text>Forecast: {semester.weeklyCapacity} hours a week</Text>
+      <Text testID="first-task-week">{semester.tasks[0]?.dueWeek}</Text>
       <SettingsButton />
     </>
   );
@@ -114,6 +118,20 @@ async function passStartDate() {
 }
 
 describe('First run (US-47)', () => {
+  it('uses the recalculated task weeks returned by the start date save', async () => {
+    const { wallSemester } = jest.requireActual('../testing/fixtures');
+    jest.mocked(saveSemesterStartDate).mockResolvedValueOnce({
+      ...wallSemester,
+      semesterStartDate: '2026-09-02',
+      tasks: [{ ...wallSemester.tasks[0], dueWeek: 12 }, ...wallSemester.tasks.slice(1)],
+    });
+    await renderApp(); signUp();
+    fireEvent.press(await screen.findByTestId('welcome-next'));
+    await passStartDate();
+    fireEvent.press(screen.getByTestId('welcome-skip'));
+    expect(await screen.findByTestId('first-task-week')).toHaveTextContent('12');
+  });
+
   it('shows the new account email on welcome step 1 only', async () => {
     await renderApp(); signUp();
     expect(await screen.findByText('Your account: new@example.edu')).toBeTruthy();

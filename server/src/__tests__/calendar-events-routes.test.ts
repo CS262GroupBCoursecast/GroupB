@@ -39,6 +39,7 @@ async function appWith(fetchBody = CALENDAR, status = 200, saveLink = true) {
   students += 1;
   userId = `student-${students}`;
   await store.loadSample(userId);
+  await store.updateSemester(userId, { semesterStartDate: '2026-11-02' });
   if (saveLink) await store.saveCalendarLink(userId, LINK);
   const fetchFn = jest.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(fetchBody, { status }));
   const small = express();
@@ -153,6 +154,47 @@ describe('POST /calendar/events', () => {
     expect(tasks.some((t) => t.title === 'Lab 9' && t.dueWeek === 4)).toBe(true);
   });
 
+  it('reflows a Sunday night Detroit Moodle deadline and leaves other tasks alone', async () => {
+    const ics = CALENDAR.replace('DTSTART:20261126T045900Z', 'DTSTART;TZID=America/Detroit:20261129T235900');
+    const { api } = await appWith(ics);
+    const created = await api.post('/calendar/events').send({ tasks: [lab9] });
+    expect(created.status).toBe(201);
+    const [imported] = created.body.tasks;
+    const before = (await store.listTasks(userId, {})).filter(task => task.id !== imported.id);
+
+    const saved = await store.updateSemester(userId, { semesterStartDate: '2026-11-09' });
+    expect(saved.tasks.find(task => task.id === imported.id)?.dueWeek).toBe(3);
+    expect(saved.tasks.filter(task => task.id !== imported.id)).toEqual(before);
+    expect(await store.listCalendarImports(userId)).toEqual([
+      { eventId: 'e1', taskId: imported.id, dueDate: '2026-11-29', dueWeek: 3 },
+    ]);
+    expect((await api.get('/calendar/changes')).body.changes).toEqual([]);
+  });
+
+  it.each([[20, 17], [12, 4]])('reflows within the saved %i-week semester', async (semesterWeeks, expectedWeek) => {
+    const { api } = await appWith();
+    const created = await api.post('/calendar/events').send({ tasks: [lab9] });
+    expect(created.status).toBe(201);
+    const [task] = created.body.tasks;
+
+    const saved = await store.updateSemester(userId, { semesterStartDate: '2026-08-03', semesterWeeks });
+    expect(saved.tasks.find(row => row.id === task.id)?.dueWeek).toBe(expectedWeek);
+    expect((await store.listCalendarImports(userId))[0].dueWeek).toBe(expectedWeek);
+  });
+
+  it('saves a reviewed task without a due date when Moodle is unreachable', async () => {
+    const { api, fetchFn } = await appWith();
+    expect((await api.get('/calendar/events')).status).toBe(200);
+    fetchFn.mockRejectedValueOnce(new Error('Moodle is offline'));
+
+    const created = await api.post('/calendar/events').send({ tasks: [lab9] });
+    expect(created.status).toBe(201);
+    expect(created.body.tasks[0]).toMatchObject({ dueWeek: 4, title: 'Lab 9' });
+    expect(await store.listCalendarImports(userId)).toEqual([
+      { eventId: 'e1', taskId: created.body.tasks[0].id, dueWeek: 4 },
+    ]);
+  });
+
   it('keeps hours the student typed', async () => {
     const { api } = await appWith();
     const res = await api.post('/calendar/events').send({ tasks: [{ ...lab9, estimatedHours: 3 }] });
@@ -163,7 +205,7 @@ describe('POST /calendar/events', () => {
     const { api } = await appWith();
     const res = await api.post('/calendar/events').send({ tasks: [lab9] });
     await expect(store.listCalendarImports(userId)).resolves.toEqual([
-      { eventId: 'e1', taskId: res.body.tasks[0].id, dueWeek: 4 },
+      { eventId: 'e1', taskId: res.body.tasks[0].id, dueWeek: 4, dueDate: '2026-11-26' },
     ]);
   });
 
@@ -363,7 +405,7 @@ describe('the stores keep the imports', () => {
       await supabase().recordCalendarImports('alice', [{ eventId: 'e1', taskId: 't1', dueWeek: 4 }]);
       const write = calls.find((c) => c.method === 'POST')!;
       expect(write.url.searchParams.get('on_conflict')).toBe('user_id,event_uid');
-      expect(write.body).toEqual([{ user_id: 'alice', event_uid: 'e1', task_id: 't1', due_week: 4 }]);
+      expect(write.body).toEqual([{ user_id: 'alice', event_uid: 'e1', task_id: 't1', due_week: 4, due_date: null }]);
     });
 
     it('sends nothing when there is nothing to record', async () => {

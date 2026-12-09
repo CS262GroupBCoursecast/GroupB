@@ -16,6 +16,7 @@ drop function if exists load_sample_semester(text, text[], jsonb, numeric);
 drop table if exists calendar_links, calendar_imports, calendar_enrichments, calendar_skips;
 drop table if exists course_checkins, week_hours;
 drop table if exists student_settings, enrollments, reviews, tasks, courses, semester;
+drop function if exists reflow_calendar_imports();
 drop table if exists "session", "account", "verification", "user";
 
 commit;

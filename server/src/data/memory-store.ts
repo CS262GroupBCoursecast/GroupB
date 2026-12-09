@@ -4,7 +4,7 @@ import { semester as sample, DEFAULT_WEEKLY_CAPACITY } from './semester';
 import { DatabaseError } from './database-error';
 import type { Store, TaskFilters, TaskUpdates, NewReview, NewTask, SemesterUpdates } from './store';
 import { nextTaskId } from './task-ids';
-import { currentWeekFrom } from '../weeks';
+import { currentWeekFrom, parseIsoDate, semesterStartFromDate, weekOf } from '../weeks';
 import { WEEKS_IN_SEMESTER } from '../rules';
 import type { CalendarImport, CalendarEnrichment, CheckinAnswer, Review, Task } from '../types';
 
@@ -26,13 +26,7 @@ async getSemesterWeeks(userId: string) {
 async getSemester(userId: string) {
   const semesterStartDate = db.semesterStartDates.get(userId) ?? null;
   const semesterWeeks = await this.getSemesterWeeks(userId);
-  // #259: with a start date, the week follows the calendar; without one, the
-  // shared sample's week still decides, as it did before. Either way it stays
-  // inside the student's semester (#320).
-  const currentWeek = Math.min(
-    semesterStartDate === null ? db.currentWeek : currentWeekFrom(semesterStartDate, new Date(), semesterWeeks) ?? db.currentWeek,
-    semesterWeeks
-  );
+  const currentWeek = semesterStartDate ? currentWeekFrom(semesterStartDate, new Date(), semesterWeeks) ?? 1 : 1;
   return {
     label: db.label,
     currentWeek,
@@ -46,11 +40,25 @@ async getSemester(userId: string) {
 
 async updateSemester(userId: string, updates: SemesterUpdates) {
   if (updates.weeklyCapacity !== undefined) db.settings.set(userId, updates.weeklyCapacity);
+  if (updates.semesterWeeks !== undefined) db.semesterWeeks.set(userId, updates.semesterWeeks);
   if (updates.semesterStartDate !== undefined) {
     if (updates.semesterStartDate === null) db.semesterStartDates.delete(userId);
-    else db.semesterStartDates.set(userId, updates.semesterStartDate);
+    else if (updates.semesterStartDate !== db.semesterStartDates.get(userId)) {
+      const start = semesterStartFromDate(updates.semesterStartDate);
+      const semesterWeeks = db.semesterWeeks.get(userId) ?? WEEKS_IN_SEMESTER;
+      const tasks = new Map(db.tasks.filter(task => task.userId === userId).map(task => [task.id, task]));
+      for (const row of Object.values(details.calendarImports[userId] ?? {})) {
+        const task = tasks.get(row.taskId);
+        const date = row.dueDate ? parseIsoDate(row.dueDate) : null;
+        const week = start && date ? weekOf(date, start, semesterWeeks) : null;
+        if (!task || week === null) continue;
+        task.dueWeek = week;
+        if (task.spreadWeeks !== undefined) task.spreadWeeks = Math.min(task.spreadWeeks, week);
+        row.dueWeek = week;
+      }
+      db.semesterStartDates.set(userId, updates.semesterStartDate);
+    }
   }
-  if (updates.semesterWeeks !== undefined) db.semesterWeeks.set(userId, updates.semesterWeeks);
   return this.getSemester(userId);
 }
 

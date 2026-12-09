@@ -94,7 +94,7 @@ describe('TP-36: the Supabase store updates student settings', () => {
 
   it('upserts weekly capacity by student, never on the shared semester', async () => {
     const { store, client, upsert } = storeWithFakeDatabase(null);
-    const saved = { label: 'Fall 2026', currentWeek: 3, semesterStartDate: null, weeklyCapacity: 20, semesterWeeks: 15, courses: [], tasks: [] };
+    const saved = { label: 'Fall 2026', currentWeek: 1, semesterStartDate: null, weeklyCapacity: 20, semesterWeeks: 15, courses: [], tasks: [] };
     jest.spyOn(store, 'getSemester').mockResolvedValue(saved);
     await expect(store.updateSemester('student-a', { weeklyCapacity: 20 })).resolves.toEqual(saved);
     expect(client.from).toHaveBeenCalledWith('student_settings');

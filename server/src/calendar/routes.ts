@@ -3,10 +3,43 @@ import type { Store } from '../data/store';
 import { fetchCalendar } from './fetch-calendar';
 import { isValidHours, isWeekIn } from '../rules';
 import { findChanges } from './changes';
-import { parseIcs, type CalendarEvent } from './ics';
+import { localCalendarDate, parseIcs, type CalendarEvent } from './ics';
 import { allowedCalendarHosts, checkCalendarLink } from './link';
 import { buildProposals } from './proposals';
 import { resolveSemesterStart } from '../weeks';
+
+/**
+ * The student's calendar, fetched fresh and read, or the answer to send
+ * when it cannot be: 409 with no saved link, and the link's 400, 422 or
+ * 502 in plain words when it stopped working.
+ */
+export async function loadCalendar(
+  store: Store,
+  userId: string,
+  fetchFn: typeof fetch = fetch,
+  hosts: () => string[] = () => allowedCalendarHosts()
+): Promise<{ ok: true; events: CalendarEvent[] } | { ok: false; status: number; error: string }> {
+  const link = await store.getCalendarLink(userId);
+  if (!link) return { ok: false, status: 409, error: 'Save your Moodle calendar link first.' };
+
+  // Checked again, in case the allowed hosts changed since it was saved.
+  const checked = checkCalendarLink(link.url, hosts());
+  if (!checked.ok) return { ok: false, status: 400, error: `${checked.problem} Save a new link.` };
+
+  const fetched = await fetchCalendar(checked.url, fetchFn);
+  if (!fetched.ok) return { ok: false, status: fetched.reason === 'unreachable' ? 502 : 422, error: fetched.problem };
+  return { ok: true, events: parseIcs(fetched.text) };
+}
+
+export function calendarDueDates(events: CalendarEvent[]): Map<string, string> {
+  const dates = new Map<string, string>();
+  for (const event of events) {
+    if (!dates.has(event.uid)) {
+      dates.set(event.uid, localCalendarDate(event.start, event.timeZone).toISOString().slice(0, 10));
+    }
+  }
+  return dates;
+}
 
 /**
  * A student's Moodle calendar link (US-48, #164). Mounted at /calendar, behind login.
@@ -78,29 +111,9 @@ export function calendarRouter(
     res.json({ saved: true, savedAt: link.savedAt });
   });
 
-  /**
-   * The student's calendar, fetched fresh and read, or the answer to send
-   * when it cannot be: 409 with no saved link, and the link's 400, 422 or
-   * 502 in plain words when it stopped working.
-   */
-  async function loadCalendar(
-    userId: string
-  ): Promise<{ ok: true; events: CalendarEvent[] } | { ok: false; status: number; error: string }> {
-    const link = await store.getCalendarLink(userId);
-    if (!link) return { ok: false, status: 409, error: 'Save your Moodle calendar link first.' };
-
-    // Checked again, in case the allowed hosts changed since it was saved.
-    const checked = checkCalendarLink(link.url, hosts());
-    if (!checked.ok) return { ok: false, status: 400, error: `${checked.problem} Save a new link.` };
-
-    const fetched = await fetchCalendar(checked.url, fetchFn);
-    if (!fetched.ok) return { ok: false, status: fetched.reason === 'unreachable' ? 502 : 422, error: fetched.problem };
-    return { ok: true, events: parseIcs(fetched.text) };
-  }
-
   router.get('/events', async (_req, res) => {
     const userId: string = res.locals.session.user.id;
-    const calendar = await loadCalendar(userId);
+    const calendar = await loadCalendar(store, userId, fetchFn, hosts);
     if (!calendar.ok) {
       res.status(calendar.status).json({ error: calendar.error });
       return;
@@ -127,7 +140,7 @@ export function calendarRouter(
 
   router.get('/changes', async (_req, res) => {
     const userId: string = res.locals.session.user.id;
-    const calendar = await loadCalendar(userId);
+    const calendar = await loadCalendar(store, userId, fetchFn, hosts);
     if (!calendar.ok) {
       res.status(calendar.status).json({ error: calendar.error });
       return;
@@ -161,7 +174,7 @@ export function calendarRouter(
       return;
     }
 
-    const calendar = await loadCalendar(userId);
+    const calendar = await loadCalendar(store, userId, fetchFn, hosts);
     if (!calendar.ok) {
       res.status(calendar.status).json({ error: calendar.error });
       return;
@@ -174,6 +187,7 @@ export function calendarRouter(
     const removedTaskIds: string[] = [];
     const forget: string[] = [];
     const rerecord = [];
+    const dates = calendarDueDates(calendar.events);
     for (const change of changes) {
       const accepted = accept.includes(change.eventId);
       if (!accepted && !keep.includes(change.eventId)) continue; // not settled this time
@@ -183,7 +197,7 @@ export function calendarRouter(
           if (updated) tasks.push(updated);
         }
         // Either way, the record now holds the calendar's week, so this change stops showing.
-        rerecord.push({ eventId: change.eventId, taskId: change.taskId, dueWeek: change.toWeek });
+        rerecord.push({ eventId: change.eventId, taskId: change.taskId, dueWeek: change.toWeek, dueDate: dates.get(change.eventId) });
       } else {
         if (accepted && (await store.deleteTask(userId, change.taskId))) removedTaskIds.push(change.taskId);
         forget.push(change.eventId);
@@ -278,6 +292,17 @@ export function calendarRouter(
       eventIds.add(e.eventId);
     }
 
+    const calendar = taskList.length + enrichList.length > 0
+      ? await loadCalendar(store, userId, fetchFn, hosts)
+      : null;
+    // Task-only imports can still save the reviewed week while Moodle is offline.
+    // Enrichments need the current Moodle text before any writes.
+    if (calendar && !calendar.ok && enrichList.length > 0) {
+      res.status(calendar.status).json({ error: calendar.error });
+      return;
+    }
+    const dueDates = calendarDueDates(calendar?.ok ? calendar.events : []);
+
     // Calendar events carry no hours, so a task has none unless the student typed some (US-13).
     const added = await store.addTasks(
       userId,
@@ -290,7 +315,10 @@ export function calendarRouter(
     );
     await store.recordCalendarImports(
       userId,
-      added.map((task, i) => ({ eventId: taskList[i].eventId, taskId: task.id, dueWeek: task.dueWeek }))
+      added.map((task, i) => ({
+        eventId: taskList[i].eventId, taskId: task.id, dueWeek: task.dueWeek,
+        ...(dueDates.has(taskList[i].eventId) ? { dueDate: dueDates.get(taskList[i].eventId) } : {}),
+      }))
     );
     // An event brought back after being skipped is no longer skipped.
     await store.deleteCalendarSkips(userId, taskList.map((t) => t.eventId));
@@ -299,12 +327,7 @@ export function calendarRouter(
     // Copy each accepted event's description onto its existing task, verbatim.
     // The event's description is re-read from a fresh calendar so the model
     // (or a stale client) never decides what text lands on the task (#248).
-    if (enrichList.length > 0) {
-      const calendar = await loadCalendar(userId);
-      if (!calendar.ok) {
-        res.status(calendar.status).json({ error: calendar.error });
-        return;
-      }
+    if (enrichList.length > 0 && calendar?.ok) {
       const descriptionByEvent = new Map(calendar.events.map((event) => [event.uid, event.description]));
       const applied = [];
       for (const e of enrichList) {

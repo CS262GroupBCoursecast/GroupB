@@ -376,13 +376,7 @@ async getSemester(userId: string) {
   if (settings.error) throw new DatabaseError(`Failed to load student settings: ${settings.error.message}`);
   const semesterStartDate = settings.data?.semester_start_date ?? null;
   const semesterWeeks = settings.data?.semester_weeks == null ? WEEKS_IN_SEMESTER : Number(settings.data.semester_weeks);
-  // #259: with a start date, the week follows the calendar; without one, the
-  // shared semester row still decides, as it did before. Either way it stays
-  // inside the student's semester (#320).
-  const currentWeek = Math.min(
-    semesterStartDate === null ? semester.current_week : currentWeekFrom(semesterStartDate, new Date(), semesterWeeks) ?? semester.current_week,
-    semesterWeeks
-  );
+  const currentWeek = semesterStartDate ? currentWeekFrom(semesterStartDate, new Date(), semesterWeeks) ?? 1 : 1;
   return {
     label: semester.label,
     currentWeek,
@@ -534,14 +528,16 @@ async saveCalendarLink(userId: string, url: string) {
 async listCalendarImports(userId: string) {
   const { data, error } = await this.client
     .from('calendar_imports')
-    .select('event_uid, task_id, due_week')
+    .select('event_uid, task_id, due_week, due_date')
     .eq('user_id', userId);
 
   if (error) {
     throw new DatabaseError(`Failed to load calendar imports: ${error.message}`);
   }
 
-  return data.map((row) => ({ eventId: row.event_uid, taskId: row.task_id, dueWeek: row.due_week }));
+  return data.map((row) => ({ eventId: row.event_uid, taskId: row.task_id, dueWeek: row.due_week,
+    ...(row.due_date ? { dueDate: row.due_date } : {}),
+  }));
 }
 
 async recordCalendarImports(userId: string, imports: CalendarImport[]) {
@@ -551,6 +547,7 @@ async recordCalendarImports(userId: string, imports: CalendarImport[]) {
     event_uid: row.eventId,
     task_id: row.taskId,
     due_week: row.dueWeek,
+    due_date: row.dueDate ?? null,
   }));
   const { error } = await this.client.from('calendar_imports').upsert(rows, { onConflict: 'user_id,event_uid' });
 

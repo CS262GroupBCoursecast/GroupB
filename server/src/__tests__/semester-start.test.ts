@@ -50,13 +50,13 @@ describe('PATCH /semester sets the semester start date', () => {
     expect(res.body.currentWeek).toBe(1);
   });
 
-  it('clears the date with null and goes back to the shared week', async () => {
+  it('clears the date with null and uses week one', async () => {
     await api.patch('/semester').send({ semesterStartDate: '2026-09-02' });
     const res = await api.patch('/semester').send({ semesterStartDate: null });
 
     expect(res.status).toBe(200);
     expect(res.body.semesterStartDate).toBeNull();
-    expect(res.body.currentWeek).toBe(3);
+    expect(res.body.currentWeek).toBe(1);
   });
 
   it('saves the date and the weekly capacity together', async () => {
@@ -98,10 +98,10 @@ describe("#259: the in-memory store keeps each student's start date", () => {
     expect((await store.getSemester('student-b')).semesterStartDate).toBeNull();
   });
 
-  it('falls back to the shared week when there is no date', async () => {
+  it('uses week one when there is no date', async () => {
     const semester = await new MemoryStore().getSemester('student-a');
     expect(semester.semesterStartDate).toBeNull();
-    expect(semester.currentWeek).toBe(3);
+    expect(semester.currentWeek).toBe(1);
   });
 });
 
