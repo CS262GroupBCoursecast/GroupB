@@ -3,14 +3,14 @@
 This document covers the user interface: who uses it, what each screen is for, how
 the screens relate, and the visual language they share.
 
-It is the working session that [DESIGN.md](DESIGN.md) §5 deferred. DESIGN.md decides
+It is the working session that [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md) §5 deferred. PRODUCT_DESIGN.md decides
 *what the product does and why*; this document decides *what the user sees and
-touches*. [CODE.md](CODE.md) describes how it is built.
+touches*. [CODE.md](../CODE.md) describes how it is built.
 
 The layout described here is **Option A, tabs with one focus per screen**, which the
 team chose at its meeting (recorded on issue #96 on 11/2). The proposals it was chosen from are in
-[`docs/ui/layout-proposals.html`](ui/layout-proposals.html), the first drawings of the
-screens are in [`docs/ui/screens.html`](ui/screens.html), and screenshots of the app
+[`docs/design/ui/layout-proposals.html`](ui/layout-proposals.html), the first drawings of the
+screens are in [`docs/design/ui/screens.html`](ui/screens.html), and screenshots of the app
 before and after the change are in §14.
 
 ---
@@ -39,7 +39,7 @@ a menu or a dashboard.
 
 ## 2. Design principles
 
-These come from the product thesis in DESIGN.md and constrain the interface.
+These come from the product thesis in PRODUCT_DESIGN.md and constrain the interface.
 
 **The count must be true.** No screen shows a number the computation layer did not
 produce. Where a value is unknown, the interface says so rather than estimating.
@@ -116,7 +116,7 @@ The tabs keep the addresses the screens had before (`/` and `/week`), so nothing
 linked to them changed.
 
 **Why the forecast is the first screen.** It is derived entirely from setup inputs
-01 to 03 (see DESIGN.md §2), so it is useful in week one before the student has
+01 to 03 (see PRODUCT_DESIGN.md §2), so it is useful in week one before the student has
 entered anything ongoing. Opening on the thing that works with no user data is what
 makes the app worth returning to.
 
@@ -263,7 +263,7 @@ group it would be true of everything and would stop meaning anything.
 
 ### Rows, not cards
 
-Two arrangements were drawn in [`docs/ui/screens.html`](ui/screens.html): one row per
+Two arrangements were drawn in [`docs/design/ui/screens.html`](ui/screens.html): one row per
 assignment, or square cards in two columns. Rows shipped. A heavy week is when the
 list is longest, and cards would halve the number of items visible without
 scrolling.
@@ -399,7 +399,7 @@ Calculations, layout and internal names stay the same.
 
 
 
-Defined in [`client/src/theme.ts`](../client/src/theme.ts) so the screens cannot
+Defined in [`client/src/theme.ts`](../../client/src/theme.ts) so the screens cannot
 drift apart.
 
 ### Three colour systems, and when each applies
@@ -491,7 +491,7 @@ Every assignment carries exactly one category from the fixed set in §9. The cat
 sets the colour and the two-letter tile used wherever that assignment appears.
 
 **Where categories come from.** They are assigned at intake, when a syllabus is read.
-This is the model's job, and it fits the split in DESIGN.md §1 exactly: the model
+This is the model's job, and it fits the split in PRODUCT_DESIGN.md §1 exactly: the model
 decides the shape of the data, code decides the numbers. A category is a label, not a
 figure, so nothing about the count depends on the model getting it right.
 
@@ -517,7 +517,7 @@ where there is no data there is no meter. An assignment nobody has reported hour
 shows its title and course and nothing else.
 
 **This depends on data that does not exist yet.** Crowd-sourced hours arrive in phase
-4 of the DESIGN.md roadmap. Until then the meter has nothing to draw, and the
+4 of the PRODUCT_DESIGN.md roadmap. Until then the meter has nothing to draw, and the
 interface shows it absent rather than populated from the fixture. What the prototype
 demonstrates and what the product can currently do should not differ.
 
@@ -553,7 +553,7 @@ the team.
 
 ## 13. Not designed yet
 
-Deliberately out of scope for this phase. Each maps to a roadmap phase in DESIGN.md §9.
+Deliberately out of scope for this phase. Each maps to a roadmap phase in PRODUCT_DESIGN.md §9.
 
 | Screen or state | Waits on |
 |---|---|
@@ -570,7 +570,7 @@ Deliberately out of scope for this phase. Each maps to a roadmap phase in DESIGN
 ## 14. Before and after
 
 The same sample semester (Fall 2026, week 3), on a phone-sized screen, before and
-after Option A. The screenshots are in [`docs/ui/screenshots/`](ui/screenshots/).
+after Option A. The screenshots are in [`docs/design/ui/screenshots/`](ui/screenshots/).
 
 ### Before: one Semester screen, and This week
 
@@ -662,7 +662,7 @@ The splash plugin displays its image at width 120 on `#1F5C6B`. The approved she
 
 ![Approved app icon sheet](ui/logo/preview.png)
 
-The master colour and monochrome symbols, every platform SVG and the generator are in `docs/ui/logo/`. To rebuild from that folder in PowerShell without adding a repository dependency:
+The master colour and monochrome symbols, every platform SVG and the generator are in `docs/design/ui/logo/`. To rebuild from that folder in PowerShell without adding a repository dependency:
 
 
 ```powershell

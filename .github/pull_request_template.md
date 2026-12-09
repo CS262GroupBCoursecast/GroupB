@@ -12,7 +12,7 @@ Closes #
 - [ ] Tests were written or updated for this change, with the tests first where possible
 - [ ] Screenshots are attached for any change to a screen
 
-## Checklist (from docs/CodingStandard.md)
+## Checklist (from docs/process/CODING_STANDARD.md)
 
 - [ ] The change follows the project's existing patterns, and names and structure are clear
 - [ ] No debugging code, unused imports, secrets or unrelated changes

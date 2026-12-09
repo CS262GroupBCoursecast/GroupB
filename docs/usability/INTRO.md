@@ -8,7 +8,7 @@ think-aloud protocol, and the background questions.
 The actual test tasks are written separately (see the tasks issue) and are **not**
 described here. This section must not tell a participant how to do those tasks.
 
-**Status:** final for round 2; the task script was updated on 9 December (see `USABILITY_TEST_TASKS.md`).
+**Status:** final for round 2; the task script was updated on 9 December (see `TASKS.md`).
 **Written for:** issue #214; round-2 updates from issue #247 and the semester start date (#259).
 **Facilitator:** ______________________
 **Participant ID / notes:** ______________________
@@ -150,8 +150,8 @@ Ask these before the participant touches the app. Record their answers.
 ## Notes for the facilitator (do not read aloud)
 
 - Before the participant arrives, complete the Setup checklist in
-  `USABILITY_TEST_TASKS.md`.
+  `TASKS.md`.
 - Keep your own commentary minimal. Do not demonstrate the app or say where to tap; use
-  the neutral prompts in `USABILITY_TEST_TASKS.md` instead.
+  the neutral prompts in `TASKS.md` instead.
 - Record sound only after consent, and screen recording only after separate consent.
   Without sound, the note-taker writes exact quotes as the participant speaks.

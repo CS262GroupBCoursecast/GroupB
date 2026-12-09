@@ -100,7 +100,7 @@ export type Inputs = {
 /*
  * Course details for the AI screens (#123, #144). The syllabus screen reads
  * these from a syllabus and the student confirms them; the check-in question
- * and per-week hours are each student's own. docs/DATABASE_DESIGN.md has the
+ * and per-week hours are each student's own. docs/design/DATABASE_DESIGN.md has the
  * tables, and src/rules.ts has the rules code checks.
  */
 

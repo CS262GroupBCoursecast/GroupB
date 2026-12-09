@@ -90,7 +90,7 @@ Questions addressed:
 *   **Is it a new product?** The requirements describe a current prototype that is still being developed.
     
 
-* **Integrations?** The prototype uses an Express REST API server and supports optional Supabase (Postgres) database storage. By default, the server uses an in-memory data store, so Supabase credentials are not required. Students sign up and sign in with an email and a password, through Better Auth on the server (US-20, US-21); the session is a cookie that lasts 30 days and is renewed each day the app is used (see `docs/LOGIN_DESIGN.md`). Live Moodle integration is not implemented. The program-requirements draft identifies Moodle calendar integration as a possible future input.
+* **Integrations?** The prototype uses an Express REST API server and supports optional Supabase (Postgres) database storage. By default, the server uses an in-memory data store, so Supabase credentials are not required. Students sign up and sign in with an email and a password, through Better Auth on the server (US-20, US-21); the session is a cookie that lasts 30 days and is renewed each day the app is used (see `docs/design/LOGIN_DESIGN.md`). Live Moodle integration is not implemented. The program-requirements draft identifies Moodle calendar integration as a possible future input.
 
 ### 2.2 Assumptions and Dependencies
 

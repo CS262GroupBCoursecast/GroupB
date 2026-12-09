@@ -172,10 +172,10 @@ The review is a **team activity on the same segment**. It is not the same as app
 | 5 | The data layer, configuration and keys (including the new Supabase layer once merged) |
 
 - **Rule:** a reviewer is never an author of the code in their section. Each issue lists who wrote it.
-- **Before:** each reviewer reads their section and its tests, with the coding standard checklist (`docs/CodingStandard.md`).
+- **Before:** each reviewer reads their section and its tests, with the coding standard checklist (`docs/process/CODING_STANDARD.md`).
 - **Record:** each finding is a comment on the section's issue, with the file and line, a severity (must fix, should fix, nit), the finding and a suggestion.
 - **Session:** one meeting of the whole team, where each reviewer presents their findings and the author responds. The chair (the LE) runs it, and the scribe notes who attended and what was decided.
-- **After:** each finding is fixed in a PR or declined with a reason. The scribe then writes `docs/CODE_REVIEW_SERVER_API.md` from the five issues.
+- **After:** each finding is fixed in a PR or declined with a reason. The scribe then writes `docs/testing/CODE_REVIEW_SERVER_API.md` from the five issues.
 ## 9. Questions for the team
 
 1. Is the server API the right segment, or is the syllabus input pipeline better?

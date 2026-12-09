@@ -2,7 +2,7 @@ import type { ModelClient } from './model';
 
 /**
  * Screen 1 of the AI screens (issue #145): a model reads a syllabus and fills
- * in fields. The rule from docs/DESIGN.md section 1 holds here: the model
+ * in fields. The rule from docs/design/PRODUCT_DESIGN.md section 1 holds here: the model
  * never has the last word. It returns text; this file checks every field
  * against a fixed shape and throws away what does not fit. What the student
  * sees, and what is later saved, has always passed these checks.

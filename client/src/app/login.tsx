@@ -7,7 +7,7 @@
  * tabs (Option A, #96). Log out on Forecast comes back here.
  *
  * - Log in with an email and password, or switch to Create account, which
- *   also asks for a name (docs/LOGIN_DESIGN.md: email and password only).
+ *   also asks for a name (docs/design/LOGIN_DESIGN.md: email and password only).
  * - Password characters are hidden by default, with a Show / Hide control.
  * - Empty fields, an email that does not look valid, and (for a new
  *   account) a password under the server's 8 characters are caught here,
@@ -32,7 +32,7 @@ import { loginRefusalMessage } from '../lib/auth';
 import { Theme, useStyles, useTheme } from '../theme';
 import { BusyLabel } from '../components/Busy';
 
-/** The server refuses shorter passwords (docs/LOGIN_DESIGN.md), so say so first. */
+/** The server refuses shorter passwords (docs/design/LOGIN_DESIGN.md), so say so first. */
 const MIN_PASSWORD_LENGTH = 8;
 
 type Mode = 'logIn' | 'signUp';

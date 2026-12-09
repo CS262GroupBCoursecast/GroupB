@@ -1,7 +1,7 @@
 # Usability Test: Tasks, Follow-up Questions and Closing
 
 The main part of the Crunch Week usability test script. It starts after the background
-questions in `USABILITY_TEST_INTRO.md` (section 7) and runs to the end of the session.
+questions in `INTRO.md` (section 7) and runs to the end of the session.
 Read the quoted text aloud; everything else is for the facilitator and note-taker.
 
 **Status:** updated on 9 December for the 10 December sessions (welcome redesign with
@@ -17,7 +17,7 @@ The whole session, including the introduction and closing, should take 30 to 45 
 
 | # | Task | User stories | Time |
 |---|------|--------------|------|
-| – | Introduction and background questions (`USABILITY_TEST_INTRO.md`) | – | 7 min |
+| – | Introduction and background questions (`INTRO.md`) | – | 7 min |
 | 1 | Create an account and get into the app | US-19, US-20, US-42, US-47 | 5 min |
 | 2 | Add one of your courses | US-22 | 3 min |
 | 3 | Add that course's deadlines from its syllabus | US-28, US-29, US-30 | 6 min |

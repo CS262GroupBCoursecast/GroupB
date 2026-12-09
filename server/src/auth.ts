@@ -5,7 +5,7 @@ import { Pool } from 'pg';
 
 /**
  * Login (US-21). Better Auth keeps the accounts and sessions and answers the
- * routes under /api/auth (see app.ts and docs/LOGIN_DESIGN.md). Signing in
+ * routes under /api/auth (see app.ts and docs/design/LOGIN_DESIGN.md). Signing in
  * hands the phone a session cookie, which it sends with every request.
  */
 

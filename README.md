@@ -38,7 +38,7 @@ Completing a task removes it from the outstanding work and lowers the projected 
 - Bithiah Botsha
 - Colin Redder
 
-The team's working agreements are recorded in the [team contract](TeamContract.md).
+The team's working agreements are recorded in the [team contract](docs/process/TEAM_CONTRACT.md).
 
 ## Running the Project
 You need Node.js and npm to run Crunch Week.
@@ -86,7 +86,7 @@ From the repository root:
 npm test                  # client tests
 npm run test:server       # server tests
 npm run typecheck         # client type check
-npm run lint              # client lint, the coding standard checks in docs/CodingStandard.md
+npm run lint              # client lint, the coding standard checks in docs/process/CODING_STANDARD.md
 ```
 
 The same lint, type check and tests run automatically on GitHub for every pull request and every push to `main` (see `.github/workflows/ci.yml`).
@@ -95,11 +95,12 @@ More detail on each file and on the tests is in [`docs/CODE.md`](docs/CODE.md), 
 
 ## Repository Guide
 
-- [`TeamContract.md`](TeamContract.md) - team working agreement
-- [`docs/SRS.md`](docs/SRS.md) - requirements and user stories
-- [`docs/DESIGN.md`](docs/DESIGN.md) - product thesis, scope, data model, and roadmap
-- [`docs/UI_DESIGN.md`](docs/UI_DESIGN.md) - screens and interaction design
-- [`docs/LOGIN_DESIGN.md`](docs/LOGIN_DESIGN.md) - how the phone and the server agree on signing in (US-20, US-21)
+- [`docs/`](docs/README.md) - every document, grouped by topic: requirements, design, testing and code reviews, usability tests, team process
+- [`docs/process/TEAM_CONTRACT.md`](docs/process/TEAM_CONTRACT.md) - team working agreement
+- [`docs/requirements/SRS.md`](docs/requirements/SRS.md) - requirements and user stories
+- [`docs/design/PRODUCT_DESIGN.md`](docs/design/PRODUCT_DESIGN.md) - product thesis, scope, data model, and roadmap
+- [`docs/design/UI_DESIGN.md`](docs/design/UI_DESIGN.md) - screens and interaction design
+- [`docs/design/LOGIN_DESIGN.md`](docs/design/LOGIN_DESIGN.md) - how the phone and the server agree on signing in (US-20, US-21)
 - [`docs/CODE.md`](docs/CODE.md) - code walkthrough, testing approach, and extension guide
 - [`client/`](client/) - Expo / React Native client
 - [`server/`](server/) - Express REST API with mocked data

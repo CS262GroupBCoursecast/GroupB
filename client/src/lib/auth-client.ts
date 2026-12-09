@@ -6,7 +6,7 @@ import { serverBaseUrl } from './api';
 import { Auth, createServerAuth, unavailableAuth } from './auth';
 
 /**
- * The real Better Auth client, set up as docs/LOGIN_DESIGN.md says. This is
+ * The real Better Auth client, set up as docs/design/LOGIN_DESIGN.md says. This is
  * the only file that imports Better Auth; lib/auth.ts holds the rules.
  */
 

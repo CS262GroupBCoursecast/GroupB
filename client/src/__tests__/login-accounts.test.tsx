@@ -8,7 +8,7 @@ import { SessionProvider, useSession } from '../state/session';
 
 /**
  * US-20: the Log in screen with real accounts. A stand-in plays the server,
- * answering as docs/LOGIN_DESIGN.md says the real one does.
+ * answering as docs/design/LOGIN_DESIGN.md says the real one does.
  */
 
 jest.mock('expo-router', () => ({

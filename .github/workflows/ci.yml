@@ -1,7 +1,7 @@
 # Continuous integration: GitHub runs these checks on its own computers every
 # time someone opens or updates a pull request, or pushes to main. If any step
 # fails, the pull request shows a red X, so a broken change is noticed before it
-# is merged. This is what automates our testing (see docs/CodingStandard.md,
+# is merged. This is what automates our testing (see docs/process/CODING_STANDARD.md,
 # section 4).
 name: CI
 
