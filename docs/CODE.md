@@ -420,6 +420,8 @@ A row that opens something else: an icon in a tinted circle, a title, one short 
 
 ### `src/components/Welcome.tsx`
 
+Step 2 says "Set your semester start date" and "Already in the semester? Choose the first day of classes." (#303). The existing Monday-based week explanation follows; the picker and date-saving behavior are unchanged.
+
 The first-run welcome (US-47, #162) in four steps: what the app does, the day the semester began (#259, `SemesterStartPicker`), the hours a week (the same rule and messages as `CapacityEditor`, from `lib/capacity.ts`), and Add a course. Skip on steps 1–3 and Later on step 4 call `onClose`. It takes the hours, start date and callbacks as props, so it is tested on its own. Optional `accountEmail` and `onStartOver` add the new-account check on step 1 only; other steps and Help retain the usual content. `requireStartDate` (true only on the route opened right after sign-up) hides Skip on step 2 and refuses to continue without a date, because the week cannot be worked out without it.
 
 ### `src/components/HelpButton.tsx`
