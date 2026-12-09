@@ -4,7 +4,6 @@ import { confirmAction } from '../lib/confirm';
 import { hasSample } from '../lib/sample';
 import { useSemester } from '../state/semester-store';
 import { Theme, useStyles } from '../theme';
-import { BusyLabel } from './Busy';
 
 /**
  * Says the semester on screen is the sample, with a way out of it (#262).
@@ -47,7 +46,7 @@ export function SampleBanner() {
         }
         style={styles.button}
       >
-        <BusyLabel busy={busy} label="Clear sample" busyLabel="Clearing sample" style={styles.buttonText} />
+        <Text style={styles.buttonText}>{busy ? 'Clearing sample' : 'Clear sample'}</Text>
       </Pressable>
       {error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>

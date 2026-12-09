@@ -1,10 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { StyleSheet } from 'react-native';
 import { CapacityEditor } from '../components/CapacityEditor';
 import { HelpButton } from '../components/HelpButton';
 import { LogOutButton } from '../components/LogOutButton';
-import { SettingsButton } from '../components/SettingsButton';
 import { WeekHoursEditor } from '../components/WeekHoursEditor';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
@@ -17,18 +15,10 @@ const expectVisibleTarget = (id: string) => {
 };
 
 describe('44-point visible controls (#242)', () => {
-  it('gives Help and Log out their own boxes of at least 44 points, not just hitSlop', () => {
+  it('gives Help and Log out their own 44-point boxes, not just hitSlop', () => {
     render(<><HelpButton /><LogOutButton /></>);
-    for (const id of ['open-welcome', 'log-out']) {
-      const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
-      expect(style.minHeight).toBeGreaterThanOrEqual(44);
-      expect(style.minWidth).toBeGreaterThanOrEqual(44);
-    }
-  });
-
-  it('gives the Settings button a 44-point box (#315)', () => {
-    render(<SettingsButton />);
-    expectVisibleTarget('open-settings');
+    expectVisibleTarget('open-welcome');
+    expectVisibleTarget('log-out');
   });
 
   it('enlarges weekly-hours Change, input, Save and Cancel', () => {

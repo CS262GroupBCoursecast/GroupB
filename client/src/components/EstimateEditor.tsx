@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_ESTIMATE_HOURS, parseEstimate } from '../lib/estimate';
 import { Theme, useStyles, useTheme } from '../theme';
-import { BusyLabel } from './Busy';
 
 type Props = {
   taskId: string;
@@ -88,7 +87,7 @@ export function EstimateEditor({ taskId, title, onSave }: Props) {
           onPress={save}
           style={theme.touchTarget}
         >
-          <BusyLabel busy={saving} label="Save" busyLabel="Saving…" style={styles.link} />
+          <Text style={styles.link}>{saving ? 'Saving…' : 'Save'}</Text>
         </Pressable>
         <Pressable
           testID={`estimate-cancel-${taskId}`}

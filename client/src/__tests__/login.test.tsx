@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { Alert, Text } from 'react-native';
+import SemesterScreen from '../app/(tabs)/index';
 import LoginScreen from '../app/login';
-import SettingsScreen from '../app/settings';
 import { SemesterProvider } from '../state/semester-store';
 import { SessionProvider, useSession } from '../state/session';
 import { wallSemester } from '../testing/fixtures';
@@ -101,11 +101,11 @@ describe('US-27: the login screen', () => {
 });
 
 describe('Log out', () => {
-  it('signs the student out from Settings (#315)', () => {
+  it('signs the student out from Forecast', () => {
     render(
       <SessionProvider initialEmail="student@example.edu">
         <SemesterProvider initial={wallSemester}>
-          <SettingsScreen />
+          <SemesterScreen />
         </SemesterProvider>
         <SignedInAs />
       </SessionProvider>
@@ -123,7 +123,7 @@ describe('Log out', () => {
   it('is not drawn when the screen has no session around it', () => {
     render(
       <SemesterProvider initial={wallSemester}>
-        <SettingsScreen />
+        <SemesterScreen />
       </SemesterProvider>
     );
     expect(screen.queryByTestId('log-out')).toBeNull();

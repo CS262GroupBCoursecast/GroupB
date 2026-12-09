@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { Theme, useStyles, useTheme } from '../theme';
-import { BusyLabel } from './Busy';
 
 type Props = {
   week: number;
@@ -119,7 +118,7 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
               style={theme.touchTarget}
               onPress={() => void keep(null)}
             >
-              <BusyLabel busy={saving} label="Use my weekly hours" busyLabel="Saving…" style={styles.link} />
+              <Text style={styles.link}>Use my weekly hours</Text>
             </Pressable>
           )}
           {problem !== null && (
@@ -160,7 +159,7 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
           onPress={save}
           style={styles.save}
         >
-          <BusyLabel busy={saving} label="Save" busyLabel="Saving…" style={styles.saveText} />
+          <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save'}</Text>
         </Pressable>
         <Pressable
           testID="own-week-hours-cancel"

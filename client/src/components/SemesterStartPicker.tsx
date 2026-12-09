@@ -1,10 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { parseIsoDate } from '../lib/week';
-import { useStyles, useTheme } from '../theme';
-import { makeStyles } from './SemesterStartPicker.styles';
+import { parseIsoDate, toIsoDate } from '../lib/week';
+import { Theme, useStyles } from '../theme';
 
 type Props = {
   /** The date the semester begins, as YYYY-MM-DD, or null when none is set. */
@@ -15,27 +13,22 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-/** The native control uses local calendar fields for both its value and its selection. */
-function pickerDate(value: string | null): Date | null {
-  const utc = value ? parseIsoDate(value) : null;
-  return utc ? new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate()) : null;
-}
-
-function selectedDay(date: Date): string {
-  const year = String(date.getFullYear()).padStart(4, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+/** The date as words, so the student can check it before saving. */
+function display(value: string | null): string {
+  const date = value ? parseIsoDate(value) : null;
+  if (!date) return 'Choose a date';
+  return date.toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 /**
  * #259: the day the student's semester began. On the phone this is the
- * platform's own date picker; on the web it is a typed YYYY-MM-DD box
+ * platform's own date picker; on the web it is a plain YYYY-MM-DD box
  * (SemesterStartPicker.web.tsx).
- *
- * #307: the date sits in one field with a calendar icon. Tapping it opens the
- * picker: a calendar on iOS, the system dialog on Android. Picking a day
- * closes it again.
  */
 export function SemesterStartPicker({
   value,
@@ -44,48 +37,49 @@ export function SemesterStartPicker({
   accessibilityLabel = 'Semester start date',
 }: Props) {
   const styles = useStyles(makeStyles);
-  const theme = useTheme();
-  const [open, setOpen] = useState(false);
-  const current = pickerDate(value);
-  const label = current
-    ? current.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-    : 'Choose a date';
+  // iOS shows a spinner in place; Android opens a dialog from the button.
+  const [open, setOpen] = useState(Platform.OS === 'ios');
+  const current = (value ? parseIsoDate(value) : null) ?? new Date();
 
   const handle = (event: DateTimePickerEvent, date?: Date) => {
-    setOpen(false);
-    if (event.type === 'set' && date) onChange(selectedDay(date));
+    if (Platform.OS === 'android') setOpen(false);
+    if (event.type === 'set' && date) onChange(toIsoDate(date));
   };
 
   return (
-    <View style={styles.wrap}>
+    <View>
       <Pressable
         testID={`${testID}-button`}
         accessibilityRole="button"
-        accessibilityLabel={`${accessibilityLabel}, ${label}`}
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((shown) => !shown)}
-        style={[styles.field, open && styles.fieldOpen]}
+        accessibilityLabel={accessibilityLabel}
+        onPress={() => setOpen(true)}
+        style={styles.button}
       >
-        <View style={styles.icon}>
-          <Ionicons name="calendar-outline" size={22} color={theme.onAccent} />
-        </View>
-        <View style={styles.words}>
-          <Text style={styles.label}>First day of classes</Text>
-          <Text style={[styles.value, value === null && styles.empty]}>{label}</Text>
-        </View>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={theme.muted} />
+        <Text style={styles.value}>{display(value)}</Text>
       </Pressable>
       {open && (
         <DateTimePicker
           testID={testID}
-          value={current ?? new Date()}
+          value={current}
           mode="date"
-          display={Platform.OS === 'ios' ? 'inline' : 'default'}
-          accentColor={theme.accent}
-          themeVariant={theme.dark ? 'dark' : 'light'}
+          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
           onChange={handle}
         />
       )}
     </View>
   );
 }
+
+const makeStyles = (theme: Theme) => StyleSheet.create({
+  button: {
+    borderWidth: 1,
+    borderColor: theme.rule,
+    borderRadius: theme.radius,
+    paddingHorizontal: theme.space.md,
+    paddingVertical: theme.space.sm,
+    minHeight: 48,
+    justifyContent: 'center',
+    backgroundColor: theme.bg,
+  },
+  value: { fontSize: 16, color: theme.ink },
+});

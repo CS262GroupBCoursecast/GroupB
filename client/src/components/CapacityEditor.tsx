@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { Theme, useStyles, useTheme } from '../theme';
-import { BusyLabel, SavedNote, useSavedFlash } from './Busy';
 
 type Props = {
   capacity: number;
@@ -24,7 +23,6 @@ export function CapacityEditor({ capacity, onSave }: Props) {
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [justSaved, markSaved] = useSavedFlash();
   const styles = useStyles(makeStyles);
   const theme = useTheme();
 
@@ -50,7 +48,6 @@ export function CapacityEditor({ capacity, onSave }: Props) {
     try {
       await onSave(hours);
       setEditing(false);
-      markSaved();
     } catch {
       setProblem(`Could not save. Your hours are still ${capacity}.`);
     } finally {
@@ -74,7 +71,6 @@ export function CapacityEditor({ capacity, onSave }: Props) {
         >
           <Text style={styles.link}>Change</Text>
         </Pressable>
-        {justSaved && <SavedNote testID="capacity-saved" />}
       </View>
     );
   }
@@ -106,7 +102,7 @@ export function CapacityEditor({ capacity, onSave }: Props) {
           onPress={save}
           style={styles.save}
         >
-          <BusyLabel busy={saving} label="Save" busyLabel="Saving…" style={styles.saveText} />
+          <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save'}</Text>
         </Pressable>
         <Pressable
           testID="capacity-cancel"

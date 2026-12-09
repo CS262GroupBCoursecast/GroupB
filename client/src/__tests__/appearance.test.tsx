@@ -1,10 +1,10 @@
 import React from 'react';
-import { Appearance } from 'react-native';
+import { Appearance, StyleSheet } from 'react-native';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 import Courses from '../app/(tabs)/courses';
 import Forecast from '../app/(tabs)/index';
 import Week from '../app/(tabs)/week';
-import { AppearancePicker } from '../components/AppearancePicker';
+import { DarkModeSwitch } from '../components/DarkModeSwitch';
 import { EmptySemesterScreen } from '../components/EmptyState';
 import { AppearanceProvider, AppearanceStorage, useAppearance } from '../state/appearance';
 import { SemesterProvider } from '../state/semester-store';
@@ -54,25 +54,26 @@ function renderTheme(storage: AppearanceStorage = memoryStorage()) {
   });
 }
 
-function renderPicker(storage: AppearanceStorage = memoryStorage()) {
+function renderSwitch(storage: AppearanceStorage = memoryStorage()) {
   return render(
     <AppearanceProvider storage={storage}>
-      <AppearancePicker />
+      <DarkModeSwitch />
     </AppearanceProvider>
   );
 }
 
-/** The option the picker shows as chosen. */
-function chosen(): string {
-  const options = ['system', 'light', 'dark'].filter(
-    (value) => screen.getByTestId(`appearance-${value}`).props.accessibilityState.checked
-  );
-  expect(options).toHaveLength(1);
-  return options[0];
+/** Whether the dark mode switch is on. */
+function switchOn(): boolean {
+  return screen.getByTestId('dark-mode-switch').props.value;
 }
 
-function pick(value: 'system' | 'light' | 'dark') {
-  fireEvent.press(screen.getByTestId(`appearance-${value}`));
+/** The colour an icon is drawn in. */
+function iconColor(testID: string): unknown {
+  return StyleSheet.flatten(screen.getByTestId(testID).props.style).color;
+}
+
+function flip(on: boolean) {
+  fireEvent(screen.getByTestId('dark-mode-switch'), 'valueChange', on);
 }
 
 describe('Choosing Light or Dark in the app (#251)', () => {
@@ -114,67 +115,68 @@ describe('Choosing Light or Dark in the app (#251)', () => {
     expect(setColorScheme.mock.calls).toEqual([['dark'], ['light'], ['auto']]);
   });
 
-  it('shows Same as phone chosen until the student picks', async () => {
+  it('shows the switch off when the phone is Light', async () => {
+    mockPhone = 'light';
+    renderSwitch();
+    await act(async () => {});
+    expect(switchOn()).toBe(false);
+    // The sun is the one lit up.
+    expect(iconColor('light-icon')).toBe(lightTheme.accent);
+    expect(iconColor('dark-icon')).toBe(lightTheme.faint);
+  });
+
+  it('shows the switch on when the phone is Dark', async () => {
     mockPhone = 'dark';
-    renderPicker();
+    renderSwitch();
     await act(async () => {});
-    expect(chosen()).toBe('system');
+    expect(switchOn()).toBe(true);
   });
 
-  it('offers Same as phone, Light and Dark as one group a screen reader can read (#315)', async () => {
-    renderPicker();
+  it('tells a screen reader it is the dark mode switch', async () => {
+    renderSwitch();
     await act(async () => {});
-    expect(screen.getByTestId('appearance-picker').props.accessibilityRole).toBe('radiogroup');
-    expect(screen.getByLabelText('Same as phone').props.accessibilityRole).toBe('radio');
-    expect(screen.getByLabelText('Light')).toBeTruthy();
-    expect(screen.getByLabelText('Dark')).toBeTruthy();
+    expect(screen.getByLabelText('Dark mode')).toBe(screen.getByTestId('dark-mode-switch'));
   });
 
-  it('turns dark as soon as Dark is picked', async () => {
-    renderPicker();
+  it('turns dark as soon as the switch is turned on', async () => {
+    renderSwitch();
     await act(async () => {});
-    pick('dark');
-    expect(chosen()).toBe('dark');
+    flip(true);
+    expect(switchOn()).toBe(true);
     expect(setColorScheme).toHaveBeenCalledWith('dark');
+    // Now the moon is the one lit up, in the dark theme's accent.
+    expect(iconColor('dark-icon')).toBe(darkTheme.accent);
+    expect(iconColor('light-icon')).toBe(darkTheme.faint);
   });
 
-  it('chooses Light even on a Dark phone', async () => {
+  it('chooses Light when the switch is turned off, even on a Dark phone', async () => {
     mockPhone = 'dark';
-    renderPicker();
+    renderSwitch();
     await act(async () => {});
-    pick('light');
-    expect(chosen()).toBe('light');
+    flip(false);
+    expect(switchOn()).toBe(false);
     expect(setColorScheme).toHaveBeenCalledWith('light');
-  });
-
-  it('can go back to following the phone, which the old switch could not (#315)', async () => {
-    renderPicker();
-    await act(async () => {});
-    pick('dark');
-    pick('system');
-    expect(chosen()).toBe('system');
-    expect(setColorScheme).toHaveBeenLastCalledWith('auto');
   });
 
   it('saves the choice so the app opens the same way next time', async () => {
     const storage = memoryStorage();
-    renderPicker(storage);
+    renderSwitch(storage);
     await act(async () => {});
-    pick('dark');
-    pick('light');
+    flip(true);
+    flip(false);
     expect(storage.saves).toEqual(['dark', 'light']);
   });
 
   it('opens with the choice saved last time', async () => {
-    renderPicker(memoryStorage('dark'));
-    await waitFor(() => expect(chosen()).toBe('dark'));
+    renderSwitch(memoryStorage('dark'));
+    await waitFor(() => expect(switchOn()).toBe(true));
     expect(setColorScheme).toHaveBeenCalledWith('dark');
   });
 
   it('ignores a saved value it does not know', async () => {
-    renderPicker(memoryStorage('purple'));
+    renderSwitch(memoryStorage('purple'));
     await act(async () => {});
-    expect(chosen()).toBe('system');
+    expect(switchOn()).toBe(false);
     expect(setColorScheme).not.toHaveBeenCalled();
   });
 
@@ -195,18 +197,14 @@ describe('Choosing Light or Dark in the app (#251)', () => {
   });
 });
 
-describe('Where the settings are (#315)', () => {
+describe('Where the switch is (#251)', () => {
   it.each([
     ['Forecast', Forecast],
     ['This week', Week],
     ['Courses', Courses],
-  ] as [string, React.ComponentType][])('has one Settings button at the top of %s, and no switch, ? or log out', (_name, Screen) => {
+  ] as [string, React.ComponentType][])('is at the top of %s', (_name, Screen) => {
     render(<SemesterProvider initial={wallSemester}><Screen /></SemesterProvider>);
-    expect(screen.getByTestId('open-settings')).toBeTruthy();
-    expect(screen.getByLabelText('Settings')).toBe(screen.getByTestId('open-settings'));
-    expect(screen.queryByTestId('dark-mode-switch')).toBeNull();
-    expect(screen.queryByTestId('open-welcome')).toBeNull();
-    expect(screen.queryByTestId('log-out')).toBeNull();
+    expect(screen.getByTestId('dark-mode-switch')).toBeTruthy();
   });
 
   it('is on the empty screens, so a new student can choose before adding a course', () => {
@@ -216,8 +214,7 @@ describe('Where the settings are (#315)', () => {
         <EmptySemesterScreen title="Courses" message="Start with courses." />
       </SemesterProvider>
     );
-    expect(screen.getByTestId('open-settings')).toBeTruthy();
-    expect(screen.queryByTestId('open-welcome')).toBeNull();
+    expect(screen.getByTestId('dark-mode-switch')).toBeTruthy();
   });
 });
 
@@ -236,11 +233,11 @@ describe('On the web, where React Native cannot be told the choice (#251)', () =
     Appearance.setColorScheme = realSetColorScheme;
   });
 
-  it('turns dark when Dark is picked, without an error', async () => {
-    renderPicker();
+  it('turns dark when the switch is turned on, without an error', async () => {
+    renderSwitch();
     await act(async () => {});
-    expect(() => pick('dark')).not.toThrow();
-    expect(chosen()).toBe('dark');
+    expect(() => flip(true)).not.toThrow();
+    expect(switchOn()).toBe(true);
   });
 
   it('uses the chosen look even though the phone setting has not changed', async () => {
