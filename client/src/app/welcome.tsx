@@ -17,7 +17,7 @@ import { Theme, useStyles } from '../theme';
 export default function WelcomeScreen() {
   const styles = useStyles(makeStyles);
   const router = useRouter();
-  const { fromSignUp } = useLocalSearchParams<{ fromSignUp?: string }>();
+  const { fromSignUp, newSemester } = useLocalSearchParams<{ fromSignUp?: string; newSemester?: string }>();
   const session = useOptionalSession();
   const { semester, setWeeklyCapacity, setSemesterStartDate, setSemesterWeeks, canLoadSample, loadSample, loadingSample, sampleError } = useSemester();
   // #307: once the sample asked for on step 4 has loaded, show it on Forecast.
@@ -50,7 +50,8 @@ export default function WelcomeScreen() {
           onSaveStartDate={setSemesterStartDate}
           semesterWeeks={weeksIn(semester)}
           onSaveSemesterWeeks={setSemesterWeeks}
-          requireStartDate={fromSignUp === '1'}
+          requireStartDate={fromSignUp === '1' || newSemester === '1'}
+          initialStep={newSemester === '1' ? 2 : 1}
           onSaveHours={setWeeklyCapacity}
           onAddCourse={() => router.replace('/add-course')}
           onLinkCalendar={process.env.EXPO_PUBLIC_USE_FIXTURE !== '1'

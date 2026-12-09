@@ -22,6 +22,12 @@ export class SupabaseStore implements Store {
     this.client = createClient(url, secretKey);
   }
 
+async startNewSemester(userId: string): Promise<void> {
+  // One RPC, never a series of deletes that could leave half a semester behind.
+  const { error } = await this.client.rpc('start_new_semester', { p_user_id: userId });
+  if (error) throw new DatabaseError(`Failed to start a new semester: ${error.message}`);
+}
+
 private async getSemesterRow() {
   const { data, error } = await this.client
     .from('semester')

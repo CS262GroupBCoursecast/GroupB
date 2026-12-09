@@ -153,6 +153,20 @@ export async function loadSampleSemester(): Promise<Semester> {
   return json;
 }
 
+/** Clears the current semester only after the caller has obtained confirmation (#305). */
+export async function startNewSemester(): Promise<Semester> {
+  const response = await send('/semester/new', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true }),
+  });
+  if (!response.ok) throw new Error((await serverErrorMessage(response)) ?? `The server answered ${response.status}`);
+  const json: unknown = await response.json();
+  if (!isSemester(json) || json.courses.length !== 0 || json.tasks.length !== 0 || json.semesterStartDate !== null ||
+      !Array.isArray(json.weekHours) || json.weekHours.length !== 0) {
+    throw new Error('The server did not confirm an empty new semester');
+  }
+  return json;
+}
+
 /**
  * POST /semester/sample/clear (#262). Takes the sample back out and returns
  * the semester left. A 409 means it was already cleared (another tap or

@@ -475,3 +475,19 @@ describe('migration_remove_unused_tables.sql (the audit)', () => {
     }
   });
 });
+
+describe('new semester RPC (#305)', () => {
+  const migration = read('migration_305_new_semester.sql');
+  it('scopes every deletion to the student, clears only their start date, and preserves reusable data', () => {
+    const body = migration.split('as $$')[1].split('$$;')[0];
+    const deletes = [...body.matchAll(/delete from (\w+) where user_id = p_user_id;/g)].map(m => m[1]);
+    expect(deletes.sort()).toEqual(['calendar_imports', 'calendar_enrichments', 'calendar_skips', 'course_checkins', 'week_hours', 'tasks', 'enrollments'].sort());
+    expect(body).toContain('update student_settings set semester_start_date = null where user_id = p_user_id;');
+    expect(body).not.toMatch(/delete from (courses|reviews|calendar_links|student_settings|"user"|"account"|"session")/);
+    expect(body).toContain('pg_advisory_xact_lock(hashtextextended(p_user_id, 116))');
+    expect(body).toContain('where id = p_user_id for update;');
+    expect(migration).toContain('revoke execute on function start_new_semester(text) from public, anon, authenticated;');
+    expect(migration.trim()).toMatch(/^begin;[\s\S]*commit;$/);
+    expect(schema).toContain(migration.split('begin;\n\n')[1].split('\ncommit;')[0].trim());
+  });
+});

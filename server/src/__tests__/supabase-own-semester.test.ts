@@ -108,3 +108,17 @@ test('a rejected sample transaction becomes a DatabaseError without fallback wri
   await expect(create().loadSample('alice')).rejects.toBeInstanceOf(DatabaseError);
   expect(global.fetch).toHaveBeenCalledTimes(1);
 });
+
+test('a new semester uses one student-scoped transactional RPC without fallback deletes', async () => {
+  await create().startNewSemester('alice');
+  expect(calls).toHaveLength(1);
+  expect(calls[0].method).toBe('POST');
+  expect(calls[0].url.pathname).toBe('/rest/v1/rpc/start_new_semester');
+  expect(calls[0].body).toEqual({ p_user_id: 'alice' });
+});
+
+test('a failed semester reset surfaces the transaction error and never falls back to partial deletes', async () => {
+  (global.fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ message: 'Transaction rejected' }), { status: 400 }));
+  await expect(create().startNewSemester('alice')).rejects.toBeInstanceOf(DatabaseError);
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});

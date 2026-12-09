@@ -25,6 +25,8 @@ type Props = {
   onSaveSemesterWeeks?: (weeks: number) => Promise<void>;
   /** True for the welcome right after sign-up: the student must choose a date. */
   requireStartDate?: boolean;
+  /** Open the required date step after clearing a semester (#305). */
+  initialStep?: 1 | 2;
   /** Keeps the new hours (US-32). Rejects when they could not be kept. */
   onSaveHours: (hours: number) => Promise<void>;
   /** Opens Add a course, the first step to adding a syllabus. */
@@ -76,11 +78,11 @@ export function startDateSummary(date: string, today: Date, semesterWeeks: numbe
  * are tiles. #306: the hours are a large number with minus, plus and quick picks.
  */
 export function Welcome({
-  capacity, courseCount, startDate, onSaveStartDate, semesterWeeks = 15, onSaveSemesterWeeks, requireStartDate, onSaveHours, onAddCourse,
+  capacity, courseCount, startDate, onSaveStartDate, semesterWeeks = 15, onSaveSemesterWeeks, requireStartDate, initialStep = 1, onSaveHours, onAddCourse,
   onLinkCalendar, onAddSyllabus, onTrySample, loadingSample = false, sampleError = null, onClose,
   accountEmail, onStartOver, onHoursLayout, today,
 }: Props) {
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState<number>(initialStep);
   const [text, setText] = useState(String(capacity));
   const [chosen, setChosen] = useState<string | null>(startDate);
   const [startProblem, setStartProblem] = useState<string | null>(null);

@@ -19,6 +19,19 @@ function requireCourse(courseId: string, action: string): void {
 }
 
 export class MemoryStore implements Store {
+// All mutations happen before yielding: readers cannot see a partly cleared semester.
+async startNewSemester(userId: string): Promise<void> {
+  db.tasks = db.tasks.filter(task => task.userId !== userId);
+  db.enrollments = db.enrollments.filter(row => row.userId !== userId);
+  delete details.checkins[userId];
+  delete details.weekHours[userId];
+  delete details.calendarImports[userId];
+  delete details.calendarEnrichments[userId];
+  delete details.calendarSkips[userId];
+  db.semesterStartDates.delete(userId);
+}
+
+
 async getSemesterWeeks(userId: string) {
   return db.semesterWeeks.get(userId) ?? WEEKS_IN_SEMESTER;
 }

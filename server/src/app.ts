@@ -105,6 +105,18 @@ app.get('/semester', async (_req, res) => {
   res.json(await withWeekHours(userId, await store.getSemester(userId)));
 });
 
+// #305: a destructive, explicitly confirmed reset of the signed-in student's semester.
+// The store clears all semester-owned records atomically, preserving account/settings/catalog/link.
+app.post('/semester/new', async (req, res) => {
+  if (req.body?.confirm !== true) {
+    res.status(400).json({ error: 'Confirm that you want to clear your current semester' });
+    return;
+  }
+  const userId = studentId(res);
+  await store.startNewSemester(userId);
+  res.json(await withWeekHours(userId, await store.getSemester(userId)));
+});
+
 // A sample is an explicit first step, not a shared semester for every login.
 app.post('/semester/sample', async (_req, res) => {
   const userId = studentId(res);

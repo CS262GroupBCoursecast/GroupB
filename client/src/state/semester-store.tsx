@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { ErrorView, LoadingView } from '../components/ServerStatus';
-import { clearSampleSemester, fetchSemester, leaveCourse, loadSampleSemester, saveSemesterStartDate, saveSemesterWeeks, saveWeekHours, saveWeeklyCapacity, TaskChange, updateTask } from '../lib/api';
+import { startNewSemester as resetSemesterOnServer, clearSampleSemester, fetchSemester, leaveCourse, loadSampleSemester, saveSemesterStartDate, saveSemesterWeeks, saveWeekHours, saveWeeklyCapacity, TaskChange, updateTask } from '../lib/api';
 import { Course, Semester, Task, WeekHours, weeksIn } from '../lib/types';
 import { currentWeekFrom } from '../lib/week';
 
@@ -15,6 +15,8 @@ import { currentWeekFrom } from '../lib/week';
 
 type SemesterStore = {
   semester: Semester;
+  /** Confirmed reset; state changes only after success. Keeps semester length. */
+  startNewSemester: () => Promise<void>;
   /** True when the semester came from the server, false for sample data and tests. */
   fromServer: boolean;
   /** Puts in tasks the server has just changed, matched by id (#155). */
@@ -245,6 +247,7 @@ function SemesterState({
   const [loadingSample, setLoadingSample] = useState(false);
   const [sampleError, setSampleError] = useState<string | null>(null);
   const samplePending = useRef(false);
+  const resetPending = useRef<Promise<void> | null>(null);
   // Repeated taps share one save rather than racing two opposite transitions.
   const donePending = useRef(new Map<string, Promise<void>>());
 
@@ -286,6 +289,14 @@ function SemesterState({
 
       return {
         semester,
+        startNewSemester: () => {
+          if (resetPending.current) return resetPending.current;
+          const reset = (fromServer ? resetSemesterOnServer() : Promise.resolve({
+            ...semester, courses: [], tasks: [], weekHours: [], semesterStartDate: null, currentWeek: 1,
+          })).then(kept => { setSemester(kept); }).finally(() => { resetPending.current = null; });
+          resetPending.current = reset;
+          return reset;
+        },
         fromServer,
         removeTasks: (taskIds: string[]) =>
           setSemester((current) => ({

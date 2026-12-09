@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { NewSemesterConfirmation } from '../components/NewSemesterConfirmation';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppearancePicker } from '../components/AppearancePicker';
 import { BusyLabel, SavedNote, useSavedFlash } from '../components/Busy';
@@ -22,18 +24,19 @@ function dateWords(date: string | null | undefined): string {
   return parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
-type Open = 'start' | 'weeks' | 'hours' | null;
+type Open = 'start' | 'weeks' | 'hours' | 'new' | null;
 
 /**
  * #315: Settings, opened from the gear at the top of every tab. It holds what
  * used to crowd the header (the look, help, log out) and gives the semester
  * its settings: the start date (#304, the same picker as the welcome), how
  * many weeks the semester has (#320), the hours a week (the same picker and rules as the welcome), and a place for
- * starting a new semester (#305), greyed out until that is built.
+ * starting a new semester (#305), after explicit confirmation.
  */
 export default function SettingsScreen() {
   const styles = useStyles(makeStyles);
   const session = useOptionalSession();
+  const router = useRouter();
   const { semester, setSemesterStartDate, setSemesterWeeks, setWeeklyCapacity } = useSemester();
   const startDate = semester.semesterStartDate ?? null;
 
@@ -192,9 +195,16 @@ export default function SettingsScreen() {
           testID="settings-new-semester"
           icon="refresh-outline"
           title="Start a new semester"
-          sub="Coming soon. It will clear this semester, after asking."
-          disabled
+          sub="Clear this semester and choose a new start date"
+          expanded={open === 'new'}
+          onPress={() => toggle('new')}
         />
+        {open === 'new' && (
+          <NewSemesterConfirmation
+            onCancel={() => setOpen(null)}
+            onComplete={() => router.replace({ pathname: '/welcome', params: { newSemester: '1' } })}
+          />
+        )}
       </SettingsGroup>
       {problem !== null && (
         <Text testID="settings-problem" accessibilityLiveRegion="polite" style={styles.problem}>{problem}</Text>
