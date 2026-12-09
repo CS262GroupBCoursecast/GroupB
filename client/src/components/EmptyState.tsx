@@ -7,6 +7,7 @@ import { Theme, useStyles } from '../theme';
 import { LogOutButton } from './LogOutButton';
 import { ScreenHeader } from './ScreenHeader';
 import { HelpButton } from './HelpButton';
+import { BusyLabel } from './Busy';
 /** A short explanation and the actions that make this screen useful next. */
 export function EmptyState({ title, message, children }: {
   title: string;
@@ -21,15 +22,17 @@ export function EmptyState({ title, message, children }: {
   </View>;
 }
 
-export function EmptyAction({ label, onPress, busy = false }: {
+export function EmptyAction({ label, onPress, busy = false, busyLabel }: {
   label: string;
   onPress: () => void;
   busy?: boolean;
+  /** Words to show with moving bars while busy (#308). Without them the button only waits. */
+  busyLabel?: string;
 }) {
   const styles = useStyles(makeStyles);
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }}
     disabled={busy} onPress={onPress} style={styles.button}>
-    <Text style={styles.buttonText}>{label}</Text>
+    <BusyLabel busy={busy && busyLabel !== undefined} label={label} busyLabel={busyLabel ?? label} style={styles.buttonText} />
   </Pressable>;
 }
 
@@ -62,7 +65,7 @@ export function EmptySemesterScreen({ title, message }: { title: string; message
           </>
         )}
         {canLoadSample && <EmptyAction
-          label={loadingSample ? 'Loading sample semester' : 'Try a sample semester'}
+          label="Try a sample semester" busyLabel="Loading sample semester"
           busy={loadingSample} onPress={() => { void loadSample(); }} />}
         {sampleError !== null && <Text accessibilityRole="alert" style={styles.message}>{sampleError}</Text>}
       </EmptyState>

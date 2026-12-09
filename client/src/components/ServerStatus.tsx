@@ -1,6 +1,7 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Theme, useStyles, useTheme } from '../theme';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Theme, useStyles } from '../theme';
+import { BusyPanel } from './Busy';
 import { LogOutLink } from './LogOutButton';
 
 /**
@@ -9,11 +10,9 @@ import { LogOutLink } from './LogOutButton';
  */
 export function LoadingView() {
   const styles = useStyles(makeStyles);
-  const theme = useTheme();
   return (
     <View style={styles.center}>
-      <ActivityIndicator testID="loading" color={theme.accent} />
-      <Text style={styles.note}>Loading your semester</Text>
+      <BusyPanel testID="loading" message="Loading your semester" />
       <LogOutLink />
     </View>
   );

@@ -442,9 +442,19 @@ block duplicates or save any data.
 
 `Figure` is one large number with a small label; `WeekFigures` and the This week screen both use it. `SectionHeader` is the small-caps heading with a rule that starts each group.
 
+### `src/components/Busy.tsx`
+
+#308: one way for the whole app to show it is working. `BusyBars` are bars in the app's teal that rise and fall in a wave, like the Forecast's weeks (#264 started this for reading a syllabus); `size="small"` is three short bars that fit beside a button's words. `useReduceMotion` reads the phone's Reduce Motion setting and follows it if it changes: with it on, the bars stand still in a low, high, low shape. It starts as on, so nothing moves before the setting is known. The bars are hidden from screen readers; the words beside them say what is happening.
+
+- `BusyPanel`: the large bars on a soft card with a message under it, for waits that take a while: reading a syllabus PDF, finding assignments with AI, loading the semester and reading the Moodle calendar.
+- `BusyLabel`: a button's words. While busy, Save becomes Saving… with small bars in the text's own colour, so they read on a teal button and on a plain link, in light and dark. Every save button uses it: weekly hours, one week's hours, an estimate, an assignment's details and Done, the hours review, the check-in, changes in Moodle (only the tapped button moves), the calendar link, the Moodle and syllabus Add to semester, an assignment's description, the welcome, Log in and Create account, and the sample's Load and Clear.
+- `SavedNote` and `useSavedFlash`: a tick and "Saved" for 2.5 seconds (`SAVED_MS`) after saving the weekly hours, where the screen otherwise looks as it was. Saves that close a card, move to the next step or already say what they did (one week's hours, the calendar and syllabus status lines, the task details' "Saved." line) do not add it.
+
+The This week tab's Done button swaps its tick for the small bars while it saves, the course search and course save show the bars beside "Searching..." and "Saving course...", and removing a course shows "Removing CS 262…".
+
 ### `src/components/ServerStatus.tsx`
 
-`LoadingView` (a spinner and "Loading your semester") and `ErrorView` (the error message and a **Try again** button). Only the provider uses them, while the semester is loading or has failed to load. They stand in for the whole app until then, so both offer **Log out** (`LogOutLink`): a phone that cannot reach the server is never stuck.
+`LoadingView` (`BusyPanel` with "Loading your semester") and `ErrorView` (the error message and a **Try again** button). Only the provider uses them, while the semester is loading or has failed to load. They stand in for the whole app until then, so both offer **Log out** (`LogOutLink`): a phone that cannot reach the server is never stuck.
 
 ### `src/app/_layout.tsx`
 
@@ -656,7 +666,7 @@ The server does not require these scripts when running with
 ## Tests
 
 
-Client: 1528 passing tests across 89 suites. Server: 936 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December for #235). The model-client suite grew from 19 to 28 tests; no client code changed. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
+Client: 1602 passing tests across 94 suites (#308). Server: 936 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December for #235). The model-client suite grew from 19 to 28 tests; no client code changed. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
 
 ```bash
 npm test                      # all of them
@@ -736,6 +746,8 @@ npx jest --watch              # while you work
 | `src/lib/reminder-api.test.ts` | 9 | `fetchReminder`: a POST to /reminders, the reminder or null, the server's message, an unreachable server, and replies that are not a reminder |
 | `src/__tests__/checkin-question.test.tsx` | 8 | #155, AI screen 2: the question and reason above the figures, no card with no question, Yes, the week and hours boxes for the course's open tasks, Save sending only what changed and the forecast redrawing, a bad week refused, None of these, a failed save keeping the card |
 | `src/__tests__/syllabus-guidance.test.tsx` | 8 | #238: the what-to-do line, the paste example as a label with no placeholder, the banner saying what to check, unread lines folded with Show and Hide, folded again for a new reading, the nothing-found banner with the unread line open, the checking banner kept after removing every item, and unread lines kept below Add to semester |
+| `src/__tests__/busy.test.tsx` | 9 | #264, #308: the panel's five bars and busy progress bar with its message, no animation with Reduce Motion on, started and stopped on unmount, stopping when Reduce Motion is turned on, three small bars in a given colour, the label alone when not busy, the busy words with bars in the text's colour, and Saved shown for a moment, restarted by a second save and never updating after it is gone |
+| `src/__tests__/save-feedback.test.tsx` | 8 | #308: weekly hours moving while saving then Saved, then gone; no Saved after a failed save; one week's hours and Use my weekly hours moving then Saved; only the tapped check-in answer and the tapped Moodle change moving; the Done button's bars; and the semester loading panel |
 | `src/__tests__/start-week.test.tsx` | 12 | #245: earlier/equal/missing/done conditions, details and explanation including Now and whole hours, own-week capacity, week-list guidance and assignment navigation, recommendation navigation with unchanged Plan route |
 | `src/__tests__/task-detail.test.tsx` | 60 | US-44: the row opening the details by its id and through the title for a screen reader, the tick and Add estimate still working on their own; what the details show (title, course, due, overdue, worked on, kind, status, hours, a missing task); changing the hours and due week, no title box, refusals and nothing saved when a box is wrong; saving on the server first, only what changed, what the server kept, a failed save changing nothing, Saving… and no double save; Add estimate on the row saved on the server, and kept open when it fails; #310: the description shown, added, changed, cleared, kept on the device with no server, Cancel, nothing sent when unchanged, over 10,000 characters refused, a failed save, Saving…, and left alone by other saves |
 | `src/lib/task-edit.test.ts` | 20 | US-44: `editTextFor` and `checkTaskEdit`: only the changed fields, blank hours clearing, and the week and hours limits |

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BusyLabel, BusyPanel } from '../components/Busy';
 import { CalendarCourseGroup } from '../components/CalendarCourseGroup';
 import { calendarCourseKey, groupCalendarRows } from '../lib/calendar-courses';
 import { CalendarChanges } from '../components/CalendarChanges';
@@ -16,7 +17,7 @@ import {
 } from '../lib/api';
 import { checkDraft, Draft } from '../lib/review';
 import { useSemester } from '../state/semester-store';
-import { Theme, useStyles, useTheme } from '../theme';
+import { Theme, useStyles } from '../theme';
 
 /** One event under review: the draft the student edits, and what it came from. */
 type Row = {
@@ -84,7 +85,6 @@ export default function CalendarScreen() {
   const [savingCourse, setSavingCourse] = useState(false);
   const [skippedCourses, setSkippedCourses] = useState<{ key: string; label: string; rows: Row[] }[]>([]);
   const styles = useStyles(makeStyles);
-  const theme = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -216,8 +216,7 @@ export default function CalendarScreen() {
   if (loaded === null) {
     return (
       <View style={[styles.page, styles.center]}>
-        <ActivityIndicator color={theme.accent} />
-        <Text style={styles.faint}>Reading your Moodle calendar…</Text>
+        <BusyPanel testID="calendar-loading" message="Reading your Moodle calendar…" />
       </View>
     );
   }
@@ -356,15 +355,12 @@ export default function CalendarScreen() {
             onPress={add}
             style={[styles.button, (saving || savingCourse) && styles.off]}
           >
-            <Text style={styles.buttonText}>
-              {saving
-                ? rows.length > 0
-                  ? 'Adding…'
-                  : 'Saving…'
-                : rows.length > 0
-                  ? 'Add to semester'
-                  : `Skip ${plural(removed.length, 'event', 'events')}`}
-            </Text>
+            <BusyLabel
+              busy={saving}
+              label={rows.length > 0 ? 'Add to semester' : `Skip ${plural(removed.length, 'event', 'events')}`}
+              busyLabel={rows.length > 0 ? 'Adding…' : 'Saving…'}
+              style={styles.buttonText}
+            />
           </Pressable>
         </>
       )}
