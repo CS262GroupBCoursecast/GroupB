@@ -1,8 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { parseIsoDate } from '../lib/week';
-import { Theme, useStyles } from '../theme';
+import { useStyles, useTheme } from '../theme';
+import { makeStyles } from './SemesterStartPicker.styles';
 
 type Props = {
   /** The date the semester begins, as YYYY-MM-DD, or null when none is set. */
@@ -28,8 +30,12 @@ function selectedDay(date: Date): string {
 
 /**
  * #259: the day the student's semester began. On the phone this is the
- * platform's own date picker; on the web it is a plain YYYY-MM-DD box
+ * platform's own date picker; on the web it is a typed YYYY-MM-DD box
  * (SemesterStartPicker.web.tsx).
+ *
+ * #307: the date sits in one field with a calendar icon. Tapping it opens the
+ * picker: a calendar on iOS, the system dialog on Android. Picking a day
+ * closes it again.
  */
 export function SemesterStartPicker({
   value,
@@ -38,52 +44,48 @@ export function SemesterStartPicker({
   accessibilityLabel = 'Semester start date',
 }: Props) {
   const styles = useStyles(makeStyles);
-  // iOS shows a spinner in place; Android opens a dialog from the button.
-  const [open, setOpen] = useState(Platform.OS === 'ios');
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
   const current = pickerDate(value);
   const label = current
     ? current.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
     : 'Choose a date';
 
   const handle = (event: DateTimePickerEvent, date?: Date) => {
-    if (Platform.OS === 'android') setOpen(false);
+    setOpen(false);
     if (event.type === 'set' && date) onChange(selectedDay(date));
   };
 
   return (
-    <View>
+    <View style={styles.wrap}>
       <Pressable
         testID={`${testID}-button`}
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        onPress={() => setOpen(true)}
-        style={styles.button}
+        accessibilityLabel={`${accessibilityLabel}, ${label}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((shown) => !shown)}
+        style={[styles.field, open && styles.fieldOpen]}
       >
-        <Text style={styles.value}>{label}</Text>
+        <View style={styles.icon}>
+          <Ionicons name="calendar-outline" size={22} color={theme.onAccent} />
+        </View>
+        <View style={styles.words}>
+          <Text style={styles.label}>First day of classes</Text>
+          <Text style={[styles.value, value === null && styles.empty]}>{label}</Text>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={theme.muted} />
       </Pressable>
       {open && (
         <DateTimePicker
           testID={testID}
           value={current ?? new Date()}
           mode="date"
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          display={Platform.OS === 'ios' ? 'inline' : 'default'}
+          accentColor={theme.accent}
+          themeVariant={theme.dark ? 'dark' : 'light'}
           onChange={handle}
         />
       )}
     </View>
   );
 }
-
-const makeStyles = (theme: Theme) => StyleSheet.create({
-  button: {
-    borderWidth: 1,
-    borderColor: theme.rule,
-    borderRadius: theme.radius,
-    paddingHorizontal: theme.space.md,
-    paddingVertical: theme.space.sm,
-    minHeight: 48,
-    justifyContent: 'center',
-    backgroundColor: theme.bg,
-  },
-  value: { fontSize: 16, color: theme.ink },
-});
