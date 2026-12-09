@@ -63,11 +63,14 @@ describe('The welcome (US-47)', () => {
     expect(onSaveHours).not.toHaveBeenCalled();
   });
 
-  it('asks when the semester starts on step 2 (#259)', () => {
+  it('explains the semester start date for students joining mid-semester on step 2 (#303)', () => {
     renderWelcome();
     fireEvent.press(screen.getByTestId('welcome-next'));
     expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 2 of 4');
-    expect(screen.getByText('When does your semester start?')).toBeTruthy();
+    expect(screen.getByText('Set your semester start date')).toBeTruthy();
+    expect(screen.getByTestId('welcome-start-note')).toHaveTextContent(
+      'Already in the semester? Choose the first day of classes. Week 1 begins on the Monday of that week. The app counts the weeks from there.'
+    );
   });
 
   it('saves the chosen date and moves on to the hours step', async () => {
