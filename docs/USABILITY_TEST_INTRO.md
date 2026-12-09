@@ -149,22 +149,9 @@ Ask these before the participant touches the app. Record their answers.
 
 ## Notes for the facilitator (do not read aloud)
 
-- Keep your own commentary minimal during the tasks. Do not demonstrate the app or tell
-  the participant where to tap. If asked "what should I do here?", respond with a
-  neutral prompt such as "what would you normally do?" rather than a solution.
-- If the participant stops thinking aloud, a neutral "what are you thinking right now?"
-  is enough. Avoid leading questions that suggest an answer.
 - Before the participant arrives, complete the Setup checklist in
-  `USABILITY_TEST_TASKS.md`: printed fresh test email, PDF visible in the phone's Files
-  and the app's picker, an AI reading check that also finds the PDF's wrong item, the
-  real semester start date on the observation sheet, and a reset prepared account whose
-  start date makes the week with Project proposal the current week. Record an AI
-  failure and the decision about whether to continue.
-- Start Tasks 1 to 4 logged out, so the participant creates a new test account. Let
-  them finish or skip all four welcome steps before asking them to log out and back
-  in. The semester start date step cannot be skipped after sign-up. Switch to the
-  prepared account before Task 5 every time.
+  `USABILITY_TEST_TASKS.md`.
+- Keep your own commentary minimal. Do not demonstrate the app or say where to tap; use
+  the neutral prompts in `USABILITY_TEST_TASKS.md` instead.
 - Record sound only after consent, and screen recording only after separate consent.
-  Check that sound is being captured if consent was given. If sound is not recorded,
-  the note-taker writes exact quotes as the participant speaks. Quotes are more useful
-  later than summaries.
+  Without sound, the note-taker writes exact quotes as the participant speaks.
