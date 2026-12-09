@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Task } from '../lib/types';
 import { hoursLabel } from '../lib/workload';
 import { lightTheme, Theme, useStyles, useTheme } from '../theme';
-import { BusyBars } from './Busy';
 import { CategoryTile } from './CategoryTile';
 import { EstimateEditor } from './EstimateEditor';
 
@@ -135,15 +134,11 @@ export function TaskRow({
         style={[styles.doneButton, markedDone && styles.doneButtonOn, savingDone && styles.doneButtonBusy]}
         onPress={markedDone ? onUndo : onDone}
       >
-        {savingDone ? (
-          <BusyBars size="small" testID={`done-busy-${task.id}`} color={markedDone ? theme.surface : theme.accent} />
-        ) : (
-          <Ionicons
-            name="checkmark"
-            size={18}
-            color={markedDone ? theme.surface : theme.accent}
-          />
-        )}
+        <Ionicons
+          name="checkmark"
+          size={18}
+          color={markedDone ? theme.surface : theme.accent}
+        />
         <Text style={[styles.doneLabel, markedDone && styles.doneLabelOn]}>Done</Text>
       </Pressable>
     </View>

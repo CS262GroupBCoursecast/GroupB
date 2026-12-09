@@ -9,11 +9,11 @@ jest.mock('@react-native-community/datetimepicker', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
     __esModule: true,
-    default: ({ onChange, value }: { value: Date; onChange: (event: { type: string }, date: Date) => void }) =>
+    default: ({ onChange }: { onChange: (event: { type: string }, date: Date) => void }) =>
       React.createElement(
         Pressable,
-        { testID: 'mock-date-picker', onPress: () => onChange({ type: 'set' }, new Date(2026, 8, 2, 23, 45)) },
-        React.createElement(Text, null, value.toDateString())
+        { testID: 'mock-date-picker', onPress: () => onChange({ type: 'set' }, new Date('2026-09-02T00:00:00Z')) },
+        React.createElement(Text, null, 'Pick a date')
       ),
   };
 });
@@ -44,16 +44,15 @@ function renderWelcome(capacity = 15, courseCount = 0, startDate: string | null 
 
 /** Picks a date on step 2 and moves to the hours step. */
 async function passStartDate() {
-  fireEvent.press(screen.getByTestId('semester-start-button'));
   fireEvent.press(screen.getByTestId('mock-date-picker'));
   fireEvent.press(screen.getByTestId('welcome-save-start'));
-  await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 3 of 4'));
+  await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 3 of 4'));
 }
 
 describe('The welcome (US-47)', () => {
   it('opens on step 1, saying what the app does', () => {
     renderWelcome();
-    expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 1 of 4');
+    expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 1 of 4');
     expect(screen.getByText('Plan your weeks before they get heavy')).toBeTruthy();
   });
 
@@ -64,31 +63,20 @@ describe('The welcome (US-47)', () => {
     expect(onSaveHours).not.toHaveBeenCalled();
   });
 
-  it('explains the semester start date for students joining mid-semester on step 2 (#303)', () => {
+  it('asks when the semester starts on step 2 (#259)', () => {
     renderWelcome();
     fireEvent.press(screen.getByTestId('welcome-next'));
-    expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 2 of 4');
-    expect(screen.getByText('Set your semester start date')).toBeTruthy();
-    expect(screen.getByTestId('welcome-start-note')).toHaveTextContent(
-      'Already in the semester? Choose the first day of classes. Week 1 begins on the Monday of that week. The app counts the weeks from there.'
-    );
-  });
-
-  it('opens the native picker on the saved local calendar day', () => {
-    renderWelcome(15, 0, '2026-09-02');
-    fireEvent.press(screen.getByTestId('welcome-next'));
-    fireEvent.press(screen.getByTestId('semester-start-button'));
-    expect(screen.getByTestId('mock-date-picker')).toHaveTextContent(new Date(2026, 8, 2).toDateString());
+    expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 2 of 4');
+    expect(screen.getByText('When does your semester start?')).toBeTruthy();
   });
 
   it('saves the chosen date and moves on to the hours step', async () => {
     const { onSaveStartDate } = renderWelcome();
     fireEvent.press(screen.getByTestId('welcome-next'));
-    fireEvent.press(screen.getByTestId('semester-start-button'));
     fireEvent.press(screen.getByTestId('mock-date-picker'));
     fireEvent.press(screen.getByTestId('welcome-save-start'));
 
-    await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 3 of 4'));
+    await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 3 of 4'));
     expect(onSaveStartDate).toHaveBeenCalledWith('2026-09-02');
   });
 
@@ -97,7 +85,7 @@ describe('The welcome (US-47)', () => {
     fireEvent.press(screen.getByTestId('welcome-next'));
     fireEvent.press(screen.getByTestId('welcome-save-start'));
 
-    await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 3 of 4'));
+    await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 3 of 4'));
     expect(onSaveStartDate).not.toHaveBeenCalled();
   });
 
@@ -105,12 +93,11 @@ describe('The welcome (US-47)', () => {
     const { onSaveStartDate } = renderWelcome();
     onSaveStartDate.mockRejectedValueOnce(new Error('offline'));
     fireEvent.press(screen.getByTestId('welcome-next'));
-    fireEvent.press(screen.getByTestId('semester-start-button'));
     fireEvent.press(screen.getByTestId('mock-date-picker'));
     fireEvent.press(screen.getByTestId('welcome-save-start'));
 
     expect(await screen.findByText('Could not save. Your semester start date is unchanged.')).toBeTruthy();
-    expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 2 of 4');
+    expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 2 of 4');
   });
 
   it('will not leave step 2 without a date right after sign-up', () => {
@@ -119,7 +106,7 @@ describe('The welcome (US-47)', () => {
     fireEvent.press(screen.getByTestId('welcome-save-start'));
 
     expect(screen.getByTestId('welcome-start-problem')).toHaveTextContent('Choose the day your semester starts.');
-    expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 2 of 4');
+    expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 2 of 4');
   });
 
   it('hides Skip on the required start-date step, but keeps it on the others', () => {
@@ -153,7 +140,7 @@ describe('The welcome (US-47)', () => {
     fireEvent.changeText(screen.getByTestId('welcome-hours'), '20');
     fireEvent.press(screen.getByTestId('welcome-save-hours'));
 
-    await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 4 of 4'));
+    await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 4 of 4'));
     expect(onSaveHours).toHaveBeenCalledWith(20);
   });
 
@@ -163,7 +150,7 @@ describe('The welcome (US-47)', () => {
     await passStartDate();
     fireEvent.press(screen.getByTestId('welcome-save-hours'));
 
-    await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 4 of 4'));
+    await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 4 of 4'));
     expect(onSaveHours).not.toHaveBeenCalled();
   });
 
@@ -175,7 +162,7 @@ describe('The welcome (US-47)', () => {
     fireEvent.press(screen.getByTestId('welcome-save-hours'));
 
     expect(screen.getByTestId('welcome-hours-problem')).toHaveTextContent(/Enter whole hours/);
-    expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 3 of 4');
+    expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 3 of 4');
     expect(onSaveHours).not.toHaveBeenCalled();
   });
 
@@ -188,7 +175,7 @@ describe('The welcome (US-47)', () => {
     fireEvent.press(screen.getByTestId('welcome-save-hours'));
 
     expect(await screen.findByText('Could not save. Your hours are still 15.')).toBeTruthy();
-    expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 3 of 4');
+    expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 3 of 4');
   });
 
   it('points to Add a course on step 4, or lets the student leave for later', async () => {

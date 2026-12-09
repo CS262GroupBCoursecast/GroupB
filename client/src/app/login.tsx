@@ -30,7 +30,6 @@ import { useSession } from '../state/session';
 import { checkEmail, EmailCheck } from '../lib/email-check';
 import { loginRefusalMessage } from '../lib/auth';
 import { Theme, useStyles, useTheme } from '../theme';
-import { BusyLabel } from '../components/Busy';
 
 /** The server refuses shorter passwords (docs/LOGIN_DESIGN.md), so say so first. */
 const MIN_PASSWORD_LENGTH = 8;
@@ -276,7 +275,7 @@ export default function LoginScreen() {
           onPress={handleSubmit}
           style={[styles.button, busy && styles.buttonBusy]}
         >
-          <BusyLabel busy={busy} label={wording.submit} busyLabel={wording.busy} style={styles.buttonText} />
+          <Text style={styles.buttonText}>{busy ? wording.busy : wording.submit}</Text>
         </Pressable>
 
         <Pressable

@@ -4,6 +4,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useOptionalSession } from '../state/session';
 import { Theme, useStyles, useTheme } from '../theme';
 
+  
 /** What a screen reader says for either button: the action and who is signed in. */
 function logOutLabel(email: string | null): string {
   return email ? `Log out ${email}` : 'Log out';
@@ -27,16 +28,14 @@ function confirmLogOut(email: string | null, signOut: () => void) {
 }
 
 /**
- * Signs the student out, after asking, which takes them back to the Log in
- * screen (the root layout only shows the app to someone signed in). #315: a
- * row at the foot of Settings, in the warning colour, no longer an icon in
- * the header. Draws nothing when shown without a session, as in tests and
- * previews.
+ * Signs the student out, after asking, which takes them back to the Log in screen (the
+ * root layout only shows the app to someone signed in). Draws nothing when
+ * the screen is shown without a session, as it is in tests and previews.
  */
 export function LogOutButton() {
+  
   const session = useOptionalSession();
   const theme = useTheme();
-  const styles = useStyles(makeStyles);
   if (session === null) return null;
 
   return (
@@ -44,11 +43,10 @@ export function LogOutButton() {
       testID="log-out"
       accessibilityRole="button"
       accessibilityLabel={logOutLabel(session.email)}
-      style={[theme.touchTarget, styles.row]}
+      style={[theme.touchTarget, { alignItems: 'center' }]}
       onPress={() => confirmLogOut(session.email, session.signOut)}
     >
-      <Ionicons name="log-out-outline" size={20} color={theme.heavy} />
-      <Text style={styles.rowText}>Log out</Text>
+      <Ionicons name="log-out-outline" size={26} color={theme.accent} />
     </Pressable>
   );
 }
@@ -80,6 +78,4 @@ export function LogOutLink() {
 const makeStyles = (theme: Theme) => StyleSheet.create(
 {
   link: { fontSize: 14, fontWeight: '600', color: theme.accent },
-  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: theme.space.sm },
-  rowText: { fontSize: 16, fontWeight: '700', color: theme.heavy },
 });

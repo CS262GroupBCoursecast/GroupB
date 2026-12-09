@@ -29,7 +29,6 @@
         }
       ]
     },
-    "globalSetup": "<rootDir>/src/testing/jest-global-setup.js",
     "setupFiles": [
       "<rootDir>/src/testing/jest-setup.ts"
     ]

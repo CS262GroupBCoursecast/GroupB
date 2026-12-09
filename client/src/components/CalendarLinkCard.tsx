@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CalendarLinkStatus, fetchCalendarLinkStatus, saveCalendarLink } from '../lib/api';
 import { Theme, useStyles, useTheme } from '../theme';
-import { BusyLabel } from './Busy';
 
 /** "Nov 16", for when the link was saved. */
 function shortDate(iso: string): string {
@@ -141,7 +140,7 @@ export function CalendarLinkCard() {
               onPress={save}
               style={[styles.button, saving && styles.off]}
             >
-              <BusyLabel busy={saving} label="Save" busyLabel="Checking…" style={styles.buttonText} />
+              <Text style={styles.buttonText}>{saving ? 'Checking…' : 'Save'}</Text>
             </Pressable>
             {editing && (
               <Pressable

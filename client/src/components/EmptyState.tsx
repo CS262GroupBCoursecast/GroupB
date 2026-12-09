@@ -4,8 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSemester } from '../state/semester-store';
 import { Theme, useStyles } from '../theme';
+import { LogOutButton } from './LogOutButton';
 import { ScreenHeader } from './ScreenHeader';
-import { BusyLabel } from './Busy';
+import { HelpButton } from './HelpButton';
 /** A short explanation and the actions that make this screen useful next. */
 export function EmptyState({ title, message, children }: {
   title: string;
@@ -20,17 +21,15 @@ export function EmptyState({ title, message, children }: {
   </View>;
 }
 
-export function EmptyAction({ label, onPress, busy = false, busyLabel }: {
+export function EmptyAction({ label, onPress, busy = false }: {
   label: string;
   onPress: () => void;
   busy?: boolean;
-  /** Words to show with moving bars while busy (#308). Without them the button only waits. */
-  busyLabel?: string;
 }) {
   const styles = useStyles(makeStyles);
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }}
     disabled={busy} onPress={onPress} style={styles.button}>
-    <BusyLabel busy={busy && busyLabel !== undefined} label={label} busyLabel={busyLabel ?? label} style={styles.buttonText} />
+    <Text style={styles.buttonText}>{label}</Text>
   </Pressable>;
 }
 
@@ -41,7 +40,7 @@ export function EmptySemesterScreen({ title, message }: { title: string; message
   const { semester, canLoadSample, loadSample, loadingSample, sampleError } = useSemester();
   return <SafeAreaView edges={['top']} style={styles.screen}>
     <ScrollView contentContainerStyle={styles.page}>
-    <ScreenHeader title={title} eyebrow={semester.label} />
+    <ScreenHeader title={title} eyebrow={semester.label} right={<><HelpButton /><LogOutButton /></>} />
       <EmptyState title="No courses yet" message={message}>
         {process.env.EXPO_PUBLIC_USE_FIXTURE !== '1' && (
           <>
@@ -63,7 +62,7 @@ export function EmptySemesterScreen({ title, message }: { title: string; message
           </>
         )}
         {canLoadSample && <EmptyAction
-          label="Try a sample semester" busyLabel="Loading sample semester"
+          label={loadingSample ? 'Loading sample semester' : 'Try a sample semester'}
           busy={loadingSample} onPress={() => { void loadSample(); }} />}
         {sampleError !== null && <Text accessibilityRole="alert" style={styles.message}>{sampleError}</Text>}
       </EmptyState>

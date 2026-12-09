@@ -2,7 +2,6 @@ import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BusyLabel } from '../../components/Busy';
 import { CategoryTile } from '../../components/CategoryTile';
 import { HoursReview } from '../../components/HoursReview';
 import { CATEGORY_INFO, inferCategory } from '../../lib/categories';
@@ -284,7 +283,7 @@ export default function TaskDetailScreen() {
                 onPress={saveDescription}
                 style={[styles.save, savingDescription && styles.saveOff]}
               >
-                <BusyLabel busy={savingDescription} label="Save" busyLabel="Saving…" style={styles.saveText} />
+                <Text style={styles.saveText}>{savingDescription ? 'Saving…' : 'Save'}</Text>
               </Pressable>
               <Pressable
                 testID="task-description-cancel"
@@ -333,13 +332,10 @@ export default function TaskDetailScreen() {
         onPress={changeDone}
         style={[styles.completion, task.done && styles.completionOutline, (savingDone || saving) && styles.saveOff]}
       >
-        {!savingDone && <Ionicons name="checkmark" size={20} color={task.done ? theme.accent : theme.surface} />}
-        <BusyLabel
-          busy={savingDone}
-          label={task.done ? 'Mark as not done' : 'Mark as done'}
-          busyLabel="Saving…"
-          style={[styles.completionText, task.done && styles.completionOutlineText]}
-        />
+        <Ionicons name="checkmark" size={20} color={task.done ? theme.accent : theme.surface} />
+        <Text style={[styles.completionText, task.done && styles.completionOutlineText]}>
+          {savingDone ? 'Saving…' : task.done ? 'Mark as not done' : 'Mark as done'}
+        </Text>
       </Pressable>
       {doneProblem !== null && <Text accessibilityLiveRegion="polite" style={styles.problem}>{doneProblem}</Text>}
       {showHoursReview && task.done && (
@@ -379,7 +375,7 @@ export default function TaskDetailScreen() {
           onPress={save}
           style={[styles.save, saving && styles.saveOff]}
         >
-          <BusyLabel busy={saving} label="Save" busyLabel="Saving…" style={styles.saveText} />
+          <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save'}</Text>
         </Pressable>
         {problem !== null && (
           <Text testID="task-problem" accessibilityLiveRegion="polite" style={styles.problem}>
