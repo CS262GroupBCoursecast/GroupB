@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { parseIsoDate, toIsoDate } from '../lib/week';
+import { parseIsoDate } from '../lib/week';
 import { Theme, useStyles } from '../theme';
 
 type Props = {
@@ -13,16 +13,17 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-/** The date as words, so the student can check it before saving. */
-function display(value: string | null): string {
-  const date = value ? parseIsoDate(value) : null;
-  if (!date) return 'Choose a date';
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+/** The native control uses local calendar fields for both its value and its selection. */
+function pickerDate(value: string | null): Date | null {
+  const utc = value ? parseIsoDate(value) : null;
+  return utc ? new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate()) : null;
+}
+
+function selectedDay(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 /**
@@ -39,11 +40,14 @@ export function SemesterStartPicker({
   const styles = useStyles(makeStyles);
   // iOS shows a spinner in place; Android opens a dialog from the button.
   const [open, setOpen] = useState(Platform.OS === 'ios');
-  const current = (value ? parseIsoDate(value) : null) ?? new Date();
+  const current = pickerDate(value);
+  const label = current
+    ? current.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+    : 'Choose a date';
 
   const handle = (event: DateTimePickerEvent, date?: Date) => {
     if (Platform.OS === 'android') setOpen(false);
-    if (event.type === 'set' && date) onChange(toIsoDate(date));
+    if (event.type === 'set' && date) onChange(selectedDay(date));
   };
 
   return (
@@ -55,12 +59,12 @@ export function SemesterStartPicker({
         onPress={() => setOpen(true)}
         style={styles.button}
       >
-        <Text style={styles.value}>{display(value)}</Text>
+        <Text style={styles.value}>{label}</Text>
       </Pressable>
       {open && (
         <DateTimePicker
           testID={testID}
-          value={current}
+          value={current ?? new Date()}
           mode="date"
           display={Platform.OS === 'ios' ? 'spinner' : 'default'}
           onChange={handle}
