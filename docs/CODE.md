@@ -404,7 +404,7 @@ The courses on the Courses tab, one card each: code and name, a small 15-week st
 
 ### `src/components/ScreenHeader.tsx`, `LoadPill.tsx`
 
-Every tab draws its own header with `ScreenHeader`: a small line naming the semester ("Fall 2026"), a large title, and whatever belongs beside it. The title has a line of its own. Given `week`, it shows `WeekChip` on the line under the title, "Week 3 of 15" from `semester.currentWeek` and `WEEKS_IN_SEMESTER` (US-46); every tab passes it. `LoadPill` names **Light week**, **Busy week** or **Heavy week** (#243), so Light cannot be mistaken for display mode. Its spoken label is "This week is light/busy/heavy". `WeekFigures` keeps its existing spoken summary without repeating "week". A dot and a light tint carry the same load colour as the bars; the words themselves stay in ink at the existing 13-point size. Expo web fixture-mode checks at 390 px confirmed Busy week and the longer Heavy week fit next to Help and Log out without wrapping or reducing the font. The chip and whatever goes beside the title share that line (`testID="screen-header-meta"`) and wrap onto a second line when they do not fit, instead of squeezing the title: at 375 points in week 15, "Week 15 of 15" with the load pill, Help and Log out had broken the title as "Forecas" / "t" (end-to-end pass, 8 Dec 2026).
+Every tab draws its own header with `ScreenHeader`: a small line naming the semester ("Fall 2026"), a large title, and whatever belongs beside it. The title has a line of its own. Given `week`, it shows `WeekChip` on the line under the title, "Week 3 of 15" from `semester.currentWeek` and `WEEKS_IN_SEMESTER` (US-46); every tab passes it. `LoadPill` names **Light week**, **Busy week** or **Heavy week** (#243), so Light cannot be mistaken for display mode. Its spoken label is "This week is light/busy/heavy". `WeekFigures` keeps its existing spoken summary without repeating "week". A dot and a light tint carry the same load colour as the bars; the words themselves stay in ink at the existing 13-point size. Expo web fixture-mode checks at 390 px confirmed Busy week and the longer Heavy week fit next to Help and Log out (now in Settings, #315) without wrapping or reducing the font. The chip and whatever goes beside the title share that line (`testID="screen-header-meta"`) and wrap onto a second line when they do not fit, instead of squeezing the title: at 375 points in week 15, "Week 15 of 15" with the load pill, Help and Log out had broken the title as "Forecas" / "t" (end-to-end pass, 8 Dec 2026).
 
 ### `src/components/SummaryRow.tsx`
 
@@ -412,11 +412,7 @@ A row that opens something else: an icon in a tinted circle, a title, one short 
 
 ### `src/components/LogOutButton.tsx`
 
-`LogOutButton` is the log-out icon beside the Forecast title, and `LogOutLink` is the same action as a line of text, for the loading and error screens. Both call `signOut()`, and the root layout takes the student back to Log in. Both draw nothing when there is no session around the screen.
-
-### `src/components/LogOutButton.tsx`
-
-`LogOutButton` is the log-out icon ... no session around the screen.
+`LogOutButton` is the Log out row at the foot of Settings (#315), in the warning colour; it asks first. `LogOutLink` is the same action as a line of text, for the loading and error screens. Both call `signOut()`, and the root layout takes the student back to Log in. Both draw nothing when there is no session around the screen.
 
 ### `src/components/Welcome.tsx`
 
@@ -428,7 +424,11 @@ The first-run welcome (US-47, #162) in four steps: what the app does, the day th
 
 ### `src/components/HelpButton.tsx`
 
-The ? icon beside Log out on Forecast and on the empty screens. It opens the welcome again.
+The How Crunch Week works row in Settings (#315). It opens the welcome again. It used to be the ? beside Log out on Forecast and the empty screens.
+
+### `src/app/settings.tsx`, `SettingsButton.tsx`, `SettingsRow.tsx`
+
+#315. The header used to hold the dark mode switch, the ? and the log-out icon, which read as a cluster of five. Now `ScreenHeader` draws one gear (`SettingsButton`, "Settings", 44 points) on its top line, on every tab and the empty screens, and it opens Settings, its own screen with Back. In order: **Appearance** (`AppearancePicker`); **Semester**: the start date with the week it gives (#304), which opens `SemesterStartPicker` and a Save in place, the hours a week, which opens the welcome's `HoursPicker` with the same checks and messages, and Start a new semester (#305), greyed out with "Coming soon" until that is built; **Help** (`HelpButton`); **Account**: who is signed in, and `LogOutButton`. A save closes its editor and shows `SavedNote`; a failed one keeps it open with the reason. `SettingsRow`, `SettingsGroup` and `SettingsSection` draw the rows, the white cards and the small headings; a row is at least 52 points tall and has a chevron only when it opens something.
 
 ### `src/components/DraftCard.tsx`
 
@@ -541,9 +541,9 @@ Colours and spacing. There are two palettes with the same names, `lightTheme` an
 
 The student's choice of look (#251): `'system'` (Same as phone, the default), `'light'` or `'dark'`. It is applied with React Native's `Appearance.setColorScheme` (`'auto'` for Same as phone), so `useColorScheme()` reports it everywhere and the phone's own alerts, keyboard and date picker follow it too. That call does not exist on the web: turning the switch on there used to throw "Appearance.setColorScheme is not a function" (end-to-end pass, 8 Dec 2026). The call is now skipped where it does not exist, and `useTheme()` reads the choice from `useAppearance()`, so the web build changes look too. On the web the choice is not saved between visits (SecureStore is phone only). React Native forgets the override when the app closes, so `AppearanceProvider` saves each choice and applies the saved one at start; until it is read, or if it cannot be, the app follows the phone. It saves through an `AppearanceStorage` (`load`, `save`): SecureStore in the app, a stand-in in tests. A failed save still changes the look, it is only forgotten on restart. `useAppearance()` returns `'system'` when there is no provider, so screens rendered on their own in tests are unaffected.
 
-### `src/components/DarkModeSwitch.tsx`
+### `src/components/AppearancePicker.tsx`
 
-An on/off switch between light and dark (#251), with a sun on the left and a moon on the right; the one in use is filled in the accent colour. Screen readers hear "Dark mode, switch". It is drawn by `ScreenHeader` on the top line beside the eyebrow, so it is at the top of every tab and the empty screens. Its value is `theme.dark`: until the student touches it, it shows what the phone is set to. Turning it on or off calls `choose('dark')` or `choose('light')`.
+Same as phone, Light or Dark as three buttons side by side in Settings (#251, #315), the chosen one filled. A screen reader hears a radio group named Appearance. It replaced the switch at the top of every tab, which could choose Light or Dark but never go back to following the phone. Each button calls `choose(...)` from `useAppearance()`.
 
 ---
 
@@ -670,7 +670,7 @@ The server does not require these scripts when running with
 ## Tests
 
 
-Client: 1623 passing tests across 95 suites (#307). Server: 936 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December for #235). The model-client suite grew from 19 to 28 tests; no client code changed. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
+Client: 1633 passing tests across 96 suites (#315). Server: 936 passing tests across 43 suites, with 4 optional hosted-database checks skipped (checked 1 December for #235). The model-client suite grew from 19 to 28 tests; no client code changed. The server includes 12 student-isolation route tests, 6 PostgREST request checks and 3 migration consistency checks.
 
 ```bash
 npm test                      # all of them
@@ -702,7 +702,7 @@ npx jest --watch              # while you work
 | `src/__tests__/ui-design.test.tsx` | 20 | the UI design: grouped rows, categories, course chips, plan link |
 | `src/__tests__/semester-from-server.test.tsx` | 4 | the provider: loading, then the app; the error screen; Try again; `initial` skips the server |
 | `src/__tests__/capacity-from-server.test.tsx` | 2 | US-02 with server data: the capacity on screen is the one the server sent |
-| `src/__tests__/login.test.tsx` | 9 | US-27: the email and password form, the checks on both fields, signing in with a valid form, the sample-data note, and Log out on Forecast |
+| `src/__tests__/login.test.tsx` | 9 | US-27: the email and password form, the checks on both fields, signing in with a valid form, the sample-data note, and Log out in Settings (#315) |
 | `src/__tests__/login-accounts.test.tsx` | 27 | US-20 on the Log in screen: the right and wrong password, an unknown email, no connection, messages clearing, the busy button that cannot send twice, Create account (its name field, the 8-character check, an email already used, signing up then logging back in), and the notice when a session has ended |
 | `src/__tests__/login-keyboard.test.tsx` | 8 | Issue #157: the keyboard closes when a sign-in, a Create account or the checks before asking the server refuse; it stays open when the screen first opens; the message is drawn at the top of the form, above every field (on Log in and on Create account), and in red; a drag closes the keyboard and the form keeps clear of it |
 | `src/__tests__/keep-above-keyboard.test.tsx` | 6 | Issue #260: when the keyboard opens, the sign-in card scrolls up so its bottom (the button) sits just above it, on iOS (as the keyboard moves) and on Android (after the screen shrinks); a form already showing does not move, it never scrolls back up, and a form taller than the space stops with its top at the top |
@@ -742,6 +742,7 @@ npx jest --watch              # while you work
 | `src/__tests__/student-journey.test.tsx` | 6 | End to end on the phone: Forecast, This week, Courses and an assignment's details on one semester. Moving the Midterm on its details, more weekly hours, finishing the Midterm on This week, one week's own hours, and a first estimate each reach every other screen at once (US-10, US-11, US-35, US-39) |
 | `src/__tests__/calendar-changes.test.tsx` | 15 | US-50: moved and removed deadlines in plain words, Move to week N and the task following, Remove it and the task leaving This week, Keep mine, Accept all, a failed save keeping the change, and the Forecast row (changes and new events, one change, nothing, no link, a link that stopped working, not holding up the screen, never with sample data) |
 | `src/__tests__/log-out-confirm.test.tsx` | 4 | Log out asks first (usability test, 30 Nov 2026): no sign-out on the first tap, signing out on confirm, staying signed in on Cancel, and the browser's confirm on the web |
+| `src/__tests__/settings.test.tsx` | 9 | #315, #304: Settings holds the look, the semester, help and the account; How Crunch Week works opens the welcome; Start a new semester greyed out and doing nothing; the start date and its week; changing it in place and the store using it; closing without saving when nothing changed; changing the hours with the welcome's picker; a bad number kept with its message; Saved going after a moment |
 | `src/__tests__/screen-header.test.tsx` | 4 | The title on its own line, the week chip and the items beside it sharing the line under it and wrapping, no second line with neither, and the items without a week |
 | `src/__tests__/calendar-courses.test.tsx` | 11 | #263: group placement, catalog join/create, duplicate-code confirmation, retry and pending-save locks, whole-course skip/undo, independent unnamed events, conflicting matches and duplicate recheck |
 | `src/lib/calendar-courses.test.ts` | 8 | #263: search queries, case/whitespace grouping, distinct sections and independent missing labels |

@@ -4,9 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSemester } from '../state/semester-store';
 import { Theme, useStyles } from '../theme';
-import { LogOutButton } from './LogOutButton';
 import { ScreenHeader } from './ScreenHeader';
-import { HelpButton } from './HelpButton';
 import { BusyLabel } from './Busy';
 /** A short explanation and the actions that make this screen useful next. */
 export function EmptyState({ title, message, children }: {
@@ -43,7 +41,7 @@ export function EmptySemesterScreen({ title, message }: { title: string; message
   const { semester, canLoadSample, loadSample, loadingSample, sampleError } = useSemester();
   return <SafeAreaView edges={['top']} style={styles.screen}>
     <ScrollView contentContainerStyle={styles.page}>
-    <ScreenHeader title={title} eyebrow={semester.label} right={<><HelpButton /><LogOutButton /></>} />
+    <ScreenHeader title={title} eyebrow={semester.label} />
       <EmptyState title="No courses yet" message={message}>
         {process.env.EXPO_PUBLIC_USE_FIXTURE !== '1' && (
           <>
