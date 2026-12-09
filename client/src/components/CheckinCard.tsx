@@ -4,6 +4,7 @@ import { answerCheckin, CheckinAnswer, CheckinChange, CheckinQuestion } from '..
 import { checkDraft, Draft } from '../lib/review';
 import { Task } from '../lib/types';
 import { Theme, useStyles } from '../theme';
+import { BusyLabel } from './Busy';
 
 type Props = {
   question: CheckinQuestion;
@@ -34,14 +35,16 @@ export function CheckinCard({ question, tasks, onSaved, onClose }: Props) {
     Object.fromEntries(tasks.map((t) => [t.id, toBoxes(t)]))
   );
   const [message, setMessage] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  /** The answer being sent, so only its button shows that it is working. */
+  const [sending, setSending] = useState<CheckinAnswer | null>(null);
+  const saving = sending !== null;
 
   const setBox = (id: string, field: 'week' | 'hours', text: string) =>
     setBoxes((current) => ({ ...current, [id]: { ...current[id], [field]: text } }));
 
   /** Sends one answer. Hides the card when the server has kept it. */
   const send = async (answer: CheckinAnswer, changes?: CheckinChange[]) => {
-    setSaving(true);
+    setSending(answer);
     setMessage(null);
     try {
       const saved = await answerCheckin(question.courseId, answer, changes);
@@ -50,7 +53,7 @@ export function CheckinCard({ question, tasks, onSaved, onClose }: Props) {
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
-      setSaving(false);
+      setSending(null);
     }
   };
 
@@ -110,17 +113,17 @@ export function CheckinCard({ question, tasks, onSaved, onClose }: Props) {
           ))}
           <View style={styles.buttons}>
             <Pressable testID="checkin-save" accessibilityRole="button" disabled={saving} onPress={save} style={[styles.button, saving && styles.off]}>
-              <Text style={styles.buttonText}>Save</Text>
+              <BusyLabel busy={sending === 'changed'} label="Save" busyLabel="Saving…" style={styles.buttonText} />
             </Pressable>
             <Pressable testID="checkin-none" accessibilityRole="button" disabled={saving} onPress={() => send('none-of-these')} style={styles.plain}>
-              <Text style={styles.plainText}>None of these</Text>
+              <BusyLabel busy={sending === 'none-of-these'} label="None of these" busyLabel="Saving…" style={styles.plainText} />
             </Pressable>
           </View>
         </>
       ) : (
         <View style={styles.buttons}>
           <Pressable testID="checkin-yes" accessibilityRole="button" disabled={saving} onPress={() => send('on-schedule')} style={[styles.button, saving && styles.off]}>
-            <Text style={styles.buttonText}>Yes, still accurate</Text>
+            <BusyLabel busy={sending === 'on-schedule'} label="Yes, still accurate" busyLabel="Saving…" style={styles.buttonText} />
           </Pressable>
           <Pressable testID="checkin-changed" accessibilityRole="button" disabled={saving} onPress={() => setChanging(true)} style={styles.plain}>
             <Text style={styles.plainText}>Something changed</Text>

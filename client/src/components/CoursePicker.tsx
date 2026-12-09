@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CatalogCourse, createCourse, enrollInCourse, searchCatalog } from '../lib/api';
 import { Course } from '../lib/types';
 import { Theme, useStyles, useTheme } from '../theme';
+import { BusyBars } from './Busy';
 
 type Props = {
   initialQuery?: string;
@@ -100,7 +101,10 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
         <Text style={styles.text}>Find a course by code or name, then choose one to join.</Text>
         <TextInput accessibilityLabel="Search courses" placeholder="Course code or name" value={query}
           editable={!busy && !disabled} onChangeText={changeQuery} style={styles.input} autoCorrect={false} />
-        {searching && <Text accessibilityRole="status" style={styles.note}>Searching...</Text>}
+        {searching && <View style={styles.working}>
+          <BusyBars size="small" color={theme.muted} />
+          <Text accessibilityRole="status" style={styles.note}>Searching...</Text>
+        </View>}
         {matches.map((course) => courseRow(course, course.enrolled))}
         {!searching && query.trim() !== '' && matches.length === 0 && !error &&
           <Text style={styles.note}>No matching courses.</Text>}
@@ -150,7 +154,10 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
           setSearching(Boolean(query.trim()));
         }}><Text style={styles.note}>Back to search</Text></Pressable>
       </>}
-      {busy && <Text accessibilityRole="status" style={styles.note}>Saving course...</Text>}
+      {busy && <View style={styles.working}>
+        <BusyBars size="small" color={theme.muted} />
+        <Text accessibilityRole="status" style={styles.note}>Saving course...</Text>
+      </View>}
       {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     </View>
   );
@@ -160,6 +167,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   content: { padding: theme.space.md, gap: theme.space.md, paddingBottom: theme.space.xl },
   text: { color: theme.ink, fontSize: 16 },
   note: { color: theme.muted, fontSize: 14, padding: theme.space.sm },
+  working: { flexDirection: 'row', alignItems: 'center', paddingLeft: theme.space.sm },
   code: { color: theme.ink, fontSize: 17, fontWeight: '800' },
   input: { color: theme.ink, backgroundColor: theme.surface, borderColor: theme.rule, borderWidth: 1,
     borderRadius: theme.radius, padding: 12, fontSize: 16 },
