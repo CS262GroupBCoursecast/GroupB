@@ -1,9 +1,13 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
+import { semesterStartFromDate } from '../lib/week';
+import { BusyLabel } from './Busy';
+import { ForecastSketch } from './ForecastSketch';
+import { HoursPicker } from './HoursPicker';
 import { SemesterStartPicker } from './SemesterStartPicker';
 import { Theme, useStyles, useTheme } from '../theme';
-import { BusyLabel } from './Busy';
 
 type Props = {
   /** The student's allocated time now (hours a week), put in the box to start with. */
@@ -22,6 +26,10 @@ type Props = {
   onAddCourse: () => void;
   onLinkCalendar?: () => void;
   onAddSyllabus?: () => void;
+  /** Loads the sample semester (#262). Without it, step 4 does not offer one. */
+  onTrySample?: () => void;
+  loadingSample?: boolean;
+  sampleError?: string | null;
   /** Leaves the welcome, from Skip or Later. */
   onClose: () => void;
   /** Only supplied for the welcome opened immediately after sign-up. */
@@ -29,9 +37,23 @@ type Props = {
   onStartOver?: () => void;
   /** Where the hours card is, so the screen can keep it above the keyboard (#260). */
   onHoursLayout?: (e: LayoutChangeEvent) => void;
+  /** Today, for the week the start date implies. Tests pass a fixed day. */
+  today?: Date;
 };
 
 const STEPS = 4;
+
+/** "Week 1 starts Monday, Aug 31. That makes this week 15." for a chosen start date. */
+export function startDateSummary(date: string, today: Date): string | null {
+  const monday = semesterStartFromDate(date);
+  if (monday === null) return null;
+  const day = monday.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const weeks = Math.floor((today.getTime() - monday.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
+  const first = `Week 1 starts Monday, ${day}.`;
+  if (weeks < 1) return first;
+  if (weeks > 15) return `${first} That is more than 15 weeks ago.`;
+  return `${first} That makes this week ${weeks}.`;
+}
 
 /**
  * US-47 (#162): the short welcome a new account sees once, right after
@@ -43,8 +65,16 @@ const STEPS = 4;
  * right after sign-up, where the week cannot be worked out without it. The
  * words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words we use"):
  * allocated time, heavy week.
+ *
+ * #307: Back goes to the step before, keeping what was entered; a progress
+ * bar shows the step; each step has its icon, and the first steps' choices
+ * are tiles. #306: the hours are a large number with minus, plus and quick picks.
  */
-export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, requireStartDate, onSaveHours, onAddCourse, onLinkCalendar, onAddSyllabus, onClose, accountEmail, onStartOver, onHoursLayout }: Props) {
+export function Welcome({
+  capacity, courseCount, startDate, onSaveStartDate, requireStartDate, onSaveHours, onAddCourse,
+  onLinkCalendar, onAddSyllabus, onTrySample, loadingSample = false, sampleError = null, onClose,
+  accountEmail, onStartOver, onHoursLayout, today,
+}: Props) {
   const [step, setStep] = useState(1);
   const [text, setText] = useState(String(capacity));
   const [chosen, setChosen] = useState<string | null>(startDate);
@@ -100,17 +130,50 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
     setStep(4);
   };
 
+  const back = () => {
+    setStartProblem(null);
+    setProblem(null);
+    setStep((current) => Math.max(1, current - 1));
+  };
+
+  const summary = chosen === null ? null : startDateSummary(chosen, today ?? new Date());
+  const busy = savingStart || saving;
+
   return (
     <View testID="welcome" style={styles.page}>
       <View style={styles.top}>
-        <Text testID="welcome-step" style={styles.step}>
-          Step {step} of {STEPS}
-        </Text>
+        {step > 1 ? (
+          <Pressable
+            testID="welcome-back"
+            accessibilityRole="button"
+            accessibilityLabel={`Back to step ${step - 1}`}
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={back}
+            style={[theme.touchTarget, styles.backButton]}
+          >
+            <Ionicons name="chevron-back" size={20} color={theme.accent} />
+            <Text style={styles.link}>Back</Text>
+          </Pressable>
+        ) : <View />}
         {step < STEPS && !(requireStartDate && step === 2) && (
           <Pressable testID="welcome-skip" accessibilityRole="button" style={theme.touchTarget} onPress={onClose}>
             <Text style={styles.link}>Skip</Text>
           </Pressable>
         )}
+      </View>
+
+      <View
+        testID="welcome-step"
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={`Step ${step} of ${STEPS}`}
+        accessibilityValue={{ min: 1, max: STEPS, now: step }}
+        style={styles.progress}
+      >
+        {Array.from({ length: STEPS }, (_, index) => (
+          <View key={index} style={[styles.segment, index < step && styles.segmentOn]} />
+        ))}
       </View>
 
       {step === 1 && (
@@ -123,9 +186,11 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
               </Pressable>
             </View>
           )}
+          <Badge icon="bar-chart-outline" />
           <Text accessibilityRole="header" style={styles.title}>
             Plan your weeks before they get heavy
           </Text>
+          <ForecastSketch />
           <Text style={styles.body}>
             Crunch Week adds up the hours your assignments need, week by week, for the whole semester.
           </Text>
@@ -140,6 +205,7 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
 
       {step === 2 && (
         <View testID="welcome-start-card" style={styles.card}>
+          <Badge icon="calendar-outline" />
           <Text accessibilityRole="header" style={styles.title}>
             Set your semester start date
           </Text>
@@ -153,6 +219,12 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
               setStartProblem(null);
             }}
           />
+          {summary !== null && (
+            <View testID="welcome-start-week" style={styles.summary} accessibilityLiveRegion="polite">
+              <Ionicons name="checkmark-circle-outline" size={18} color={theme.accent} />
+              <Text style={styles.summaryText}>{summary}</Text>
+            </View>
+          )}
           {startProblem !== null ? (
             <Text testID="welcome-start-problem" style={styles.problem} accessibilityLiveRegion="polite">
               {startProblem}
@@ -175,32 +247,31 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
 
       {step === 3 && (
         <View testID="welcome-hours-card" onLayout={onHoursLayout} style={styles.card}>
+          <Badge icon="time-outline" />
           <Text accessibilityRole="header" style={styles.title}>
-            How many hours do you set aside for schoolwork each week?
+            How many hours do you set aside?
           </Text>
           <Text testID="welcome-hours-note" style={styles.body}>Time outside class. You can change it anytime.</Text>
-          <TextInput
+          <HoursPicker
             testID="welcome-hours"
-            accessibilityLabel="Hours you set aside each week"
-            value={text}
+            text={text}
+            fallback={capacity}
+            invalid={problem !== null}
             onChangeText={(value) => {
               setText(value);
               setProblem(null);
             }}
             onSubmitEditing={saveHours}
-            keyboardType="number-pad"
-            returnKeyType="done"
-            selectTextOnFocus
-            style={[styles.input, problem !== null && styles.inputProblem]}
           />
           {problem !== null ? (
             <Text testID="welcome-hours-problem" style={styles.problem} accessibilityLiveRegion="polite">
               {problem}
             </Text>
           ) : (
-            <Text style={styles.help}>
-              Whole hours, {MIN_WEEKLY_HOURS} to {MAX_WEEKLY_HOURS}.
-            </Text>
+            <View style={styles.hint}>
+              <LineSketch />
+              <Text style={styles.hintText}>This is the dashed line on Forecast. Weeks above it are heavy.</Text>
+            </View>
           )}
           <Pressable
             testID="welcome-save-hours"
@@ -217,6 +288,7 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
 
       {step === 4 && (
         <View style={styles.card}>
+          <Badge icon="school-outline" />
           <Text accessibilityRole="header" style={styles.title}>
             {courseCount === 0 ? 'Add your first course' : 'Add another course'}
           </Text>
@@ -226,28 +298,46 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
               : `You have ${courseCount} ${courseCount === 1 ? 'course' : 'courses'}. Add another, then add its syllabus. The app finds the assignments and the week each one is due.`}
           </Text>
           {courseCount === 0 && onLinkCalendar && (
-            <Pressable
+            <Choice
               testID="welcome-link-calendar"
-              accessibilityRole="button"
+              featured
+              tag="Fastest"
+              icon="calendar-outline"
+              title="Link Moodle calendar"
+              line="Every course and due date comes in for you."
               onPress={onLinkCalendar}
-              style={styles.button}
-            >
-              <Text style={styles.buttonText}>Link Moodle calendar</Text>
-            </Pressable>
+            />
           )}
           {courseCount === 0 && onAddSyllabus && (
-            <Pressable
+            <Choice
               testID="welcome-add-syllabus"
-              accessibilityRole="button"
+              icon="document-text-outline"
+              title="Add a syllabus"
+              line="A PDF or pasted text for one course"
               onPress={onAddSyllabus}
-              style={styles.button}
-            >
-              <Text style={styles.buttonText}>Add a syllabus</Text>
-            </Pressable>
+            />
           )}
-          <Pressable testID="welcome-add-course" accessibilityRole="button" onPress={onAddCourse} style={styles.button}>
-            <Text style={styles.buttonText}>Add a course</Text>
-          </Pressable>
+          <Choice
+            testID="welcome-add-course"
+            icon="add"
+            title="Add a course"
+            line="Start with the course code"
+            onPress={onAddCourse}
+          />
+          {courseCount === 0 && onTrySample && (
+            <Choice
+              testID="welcome-try-sample"
+              icon="sparkles-outline"
+              title="Try a sample semester"
+              busyTitle="Loading sample semester"
+              line="Look around first. Clear it any time."
+              busy={loadingSample}
+              onPress={onTrySample}
+            />
+          )}
+          {sampleError !== null && (
+            <Text accessibilityRole="alert" style={styles.problem}>{sampleError}</Text>
+          )}
           <Pressable testID="welcome-later" accessibilityRole="button" style={theme.touchTarget} onPress={onClose}>
             <Text style={styles.later}>Later</Text>
           </Pressable>
@@ -258,37 +348,162 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
   );
 }
 
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/** The round icon at the top of each step's card. */
+function Badge({ icon }: { icon: IconName }) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  return (
+    <View style={styles.badge} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Ionicons name={icon} size={24} color={theme.accent} />
+    </View>
+  );
+}
+
+/**
+ * One way to start on step 4: an icon, a title and one line. The featured one
+ * is filled with the accent; the others are outlined tiles.
+ */
+function Choice({ testID, icon, title, busyTitle, line, onPress, featured = false, tag, busy = false }: {
+  testID: string;
+  icon: IconName;
+  title: string;
+  busyTitle?: string;
+  line: string;
+  onPress: () => void;
+  featured?: boolean;
+  tag?: string;
+  busy?: boolean;
+}) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  const ink = featured ? theme.onAccent : theme.ink;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${busy && busyTitle ? busyTitle : title}. ${line}`}
+      accessibilityState={{ disabled: busy, busy }}
+      disabled={busy}
+      onPress={onPress}
+      style={[styles.choice, featured && styles.choiceFeatured]}
+    >
+      <View style={[styles.choiceIcon, featured && styles.choiceIconFeatured]}>
+        <Ionicons name={icon} size={22} color={featured ? theme.onAccent : theme.accent} />
+      </View>
+      <View style={styles.choiceWords}>
+        {tag && <Text style={styles.choiceTag}>{tag}</Text>}
+        <BusyLabel
+          busy={busy}
+          label={title}
+          busyLabel={busyTitle ?? title}
+          style={[styles.choiceTitle, { color: ink }]}
+        />
+        <Text style={[styles.choiceLine, featured && styles.choiceLineFeatured]}>{line}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={featured ? theme.onAccent : theme.muted} />
+    </Pressable>
+  );
+}
+
+/** Four tiny bars and the dashed line, beside the hours hint. A picture only. */
+function LineSketch() {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  const bars: [number, string][] = [[12, theme.calm], [26, theme.heavy], [16, theme.calm], [9, theme.calm]];
+  return (
+    <View style={styles.lineSketch} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {bars.map(([height, color], index) => (
+        <View key={index} style={[styles.lineSketchBar, { height, backgroundColor: color }]} />
+      ))}
+      <View style={styles.lineSketchLine}>
+        {Array.from({ length: 7 }, (_, dash) => <View key={dash} style={styles.lineSketchDash} />)}
+      </View>
+    </View>
+  );
+}
+
 const makeStyles = (theme: Theme) => StyleSheet.create(
 {
   startOver: { minHeight: 44, justifyContent: 'center' },
-  page: { padding: theme.space.lg, gap: theme.space.lg },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  step: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', color: theme.muted },
-  link: { fontSize: 14, fontWeight: '600', color: theme.accent },
-  card: { backgroundColor: theme.surface, padding: theme.space.lg, borderRadius: theme.radius, gap: theme.space.md },
-  title: { fontSize: 20, fontWeight: '700', color: theme.ink },
-  body: { fontSize: 16, lineHeight: 24, color: theme.muted },
-  input: {
-    width: 96,
-    borderWidth: 1,
-    borderColor: theme.rule,
-    borderRadius: theme.radius,
-    paddingHorizontal: theme.space.sm,
-    paddingVertical: theme.space.xs,
-    fontSize: 18,
-    color: theme.ink,
-    backgroundColor: theme.bg,
+  page: { padding: theme.space.lg, gap: theme.space.md },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
+  backButton: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  link: { fontSize: 15, fontWeight: '600', color: theme.accent },
+  progress: { flexDirection: 'row', gap: 6 },
+  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: theme.rule },
+  segmentOn: { backgroundColor: theme.accent },
+  card: { backgroundColor: theme.surface, padding: theme.space.lg, borderRadius: 16, gap: theme.space.md },
+  badge: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: theme.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  inputProblem: { borderColor: theme.heavy },
-  help: { fontSize: 12, color: theme.muted },
-  problem: { fontSize: 12, fontWeight: '600', color: theme.heavy },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '700', color: theme.ink },
+  body: { fontSize: 16, lineHeight: 24, color: theme.muted },
+  help: { fontSize: 13, color: theme.muted },
+  problem: { fontSize: 13, fontWeight: '600', color: theme.heavy },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.space.sm,
+    backgroundColor: theme.accentSoft,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  summaryText: { flex: 1, fontSize: 14, lineHeight: 20, color: theme.ink },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  hintText: { flex: 1, fontSize: 14, lineHeight: 20, color: theme.muted },
+  lineSketch: { width: 54, height: 30, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
+  lineSketchBar: { flex: 1, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  lineSketchLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 18,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    opacity: 0.55,
+  },
+  lineSketchDash: { width: 4, height: 1.5, backgroundColor: theme.ink },
   button: {
     backgroundColor: theme.accent,
     padding: theme.space.md,
-    borderRadius: theme.radius,
-    minHeight: 48,
+    borderRadius: 12,
+    minHeight: 52,
     justifyContent: 'center',
   },
-  buttonText: { color: theme.surface, fontWeight: '600', fontSize: 16, textAlign: 'center' },
+  buttonText: { color: theme.onAccent, fontWeight: '700', fontSize: 16, textAlign: 'center' },
   later: { fontSize: 16, fontWeight: '600', color: theme.accent, textAlign: 'center' },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: theme.rule,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    minHeight: 64,
+  },
+  choiceFeatured: { backgroundColor: theme.accent, borderColor: theme.accent, paddingVertical: 16 },
+  choiceIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: theme.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceIconFeatured: { backgroundColor: theme.dark ? 'rgba(11, 26, 31, 0.14)' : 'rgba(255, 255, 255, 0.16)' },
+  choiceWords: { flex: 1, gap: 2, alignItems: 'flex-start' },
+  choiceTag: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase', color: theme.onAccentSoft },
+  choiceTitle: { fontSize: 16, fontWeight: '700' },
+  choiceLine: { fontSize: 13, lineHeight: 18, color: theme.muted },
+  choiceLineFeatured: { color: theme.onAccentSoft },
 });

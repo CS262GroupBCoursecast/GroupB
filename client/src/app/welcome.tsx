@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Welcome } from '../components/Welcome';
@@ -18,7 +18,12 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { fromSignUp } = useLocalSearchParams<{ fromSignUp?: string }>();
   const session = useOptionalSession();
-  const { semester, setWeeklyCapacity, setSemesterStartDate } = useSemester();
+  const { semester, setWeeklyCapacity, setSemesterStartDate, canLoadSample, loadSample, loadingSample, sampleError } = useSemester();
+  // #307: once the sample asked for on step 4 has loaded, show it on Forecast.
+  const [sampleAsked, setSampleAsked] = useState(false);
+  useEffect(() => {
+    if (sampleAsked && !loadingSample && sampleError === null && semester.courses.length > 0) router.replace('/');
+  }, [sampleAsked, loadingSample, sampleError, semester.courses.length, router]);
 
   // Back to wherever the student came from, or Forecast if there is nowhere.
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -51,6 +56,12 @@ export default function WelcomeScreen() {
           onAddSyllabus={process.env.EXPO_PUBLIC_USE_FIXTURE !== '1'
             ? () => router.replace('/syllabus')
             : undefined}
+          onTrySample={canLoadSample ? () => {
+            setSampleAsked(true);
+            void loadSample();
+          } : undefined}
+          loadingSample={loadingSample}
+          sampleError={sampleAsked ? sampleError : null}
           onClose={close}
           accountEmail={fromSignUp === '1' ? session?.email : null}
           onStartOver={session?.restartSignUp}
