@@ -141,10 +141,10 @@ export function Welcome({ capacity, courseCount, startDate, onSaveStartDate, req
       {step === 2 && (
         <View testID="welcome-start-card" style={styles.card}>
           <Text accessibilityRole="header" style={styles.title}>
-            When does your semester start?
+            Set your semester start date
           </Text>
           <Text testID="welcome-start-note" style={styles.body}>
-            Week 1 begins on the Monday of that week. The app counts the weeks from there.
+            Already in the semester? Choose the first day of classes. Week 1 begins on the Monday of that week. The app counts the weeks from there.
           </Text>
           <SemesterStartPicker
             value={chosen}
