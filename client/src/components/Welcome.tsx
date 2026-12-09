@@ -5,7 +5,8 @@ import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/cap
 import { semesterStartFromDate } from '../lib/week';
 import { BusyLabel } from './Busy';
 import { ForecastSketch } from './ForecastSketch';
-import { HoursPicker } from './HoursPicker';
+import { HoursPicker, parseWhole, WEEKS_MEASURE } from './HoursPicker';
+import { MAX_SEMESTER_WEEKS, MIN_SEMESTER_WEEKS } from '../lib/types';
 import { SemesterStartPicker } from './SemesterStartPicker';
 import { Theme, useStyles, useTheme } from '../theme';
 
@@ -18,6 +19,10 @@ type Props = {
   startDate: string | null;
   /** Keeps the start date (#259). Rejects when it could not be kept. */
   onSaveStartDate: (date: string) => Promise<void>;
+  /** How many weeks the semester has now (#320), 15 when not set. */
+  semesterWeeks?: number;
+  /** Keeps the semester length (#320). Without it, step 2 does not ask. Rejects when it could not be kept. */
+  onSaveSemesterWeeks?: (weeks: number) => Promise<void>;
   /** True for the welcome right after sign-up: the student must choose a date. */
   requireStartDate?: boolean;
   /** Keeps the new hours (US-32). Rejects when they could not be kept. */
@@ -44,14 +49,14 @@ type Props = {
 const STEPS = 4;
 
 /** "Week 1 starts Monday, Aug 31. That makes this week 15." for a chosen start date. */
-export function startDateSummary(date: string, today: Date): string | null {
+export function startDateSummary(date: string, today: Date, semesterWeeks: number = 15): string | null {
   const monday = semesterStartFromDate(date);
   if (monday === null) return null;
   const day = monday.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const weeks = Math.floor((today.getTime() - monday.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
   const first = `Week 1 starts Monday, ${day}.`;
   if (weeks < 1) return first;
-  if (weeks > 15) return `${first} That is more than 15 weeks ago.`;
+  if (weeks > semesterWeeks) return `${first} That is more than ${semesterWeeks} weeks ago.`;
   return `${first} That makes this week ${weeks}.`;
 }
 
@@ -71,7 +76,7 @@ export function startDateSummary(date: string, today: Date): string | null {
  * are tiles. #306: the hours are a large number with minus, plus and quick picks.
  */
 export function Welcome({
-  capacity, courseCount, startDate, onSaveStartDate, requireStartDate, onSaveHours, onAddCourse,
+  capacity, courseCount, startDate, onSaveStartDate, semesterWeeks = 15, onSaveSemesterWeeks, requireStartDate, onSaveHours, onAddCourse,
   onLinkCalendar, onAddSyllabus, onTrySample, loadingSample = false, sampleError = null, onClose,
   accountEmail, onStartOver, onHoursLayout, today,
 }: Props) {
@@ -79,6 +84,7 @@ export function Welcome({
   const [text, setText] = useState(String(capacity));
   const [chosen, setChosen] = useState<string | null>(startDate);
   const [startProblem, setStartProblem] = useState<string | null>(null);
+  const [weeksText, setWeeksText] = useState(String(semesterWeeks));
   const [savingStart, setSavingStart] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -86,25 +92,37 @@ export function Welcome({
   const theme = useTheme();
 
   const saveStartDate = async () => {
-    if (chosen === null) {
-      if (requireStartDate) {
-        setStartProblem('Choose the day your semester starts.');
-        return;
-      }
-      setStep(3);
+    // #320: the length is asked here too, when the screen can save it.
+    const weeks = onSaveSemesterWeeks ? parseWhole(weeksText, WEEKS_MEASURE) : null;
+    if (onSaveSemesterWeeks && weeks === null) {
+      setStartProblem(`Enter whole weeks from ${MIN_SEMESTER_WEEKS} to ${MAX_SEMESTER_WEEKS}.`);
       return;
     }
-    // The same date again: nothing to keep, just move on.
-    if (chosen !== startDate) {
-      setSavingStart(true);
-      try {
-        await onSaveStartDate(chosen);
-      } catch {
-        setStartProblem('Could not save. Your semester start date is unchanged.');
-        return;
-      } finally {
-        setSavingStart(false);
+    if (chosen === null && requireStartDate) {
+      setStartProblem('Choose the day your semester starts.');
+      return;
+    }
+    // The same date or length again: nothing to keep, just move on.
+    setSavingStart(true);
+    try {
+      if (chosen !== null && chosen !== startDate) {
+        try {
+          await onSaveStartDate(chosen);
+        } catch {
+          setStartProblem('Could not save. Your semester start date is unchanged.');
+          return;
+        }
       }
+      if (onSaveSemesterWeeks && weeks !== null && weeks !== semesterWeeks) {
+        try {
+          await onSaveSemesterWeeks(weeks);
+        } catch {
+          setStartProblem(`Could not save. Your semester is still ${semesterWeeks} weeks.`);
+          return;
+        }
+      }
+    } finally {
+      setSavingStart(false);
     }
     setStep(3);
   };
@@ -136,7 +154,8 @@ export function Welcome({
     setStep((current) => Math.max(1, current - 1));
   };
 
-  const summary = chosen === null ? null : startDateSummary(chosen, today ?? new Date());
+  const typedWeeks = parseWhole(weeksText, WEEKS_MEASURE) ?? semesterWeeks;
+  const summary = chosen === null ? null : startDateSummary(chosen, today ?? new Date(), typedWeeks);
   const busy = savingStart || saving;
 
   return (
@@ -223,6 +242,22 @@ export function Welcome({
             <View testID="welcome-start-week" style={styles.summary} accessibilityLiveRegion="polite">
               <Ionicons name="checkmark-circle-outline" size={18} color={theme.accent} />
               <Text style={styles.summaryText}>{summary}</Text>
+            </View>
+          )}
+          {onSaveSemesterWeeks && (
+            <View testID="welcome-weeks-card" style={styles.weeks}>
+              <Text style={styles.weeksLabel}>How many weeks is your semester?</Text>
+              <HoursPicker
+                testID="welcome-weeks"
+                measure={WEEKS_MEASURE}
+                text={weeksText}
+                fallback={semesterWeeks}
+                invalid={startProblem !== null && parseWhole(weeksText, WEEKS_MEASURE) === null}
+                onChangeText={(value) => {
+                  setWeeksText(value);
+                  setStartProblem(null);
+                }}
+              />
             </View>
           )}
           {startProblem !== null ? (
@@ -456,6 +491,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  weeks: { gap: theme.space.sm, paddingTop: theme.space.xs },
+  weeksLabel: { fontSize: 15, fontWeight: '700', color: theme.ink },
   summaryText: { flex: 1, fontSize: 14, lineHeight: 20, color: theme.ink },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   hintText: { flex: 1, fontSize: 14, lineHeight: 20, color: theme.muted },

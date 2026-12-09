@@ -18,6 +18,7 @@ import {
 import { checkDraft, Draft } from '../lib/review';
 import { useSemester } from '../state/semester-store';
 import { Theme, useStyles } from '../theme';
+import { weeksIn } from '../lib/types';
 
 /** One event under review: the draft the student edits, and what it came from. */
 type Row = {
@@ -169,7 +170,7 @@ export default function CalendarScreen() {
     const problems: (string | null)[] = [];
     const ready: NewCalendarTask[] = [];
     for (const row of rows) {
-      const checked = checkDraft(row.draft);
+      const checked = checkDraft(row.draft, weeksIn(semester));
       if (!checked.ok) problems.push(checked.error);
       else if (row.courseId === null) problems.push('Choose the course this belongs to.');
       else {
@@ -224,7 +225,7 @@ export default function CalendarScreen() {
   const hidden = showedSkipped ? [] : (loaded.skipped ?? []);
   const skipped: string[] = [];
   if (loaded.alreadyAdded > 0) skipped.push(`${plural(loaded.alreadyAdded, 'event was', 'events were')} added before`);
-  if (loaded.outsideSemester > 0) skipped.push(`${plural(loaded.outsideSemester, 'event falls', 'events fall')} outside weeks 1 to 15`);
+  if (loaded.outsideSemester > 0) skipped.push(`${plural(loaded.outsideSemester, 'event falls', 'events fall')} outside weeks 1 to ${weeksIn(semester)}`);
 
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
@@ -322,6 +323,7 @@ export default function CalendarScreen() {
               <View key={row.eventId} testID={`calendar-event-${i}`} style={styles.row}>
                 <Text style={styles.moodle}>{row.moodleCourse ? `From Moodle: ${row.moodleCourse}` : 'No course in Moodle'}</Text>
                   <DraftCard
+                    weeks={weeksIn(semester)}
                     disabled={saving || savingCourse}
                     draft={row.draft}
                     index={i}
@@ -346,7 +348,7 @@ export default function CalendarScreen() {
 
       {(rows.length > 0 || removed.length > 0) && (
         <>
-          {rows.length > 0 && <DraftBlocker drafts={rows.map((row) => row.draft)} />}
+          {rows.length > 0 && <DraftBlocker drafts={rows.map((row) => row.draft)} weeks={weeksIn(semester)} />}
           <Pressable
             testID="calendar-add"
             accessibilityRole="button"

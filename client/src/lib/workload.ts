@@ -1,4 +1,4 @@
-import { CrunchWindow, Task, WeekLoad, WEEKS_IN_SEMESTER } from './types';
+import { CrunchWindow, MAX_SEMESTER_WEEKS, Task, WeekLoad, WEEKS_IN_SEMESTER } from './types';
 
 /**
  * Project how many hours of remaining work land in each week.
@@ -42,11 +42,13 @@ export type WorkSpan = {
  * the weeks we have so the total number of hours is preserved.
  *
  * Null for work that puts nothing in the forecast: finished, unestimated, or
- * due outside the semester.
+ * due outside the semester. The forecast passes the semester's own length
+ * (#320); without one, any week a semester can have counts, so planning a
+ * start week works in a long semester too.
  */
 export function workSpan(
   task: Task,
-  totalWeeks: number = WEEKS_IN_SEMESTER
+  totalWeeks: number = MAX_SEMESTER_WEEKS
 ): WorkSpan | null {
   if (task.done) return null;
   if (task.estimatedHours === null || task.estimatedHours <= 0) return null;
@@ -173,11 +175,12 @@ export type WeekAssignment = { task: Task; hours: number };
  * The outstanding assignments whose work lands in `week`, biggest share first
  * and alphabetical among equals so the order never shifts between renders.
  */
-export function assignmentsInWeek(tasks: Task[], week: number): WeekAssignment[] {
+export function assignmentsInWeek(tasks: Task[], week: number, totalWeeks: number = WEEKS_IN_SEMESTER): WeekAssignment[] {
   const found: WeekAssignment[] = [];
 
   for (const task of tasks) {
-    const span = workSpan(task);
+    // The same weeks as weeklyLoad, so a week's list and its bar agree (#320).
+    const span = workSpan(task, totalWeeks);
     if (span === null || week < span.firstWeek || week > span.lastWeek) continue;
     found.push({ task, hours: span.hoursPerWeek });
   }
@@ -215,9 +218,10 @@ export function plannedStart(task: Task, weeklyCapacity: number): number {
 export function recommendStart(
   tasks: Task[],
   wallWeek: number,
-  weeklyCapacity: number
+  weeklyCapacity: number,
+  totalWeeks: number = WEEKS_IN_SEMESTER
 ): StartRecommendation | null {
-  const [biggest] = assignmentsInWeek(tasks, wallWeek);
+  const [biggest] = assignmentsInWeek(tasks, wallWeek, totalWeeks);
   if (biggest === undefined) return null;
 
   return {

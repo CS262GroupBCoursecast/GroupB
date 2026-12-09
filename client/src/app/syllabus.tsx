@@ -11,6 +11,7 @@ import { pickPdf } from '../lib/pick-pdf';
 import { checkDraft, courseMentioned, Draft, fromReading, isDuplicate, toDraft } from '../lib/review';
 import { useSemester } from '../state/semester-store';
 import { Theme, useStyles, useTheme } from '../theme';
+import { weeksIn } from '../lib/types';
 
 /**
  * US-28: paste a course's syllabus text and see the assignments found in it,
@@ -112,7 +113,7 @@ export default function SyllabusScreen() {
     if (aiAvailable) {
       setAiBusy(true);
       try {
-        const answer = await readSyllabusWithAi(syllabusText);
+        const answer = await readSyllabusWithAi(syllabusText, weeksIn(semester));
         if (stale()) return;
         scrollForRun.current = run;
         setResultRun(run);
@@ -133,7 +134,7 @@ export default function SyllabusScreen() {
       }
     }
 
-    const result = scanSyllabus(syllabusText, forCourseId);
+    const result = scanSyllabus(syllabusText, forCourseId, weeksIn(semester));
     scrollForRun.current = run;
     setResultRun(run);
     setResultText(syllabusText);
@@ -223,7 +224,7 @@ export default function SyllabusScreen() {
     if (drafts === null || drafts.length === 0 || aiBusy) return; // not while a reading is about to replace them
 
     // Check every draft first, so the student sees every problem at once.
-    const checked = drafts.map(checkDraft);
+    const checked = drafts.map((draft) => checkDraft(draft, weeksIn(semester)));
     setErrors(checked.map((c) => (c.ok ? null : c.error)));
     if (checked.some((c) => !c.ok)) {
       setStatus('Fix the highlighted assignments first.');
@@ -403,7 +404,7 @@ export default function SyllabusScreen() {
           )}
 
           {drafts.map((draft, i) => (
-            <DraftCard key={i} draft={draft} index={i} error={errors[i]}
+            <DraftCard key={i} draft={draft} index={i} error={errors[i]} weeks={weeksIn(semester)}
               onChange={(field, value) => edit(i, field, value)} onRemove={() => remove(i)}
               duplicateHint={isDuplicate(draft, semester.tasks, courseId)
                 ? `Already in your semester for ${course?.code}, week ${Number(draft.week)}.` : undefined} />
@@ -449,7 +450,7 @@ export default function SyllabusScreen() {
           </Pressable>
           )}
 
-          {drafts.length > 0 && <DraftBlocker drafts={drafts} />}
+          {drafts.length > 0 && <DraftBlocker drafts={drafts} weeks={weeksIn(semester)} />}
 
           {skipped.length > 0 && <UnreadLines lines={skipped} initiallyOpen={foundCount === 0} />}
         </View>

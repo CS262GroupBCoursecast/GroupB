@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Welcome } from '../components/Welcome';
 import { useKeepAboveKeyboard } from '../lib/keep-above-keyboard';
+import { weeksIn } from '../lib/types';
 import { useSemester } from '../state/semester-store';
 import { useOptionalSession } from '../state/session';
 import { Theme, useStyles } from '../theme';
@@ -18,7 +19,7 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const { fromSignUp } = useLocalSearchParams<{ fromSignUp?: string }>();
   const session = useOptionalSession();
-  const { semester, setWeeklyCapacity, setSemesterStartDate, canLoadSample, loadSample, loadingSample, sampleError } = useSemester();
+  const { semester, setWeeklyCapacity, setSemesterStartDate, setSemesterWeeks, canLoadSample, loadSample, loadingSample, sampleError } = useSemester();
   // #307: once the sample asked for on step 4 has loaded, show it on Forecast.
   const [sampleAsked, setSampleAsked] = useState(false);
   useEffect(() => {
@@ -47,6 +48,8 @@ export default function WelcomeScreen() {
           courseCount={semester.courses.length}
           startDate={semester.semesterStartDate ?? null}
           onSaveStartDate={setSemesterStartDate}
+          semesterWeeks={weeksIn(semester)}
+          onSaveSemesterWeeks={setSemesterWeeks}
           requireStartDate={fromSignUp === '1'}
           onSaveHours={setWeeklyCapacity}
           onAddCourse={() => router.replace('/add-course')}

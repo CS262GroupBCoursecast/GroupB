@@ -78,7 +78,7 @@ create index if not exists course_checkins_course_id_idx on course_checkins (cou
 -- ---------------------------------------------------------------------------
 create table if not exists week_hours (
   user_id text not null references "user" ("id") on delete cascade,
-  week    int not null check (week between 1 and 15),
+  week    int not null check (week between 1 and 30),
   hours   int not null check (hours between 1 and 80),
   primary key (user_id, week)
 );

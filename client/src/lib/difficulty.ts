@@ -1,5 +1,5 @@
 import { capacityByWeek } from './capacity';
-import { Course, Semester } from './types';
+import { Course, Semester, weeksIn } from './types';
 import { weeklyLoad } from './workload';
 
 /**
@@ -37,7 +37,7 @@ export function courseSpikes(semester: Semester): CourseSpikeSummary[] {
 
   return semester.courses.map((course) => {
     const courseTasks = semester.tasks.filter((task) => task.courseId === course.id);
-    const spikes = weeklyLoad(courseTasks)
+    const spikes = weeklyLoad(courseTasks, weeksIn(semester))
       .filter((load) => load.hours > capacity(load.week) * SPIKE_SHARE)
       .map(({ week, hours }) => ({ week, hours }));
     const peak = spikes.reduce<CourseSpike | null>(

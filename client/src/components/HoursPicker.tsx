@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
+import { MAX_SEMESTER_WEEKS, MIN_SEMESTER_WEEKS } from '../lib/types';
 import { Theme, useStyles, useTheme } from '../theme';
 
 /** The hours offered with one tap. Most students set aside 8 to 20 (#306). */
@@ -21,12 +22,66 @@ type Props = {
   /** The hours to count from when the box does not hold a number. */
   fallback: number;
   testID?: string;
+  /**
+   * #320: the same control for another whole number, such as the weeks in a
+   * semester. Without it, it is the hours a week.
+   */
+  measure?: Measure;
 };
 
-/** The typed hours moved by delta, kept inside the allowed range. */
+/** What the picker counts: its range, quick picks and words. */
+export type Measure = {
+  min: number;
+  max: number;
+  picks: readonly number[];
+  /** Under the number: "hours a week". */
+  unit: string;
+  /** One of them, for "One hour more" and "10 hours": "hour". */
+  one: string;
+  many: string;
+  /** What a screen reader calls the box. */
+  label: string;
+};
+
+export const HOURS_MEASURE: Measure = {
+  min: MIN_WEEKLY_HOURS,
+  max: MAX_WEEKLY_HOURS,
+  picks: QUICK_HOURS,
+  unit: 'hours a week',
+  one: 'hour',
+  many: 'hours',
+  label: 'Hours you set aside each week',
+};
+
+/** #320: the weeks in a semester. Quick picks are the common term lengths: a quarter, 14, 15 and 16 weeks. */
+export const WEEKS_MEASURE: Measure = {
+  min: MIN_SEMESTER_WEEKS,
+  max: MAX_SEMESTER_WEEKS,
+  picks: [10, 14, 15, 16],
+  unit: 'weeks',
+  one: 'week',
+  many: 'weeks',
+  label: 'Weeks in the semester',
+};
+
+/** A whole number typed in the box, inside the range, or null. */
+export function parseWhole(text: string, measure: Measure): number | null {
+  if (measure === HOURS_MEASURE) return parseWeeklyHours(text);
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value >= measure.min && value <= measure.max ? value : null;
+}
+
+/** The typed number moved by delta, kept inside the allowed range. */
+export function stepNumber(text: string, delta: number, fallback: number, measure: Measure = HOURS_MEASURE): string {
+  const current = parseWhole(text, measure) ?? fallback;
+  return String(Math.min(measure.max, Math.max(measure.min, current + delta)));
+}
+
+/** The typed hours moved by delta, kept inside the weekly hours' range. */
 export function stepHours(text: string, delta: number, fallback: number): string {
-  const current = parseWeeklyHours(text) ?? fallback;
-  return String(Math.min(MAX_WEEKLY_HOURS, Math.max(MIN_WEEKLY_HOURS, current + delta)));
+  return stepNumber(text, delta, fallback, HOURS_MEASURE);
 }
 
 /**
@@ -74,17 +129,17 @@ function useRepeatPress(action: () => void) {
  * picks below. Tapping the number still lets the student type it. The range
  * and the checks are the weekly hours' own (lib/capacity.ts).
  */
-export function HoursPicker({ text, onChangeText, onSubmitEditing, invalid = false, fallback, testID = 'hours' }: Props) {
+export function HoursPicker({ text, onChangeText, onSubmitEditing, invalid = false, fallback, testID = 'hours', measure = HOURS_MEASURE }: Props) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  const hours = parseWeeklyHours(text);
-  const fewer = useRepeatPress(() => onChangeText(stepHours(text, -1, fallback)));
-  const more = useRepeatPress(() => onChangeText(stepHours(text, 1, fallback)));
+  const hours = parseWhole(text, measure);
+  const fewer = useRepeatPress(() => onChangeText(stepNumber(text, -1, fallback, measure)));
+  const more = useRepeatPress(() => onChangeText(stepNumber(text, 1, fallback, measure)));
 
   // At a limit the button is dimmed but stays pressable: a disabled Pressable
   // can miss the finger lifting, which would leave the repeat running.
-  const atMin = hours !== null && hours <= MIN_WEEKLY_HOURS;
-  const atMax = hours !== null && hours >= MAX_WEEKLY_HOURS;
+  const atMin = hours !== null && hours <= measure.min;
+  const atMax = hours !== null && hours >= measure.max;
 
   return (
     <View style={styles.wrap}>
@@ -92,7 +147,7 @@ export function HoursPicker({ text, onChangeText, onSubmitEditing, invalid = fal
         <Pressable
           testID={`${testID}-fewer`}
           accessibilityRole="button"
-          accessibilityLabel="One hour fewer"
+          accessibilityLabel={`One ${measure.one} fewer`}
           accessibilityHint="Hold to keep counting down"
           accessibilityState={{ disabled: atMin }}
           {...fewer}
@@ -104,7 +159,7 @@ export function HoursPicker({ text, onChangeText, onSubmitEditing, invalid = fal
         <View style={styles.number}>
           <TextInput
             testID={testID}
-            accessibilityLabel="Hours you set aside each week"
+            accessibilityLabel={measure.label}
             value={text}
             onChangeText={onChangeText}
             onSubmitEditing={onSubmitEditing}
@@ -114,13 +169,13 @@ export function HoursPicker({ text, onChangeText, onSubmitEditing, invalid = fal
             maxLength={2}
             style={[styles.input, invalid && styles.inputProblem]}
           />
-          <Text style={styles.unit}>hours a week</Text>
+          <Text style={styles.unit}>{measure.unit}</Text>
         </View>
 
         <Pressable
           testID={`${testID}-more`}
           accessibilityRole="button"
-          accessibilityLabel="One hour more"
+          accessibilityLabel={`One ${measure.one} more`}
           accessibilityHint="Hold to keep counting up"
           accessibilityState={{ disabled: atMax }}
           {...more}
@@ -131,14 +186,14 @@ export function HoursPicker({ text, onChangeText, onSubmitEditing, invalid = fal
       </View>
 
       <View style={styles.chips}>
-        {QUICK_HOURS.map((value) => {
+        {measure.picks.map((value) => {
           const chosen = hours === value;
           return (
             <Pressable
               key={value}
               testID={`${testID}-pick-${value}`}
               accessibilityRole="button"
-              accessibilityLabel={`${value} hours`}
+              accessibilityLabel={`${value} ${value === 1 ? measure.one : measure.many}`}
               accessibilityState={{ selected: chosen }}
               onPress={() => onChangeText(String(value))}
               style={[styles.chip, chosen && styles.chipOn]}

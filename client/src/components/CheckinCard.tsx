@@ -14,6 +14,8 @@ type Props = {
   onSaved: (tasks: Task[]) => void;
   /** Hides the card. */
   onClose: () => void;
+  /** How many weeks the semester has (#320). */
+  weeks?: number;
 };
 
 /** The boxes start with what the app has now. */
@@ -28,7 +30,7 @@ const toBoxes = (task: Task): Draft => ({
  * docs/ui/ai-screens.html). The server chose the course; every week and hour
  * here comes from the semester, and nothing is saved until a button is tapped.
  */
-export function CheckinCard({ question, tasks, onSaved, onClose }: Props) {
+export function CheckinCard({ question, tasks, onSaved, onClose, weeks }: Props) {
   const styles = useStyles(makeStyles);
   const [changing, setChanging] = useState(false);
   const [boxes, setBoxes] = useState<Record<string, Draft>>(() =>
@@ -61,7 +63,7 @@ export function CheckinCard({ question, tasks, onSaved, onClose }: Props) {
   const save = () => {
     const changes: CheckinChange[] = [];
     for (const task of tasks) {
-      const checked = checkDraft(boxes[task.id]);
+      const checked = checkDraft(boxes[task.id], weeks);
       if (!checked.ok) {
         setMessage(`${task.title}: ${checked.error}`);
         return;

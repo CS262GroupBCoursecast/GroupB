@@ -2,6 +2,7 @@ import type { CalendarImport, Task } from '../types';
 import type { CalendarEvent } from './ics';
 import { localCalendarDate } from './ics';
 import { weekOf } from '../weeks';
+import { WEEKS_IN_SEMESTER } from '../rules';
 
 /**
  * US-50 (#166): what changed in a Moodle calendar since its events were added.
@@ -10,7 +11,7 @@ import { weekOf } from '../weeks';
  * that record with a fresh copy of the calendar finds:
  *
  *  - moved:   the event is still there, in another semester week, and
- *  - removed: the event is gone, or now falls outside weeks 1 to 15.
+ *  - removed: the event is gone, or now falls outside the semester's weeks (#320).
  *
  * New events are not changes; they are the review from #165. Nothing here
  * changes anything: the student accepts each change first (routes.ts).
@@ -28,7 +29,8 @@ export function findChanges(
   events: CalendarEvent[],
   imports: CalendarImport[],
   tasks: Pick<Task, 'id' | 'title' | 'dueWeek'>[],
-  start: Date
+  start: Date,
+  weeks: number = WEEKS_IN_SEMESTER
 ): CalendarChange[] {
   const byId = new Map(events.map((event) => [event.uid, event]));
   const taskById = new Map(tasks.map((task) => [task.id, task]));
@@ -39,7 +41,7 @@ export function findChanges(
     if (!task) continue;
 
     const event = byId.get(row.eventId);
-    const week = event ? weekOf(localCalendarDate(event.start, event.timeZone), start) : null;
+    const week = event ? weekOf(localCalendarDate(event.start, event.timeZone), start, weeks) : null;
     if (week === null) {
       changes.push({ kind: 'removed', eventId: row.eventId, taskId: task.id, title: task.title, week: task.dueWeek });
     } else if (week !== row.dueWeek) {

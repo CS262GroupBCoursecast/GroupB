@@ -15,6 +15,8 @@ type Props = {
   overdueSince: number | null;
   /** Not yet due, but the week to begin it has arrived. */
   startNow: boolean;
+  /** Due after the semester's last week, because the semester was shortened (#320). */
+  afterSemester?: boolean;
   onDone: () => void;
   /** Saves a first estimate. Rejects when it could not be saved. */
   onEstimate: (hours: number) => Promise<void>;
@@ -39,6 +41,7 @@ export function TaskRow({
   courseCode,
   overdueSince,
   startNow,
+  afterSemester = false,
   onDone,
   onEstimate,
   onOpen,
@@ -53,6 +56,11 @@ export function TaskRow({
     <View style={styles.meta}>
       {overdueSince !== null && (
         <Text style={[styles.metaText, styles.overdue]}>Was week {overdueSince}</Text>
+      )}
+      {afterSemester && (
+        <Text testID={`after-semester-${task.id}`} style={[styles.metaText, styles.overdue]}>
+          After the semester · week {task.dueWeek}
+        </Text>
       )}
       <Text style={styles.metaText}>{courseCode}</Text>
       {task.estimatedHours !== null ? (

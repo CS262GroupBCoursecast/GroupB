@@ -1,6 +1,7 @@
 import express from 'express';
 import { ModelClient, ModelError } from './model';
 import { MAX_SYLLABUS_CHARS, ReadingError, readSyllabus } from './syllabus-reading';
+import { isValidSemesterWeeks } from '../rules';
 
 /**
  * The AI routes (issue #145). Both need a signed-in student, because app.ts
@@ -48,7 +49,9 @@ export function aiRouter(model: ModelClient | null): express.Router {
     }
 
     try {
-      res.json(await readSyllabus(model, text));
+      // #320: the student's semester length, sent by the app; 15 when it is missing or not a length.
+      const weeks = isValidSemesterWeeks(req.body?.weeks) ? req.body.weeks : undefined;
+      res.json(await readSyllabus(model, text, weeks));
     } catch (error) {
       // Problems with the model or its answer are expected, and their messages
       // are written for a student. Anything else is our own bug: pass it on.
