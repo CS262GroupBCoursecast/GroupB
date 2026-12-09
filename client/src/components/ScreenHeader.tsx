@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Theme, useStyles } from '../theme';
-import { DarkModeSwitch } from './DarkModeSwitch';
+import { SettingsButton } from './SettingsButton';
 import { WeekChip } from './WeekChip';
 
 type Props = {
@@ -18,7 +18,8 @@ type Props = {
  * The top of every tab: where you are in the semester, a large title, and
  * whatever belongs beside it. It replaces the plain navigation header so each
  * screen opens with a heading that says what it is for (Option A, #96).
- * The dark mode switch sits on the top line, beside the eyebrow (#251).
+ * The Settings gear sits on the top line, beside the eyebrow (#315); it
+ * replaced the dark mode switch (#251) and the help and log-out icons.
  *
  * The title has a line of its own. The week chip and the items beside it
  * share the line under it and wrap when they do not fit, so they never
@@ -31,7 +32,7 @@ export function ScreenHeader({ eyebrow, title, week, right }: Props) {
     <View style={styles.header}>
       <View style={styles.top}>
         <Text style={styles.eyebrow}>{eyebrow}</Text>
-        <DarkModeSwitch />
+        <SettingsButton />
       </View>
       <Text accessibilityRole="header" style={styles.title}>
         {title}

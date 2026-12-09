@@ -341,7 +341,7 @@ export function Welcome({
           <Pressable testID="welcome-later" accessibilityRole="button" style={theme.touchTarget} onPress={onClose}>
             <Text style={styles.later}>Later</Text>
           </Pressable>
-          <Text style={styles.help}>You can open this again from the ? on Forecast.</Text>
+          <Text style={styles.help}>You can open this again from Settings, the gear at the top.</Text>
         </View>
       )}
     </View>

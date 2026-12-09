@@ -1,22 +1,16 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable } from 'react-native';
-import { useTheme } from '../theme';
+import { SettingsRow } from './SettingsRow';
 
-/** Opens the welcome again (US-47), from the top of Forecast and the empty screens. */
+/** Opens the welcome again (US-47). #315: a row in Settings, no longer the ? in the header. */
 export function HelpButton() {
-  const theme = useTheme();
   const router = useRouter();
   return (
-    <Pressable
+    <SettingsRow
       testID="open-welcome"
-      accessibilityRole="button"
-      accessibilityLabel="How Crunch Week works"
-      style={[theme.touchTarget, { alignItems: 'center' }]}
+      icon="book-outline"
+      title="How Crunch Week works"
       onPress={() => router.push('/welcome')}
-    >
-      <Ionicons name="help-circle-outline" size={26} color={theme.accent} />
-    </Pressable>
+    />
   );
 }
