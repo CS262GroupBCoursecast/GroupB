@@ -105,9 +105,10 @@ function logIn() {
 
 /** Picks the start date on step 2 and moves to the hours step (#259). */
 async function passStartDate() {
-  fireEvent.press(await screen.findByTestId('mock-date-picker'));
+  fireEvent.press(await screen.findByTestId('semester-start-button'));
+  fireEvent.press(screen.getByTestId('mock-date-picker'));
   fireEvent.press(screen.getByTestId('welcome-save-start'));
-  await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 3 of 4'));
+  await waitFor(() => expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 3 of 4'));
 }
 
 describe('First run (US-47)', () => {
