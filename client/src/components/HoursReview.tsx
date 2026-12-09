@@ -4,6 +4,7 @@ import { addReview } from '../lib/api';
 import { parseEstimate } from '../lib/estimate';
 import { Task } from '../lib/types';
 import { Theme, useStyles, useTheme } from '../theme';
+import { BusyLabel } from './Busy';
 
 type Props = {
   /** The task the student just ticked done. */
@@ -81,7 +82,7 @@ export function HoursReview({ task, onClose, closeOnSave = false }: Props) {
               onPress={save}
               style={[styles.button, saving && styles.buttonOff]}
             >
-              <Text style={styles.buttonText}>Save</Text>
+              <BusyLabel busy={saving} label="Save" busyLabel="Saving…" style={styles.buttonText} />
             </Pressable>
           </View>
           {message !== null && <Text style={styles.error}>{message}</Text>}

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptySemesterScreen } from '../../components/EmptyState';
+import { BusyBars } from '../../components/Busy';
 import { CalendarLinkCard } from '../../components/CalendarLinkCard';
 import { CourseCards } from '../../components/CourseCards';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -56,6 +57,8 @@ export default function CoursesScreen() {
   const router = useRouter();
   const { semester, fromServer, removeCourse } = useSemester();
   const [removeProblem, setRemoveProblem] = useState<string | null>(null);
+  /** The code of the course being removed, while the server takes it out (#308). */
+  const [removing, setRemoving] = useState<string | null>(null);
   if (semester.courses.length === 0) {
     return <EmptySemesterScreen title="Courses" message="Start with courses, then add their syllabi to build your semester." />;
   }
@@ -105,13 +108,22 @@ export default function CoursesScreen() {
               confirmText: 'Remove',
               onConfirm: () => {
                 setRemoveProblem(null);
-                removeCourse(course.id).catch((error: Error) =>
-                  setRemoveProblem(`Could not remove ${course.code}. ${error.message}`)
-                );
+                setRemoving(course.code);
+                removeCourse(course.id)
+                  .catch((error: Error) =>
+                    setRemoveProblem(`Could not remove ${course.code}. ${error.message}`)
+                  )
+                  .finally(() => setRemoving(null));
               },
             });
           }}
         />
+        {removing !== null && (
+          <View style={styles.removing}>
+            <BusyBars size="small" testID="course-removing" color={theme.muted} />
+            <Text accessibilityRole="status" style={styles.removingText}>Removing {removing}…</Text>
+          </View>
+        )}
         {removeProblem !== null && (
           <Text accessibilityRole="alert" style={styles.problem}>
             {removeProblem}
@@ -143,6 +155,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },
   content: { padding: theme.space.md, gap: theme.space.md, paddingBottom: theme.space.xl },
   problem: { color: theme.heavy, fontSize: 13 },
+  removing: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  removingText: { color: theme.muted, fontSize: 13 },
   add: {
       ...theme.touchTarget,
     flexDirection: 'row',
