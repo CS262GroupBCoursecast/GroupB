@@ -217,3 +217,48 @@ describe('Where the switch is (#251)', () => {
     expect(screen.getByTestId('dark-mode-switch')).toBeTruthy();
   });
 });
+
+/**
+ * End-to-end pass, 8 Dec 2026: in the web build, turning the switch on threw
+ * "Appearance.setColorScheme is not a function" and showed the red error
+ * screen. React Native Web has no setColorScheme, so the choice has to reach
+ * useTheme without it. Here setColorScheme is taken away, as on the web.
+ */
+describe('On the web, where React Native cannot be told the choice (#251)', () => {
+  const realSetColorScheme = Appearance.setColorScheme;
+  beforeEach(() => {
+    (Appearance as { setColorScheme?: unknown }).setColorScheme = undefined;
+  });
+  afterEach(() => {
+    Appearance.setColorScheme = realSetColorScheme;
+  });
+
+  it('turns dark when the switch is turned on, without an error', async () => {
+    renderSwitch();
+    await act(async () => {});
+    expect(() => flip(true)).not.toThrow();
+    expect(switchOn()).toBe(true);
+  });
+
+  it('uses the chosen look even though the phone setting has not changed', async () => {
+    const { result } = renderTheme();
+    await act(async () => result.current.appearance.choose('dark'));
+    expect(result.current.theme).toBe(darkTheme);
+    mockPhone = 'dark';
+    await act(async () => result.current.appearance.choose('light'));
+    expect(result.current.theme).toBe(lightTheme);
+  });
+
+  it('follows the browser again after Same as phone', async () => {
+    mockPhone = 'dark';
+    const { result } = renderTheme();
+    await act(async () => result.current.appearance.choose('light'));
+    await act(async () => result.current.appearance.choose('system'));
+    expect(result.current.theme).toBe(darkTheme);
+  });
+
+  it('opens with the choice saved last time', async () => {
+    const { result } = renderTheme(memoryStorage('dark'));
+    await waitFor(() => expect(result.current.theme).toBe(darkTheme));
+  });
+});
