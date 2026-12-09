@@ -171,6 +171,19 @@ describe('POST /calendar/events', () => {
     expect((await api.get('/calendar/changes')).body.changes).toEqual([]);
   });
 
+  it('saves a reviewed task without a due date when Moodle is unreachable', async () => {
+    const { api, fetchFn } = await appWith();
+    expect((await api.get('/calendar/events')).status).toBe(200);
+    fetchFn.mockRejectedValueOnce(new Error('Moodle is offline'));
+
+    const created = await api.post('/calendar/events').send({ tasks: [lab9] });
+    expect(created.status).toBe(201);
+    expect(created.body.tasks[0]).toMatchObject({ dueWeek: 4, title: 'Lab 9' });
+    expect(await store.listCalendarImports(userId)).toEqual([
+      { eventId: 'e1', taskId: created.body.tasks[0].id, dueWeek: 4 },
+    ]);
+  });
+
   it('keeps hours the student typed', async () => {
     const { api } = await appWith();
     const res = await api.post('/calendar/events').send({ tasks: [{ ...lab9, estimatedHours: 3 }] });

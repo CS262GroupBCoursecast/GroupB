@@ -28,6 +28,7 @@ async function appWith(modelClient: ModelClient | null, log = new ReminderLog())
   students += 1;
   userId = `student-${students}`;
   await store.loadSample(userId);
+  await store.updateSemester(userId, { semesterStartDate: '2026-11-02' });
   const small = express();
   small.use(express.json());
   small.use((_req, res, next) => {
@@ -44,6 +45,14 @@ beforeEach(() => {
 });
 
 describe('POST /reminders', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({
+      now: clock,
+      doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout'],
+    });
+  });
+  afterEach(() => jest.useRealTimers());
+
   it('gives no reminder when there is no model (no key), so the app works as before', async () => {
     const res = await (await appWith(null)).post('/reminders');
     expect(res.status).toBe(200);
@@ -91,6 +100,7 @@ describe('POST /reminders', () => {
     const api = await appWith(model);
     const seen = [(await api.post('/reminders')).body.reminder.taskId, (await api.post('/reminders')).body.reminder.taskId];
     clock = new Date('2026-11-17T09:00:00Z');
+    jest.setSystemTime(clock);
     const next = (await api.post('/reminders')).body.reminder;
     expect(next).toMatchObject({ countToday: 1 });
     expect(seen).not.toContain(next.taskId);

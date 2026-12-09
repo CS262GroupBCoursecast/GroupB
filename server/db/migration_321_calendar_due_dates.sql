@@ -29,6 +29,7 @@ begin
       and entry.user_id = task.user_id
       and entry.task_id = task.id
       and entry.due_date >= first_monday
+      -- #320: use the student's semester length once it is stored.
       and (entry.due_date - first_monday) / 7 + 1 <= 15
     returning entry.event_uid, task.due_week
   )

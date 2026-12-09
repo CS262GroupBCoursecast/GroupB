@@ -294,7 +294,9 @@ export function calendarRouter(
     const calendar = taskList.length + enrichList.length > 0
       ? await loadCalendar(store, userId, fetchFn, hosts)
       : null;
-    if (calendar && !calendar.ok && (enrichList.length > 0 || calendar.status !== 409)) {
+    // Task-only imports can still save the reviewed week while Moodle is offline.
+    // Enrichments need the current Moodle text before any writes.
+    if (calendar && !calendar.ok && enrichList.length > 0) {
       res.status(calendar.status).json({ error: calendar.error });
       return;
     }
@@ -314,7 +316,7 @@ export function calendarRouter(
       userId,
       added.map((task, i) => ({
         eventId: taskList[i].eventId, taskId: task.id, dueWeek: task.dueWeek,
-        dueDate: dueDates.get(taskList[i].eventId),
+        ...(dueDates.has(taskList[i].eventId) ? { dueDate: dueDates.get(taskList[i].eventId) } : {}),
       }))
     );
     // An event brought back after being skipped is no longer skipped.
