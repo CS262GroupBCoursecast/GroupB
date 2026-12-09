@@ -8,7 +8,7 @@ think-aloud protocol, and the background questions.
 The actual test tasks are written separately (see the tasks issue) and are **not**
 described here. This section must not tell a participant how to do those tasks.
 
-**Status:** final for round 2.
+**Status:** final for round 2; the task script was updated on 9 December (see `USABILITY_TEST_TASKS.md`).
 **Written for:** issue #214; round-2 updates from issue #247 and the semester start date (#259).
 **Facilitator:** ______________________
 **Participant ID / notes:** ______________________

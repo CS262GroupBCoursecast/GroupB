@@ -9,9 +9,12 @@ Each task is a goal a student would really have, read aloud by the facilitator. 
 them says where to tap. The scenarios come from the team's suggestions in #213 and the
 "important user stories" list from that discussion.
 
-**Status:** final for round 2.
+**Status:** updated on 9 December for the 10 December sessions.
 **Written for:** issue #215; round-2 updates from issues #247 and #238, and for the semester
-start date (#259).
+start date (#259). The 9 December update covers the redesigned welcome steps with Back
+(#307, #306, #303), the Settings gear that replaced the header icons (#315), the moving
+save and load indicator (#308), the start date fix (#302) and the optional course name
+(#319).
 **Setup, test accounts and the observation sheet:** issue #216.
 
 ---
@@ -74,12 +77,14 @@ Before each session:
   with an estimate. The app now works out the current week from the semester start
   date (#259), so set the prepared account's start date to the Monday that makes
   Project proposal's due week the current week. Forecast should say "Week N of 15"
-  with N equal to that due week. The start date can be changed from the **?** on
-  Forecast. Check that the full semester is loaded, then log out so Task 1 starts on
-  the first screen with no account signed in.
+  with N equal to that due week. Change the start date from the gear at the top of any
+  screen: **Settings**, then **Start date**. Check that the full semester is loaded,
+  then log out (**Settings**, then **Log out**) so Task 1 starts on the first screen
+  with no account signed in.
 - [ ] If the test phone runs a development build rather than Expo Go, check that it
-  was built after #286 merged (3 December), so the start-date picker is in it. Open
-  the welcome from the **?** on Forecast and check that the date picker opens.
+  was built after the 9 December merges (#324 and #315), so the redesigned welcome and
+  the Settings gear are in it. Open the gear and check that Settings opens and that the
+  start date picker opens from it.
 - [ ] Check the sound recording setup. Ask for consent before recording (see section 4
   of `USABILITY_TEST_INTRO.md`). If sound is not recorded, the note-taker writes the
   participant's exact words during the session.
@@ -157,8 +162,9 @@ prepared for them (#216).
 > printed card. Type it exactly as it is printed."
 
 Wait until they have finished or skipped the four welcome steps and reached their
-empty semester. The second step asks when their semester starts, and right after
-sign-up it cannot be skipped. If they ask you which date to choose, answer: "What
+empty semester. The second step asks them to set their semester start date, and right
+after sign-up it cannot be skipped. The steps have a progress bar and a Back button,
+and the third step sets their hours with minus and plus buttons and quick picks. If they ask you which date to choose, answer: "What
 would you choose?" Any date counts; the note-taker writes down what they chose. Only
 then give the log-out and log-in task:
 
@@ -180,7 +186,14 @@ then give the log-out and log-in task:
   roughly how long they take.
 - On the start date step: whether they know their semester's first day, how they use
   the date picker, and whether they understand why the app asks. Compare the date
-  they chose with the real one on the observation sheet.
+  they chose with the real one on the observation sheet, and check that the line under
+  the date ("Week 1 starts Monday ... That makes this week N.") matches it.
+- Whether they use Back, and on the hours step whether they type, tap minus and plus,
+  or use a quick pick.
+- On the last step: which tile they choose first (Link Moodle calendar, Add a syllabus,
+  Add a course, Try a sample semester).
+- For log out: whether they find it under the gear at the top of the screen, and how
+  long that takes.
 - On the empty semester: whether they understand the difference between adding their
   own course and trying the sample semester.
 
@@ -205,6 +218,8 @@ then give the log-out and log-in task:
   clear.
 - Whether they understand the message if the course code already exists and they are
   asked to join it.
+- If they create a course: whether they fill in the name, which is now marked optional,
+  or save with only the code.
 
 **Task question:**
 - "Was there anywhere else you expected to be able to do this?"
@@ -239,6 +254,8 @@ If they add everything without looking at it:
 - How they read the grade weights and policies, which are shown "for your information"
   and not saved.
 - How they react while the PDF is being read: patient, confused or worried that it froze.
+  The screen now shows moving bars with a message while it works (#308); note whether
+  that reassures them.
 
 **Task questions:**
 - "How confident are you that what went in is right?"
@@ -365,7 +382,8 @@ Then:
 - Notice which weeks now have more work than time.
 
 **Watch for:**
-- Whether the place to change their hours is clear from the Forecast.
+- Whether the place to change their hours is clear from the Forecast, and whether they
+  look under the gear (Settings also has **Hours a week**).
 - Whether they understand the difference between changing every week and changing one
   week.
 - Whether the chart changes the way they expect.
@@ -420,8 +438,8 @@ early makes the busy week lighter, and whether they say they would trust it.
 
 - Give each task by reading the quoted text. Do not add directions, and do not name
   buttons or screens unless the task already does.
-- After the session, log out of both accounts and remove the participant's Moodle link
-  if they saved one.
+- After the session, log out of both accounts (gear, then **Log out**) and remove the
+  participant's Moodle link if they saved one.
 - Record sound only with consent. If sound is not recorded, the note-taker writes
   exact quotes, especially when the participant is confused.
 - Within 10 minutes of the session ending, the facilitator and note-taker each write down
