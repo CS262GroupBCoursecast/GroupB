@@ -9,11 +9,11 @@ jest.mock('@react-native-community/datetimepicker', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
     __esModule: true,
-    default: ({ onChange }: { onChange: (event: { type: string }, date: Date) => void }) =>
+    default: ({ onChange, value }: { value: Date; onChange: (event: { type: string }, date: Date) => void }) =>
       React.createElement(
         Pressable,
-        { testID: 'mock-date-picker', onPress: () => onChange({ type: 'set' }, new Date('2026-09-02T00:00:00Z')) },
-        React.createElement(Text, null, 'Pick a date')
+        { testID: 'mock-date-picker', onPress: () => onChange({ type: 'set' }, new Date(2026, 8, 2, 23, 45)) },
+        React.createElement(Text, null, value.toDateString())
       ),
   };
 });
@@ -68,6 +68,12 @@ describe('The welcome (US-47)', () => {
     fireEvent.press(screen.getByTestId('welcome-next'));
     expect(screen.getByTestId('welcome-step')).toHaveTextContent('Step 2 of 4');
     expect(screen.getByText('When does your semester start?')).toBeTruthy();
+  });
+
+  it('opens the native picker on the saved local calendar day', () => {
+    renderWelcome(15, 0, '2026-09-02');
+    fireEvent.press(screen.getByTestId('welcome-next'));
+    expect(screen.getByTestId('mock-date-picker')).toHaveTextContent(new Date(2026, 8, 2).toDateString());
   });
 
   it('saves the chosen date and moves on to the hours step', async () => {
