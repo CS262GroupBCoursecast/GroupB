@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { parseIsoDate, toIsoDate } from '../lib/week';
+import { parseIsoDate } from '../lib/week';
 import { useStyles, useTheme } from '../theme';
 import { makeStyles } from './SemesterStartPicker.styles';
 
@@ -15,16 +15,17 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-/** The date as words, so the student can check it before saving. */
-function display(value: string | null): string {
-  const date = value ? parseIsoDate(value) : null;
-  if (!date) return 'Choose a date';
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+/** The native control uses local calendar fields for both its value and its selection. */
+function pickerDate(value: string | null): Date | null {
+  const utc = value ? parseIsoDate(value) : null;
+  return utc ? new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate()) : null;
+}
+
+function selectedDay(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 /**
@@ -45,11 +46,14 @@ export function SemesterStartPicker({
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const [open, setOpen] = useState(false);
-  const current = (value ? parseIsoDate(value) : null) ?? new Date();
+  const current = pickerDate(value);
+  const label = current
+    ? current.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+    : 'Choose a date';
 
   const handle = (event: DateTimePickerEvent, date?: Date) => {
     setOpen(false);
-    if (event.type === 'set' && date) onChange(toIsoDate(date));
+    if (event.type === 'set' && date) onChange(selectedDay(date));
   };
 
   return (
@@ -57,7 +61,7 @@ export function SemesterStartPicker({
       <Pressable
         testID={`${testID}-button`}
         accessibilityRole="button"
-        accessibilityLabel={`${accessibilityLabel}, ${display(value)}`}
+        accessibilityLabel={`${accessibilityLabel}, ${label}`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((shown) => !shown)}
         style={[styles.field, open && styles.fieldOpen]}
@@ -67,14 +71,14 @@ export function SemesterStartPicker({
         </View>
         <View style={styles.words}>
           <Text style={styles.label}>First day of classes</Text>
-          <Text style={[styles.value, value === null && styles.empty]}>{display(value)}</Text>
+          <Text style={[styles.value, value === null && styles.empty]}>{label}</Text>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={theme.muted} />
       </Pressable>
       {open && (
         <DateTimePicker
           testID={testID}
-          value={current}
+          value={current ?? new Date()}
           mode="date"
           display={Platform.OS === 'ios' ? 'inline' : 'default'}
           accentColor={theme.accent}

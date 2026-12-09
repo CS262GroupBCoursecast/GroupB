@@ -13,7 +13,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
     default: ({ onChange }: { onChange: (event: { type: string }, date: Date) => void }) =>
       React.createElement(
         Pressable,
-        { testID: 'mock-date-picker', onPress: () => onChange({ type: 'set' }, new Date('2026-09-01T00:00:00Z')) },
+        { testID: 'mock-date-picker', onPress: () => onChange({ type: 'set' }, new Date(2026, 8, 1, 23, 45)) },
         React.createElement(Text, null, 'Pick a date')
       ),
   };
