@@ -22,7 +22,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
  * US-47 (#162): the welcome's four steps on their own. Where it opens, and
  * that it opens only once, is in first-run.test.tsx. The start date is #259.
  */
-function renderWelcome(capacity = 15, courseCount = 0, startDate: string | null = null, requireStartDate = false) {
+function renderWelcome(capacity = 15, courseCount = 0, startDate: string | null = null, requireStartDate = false, initialStep: 1 | 2 = 1) {
   const onSaveHours = jest.fn<Promise<void>, [number]>(() => Promise.resolve());
   const onSaveStartDate = jest.fn<Promise<void>, [string]>(() => Promise.resolve());
   const onAddCourse = jest.fn();
@@ -34,6 +34,7 @@ function renderWelcome(capacity = 15, courseCount = 0, startDate: string | null 
       startDate={startDate}
       onSaveStartDate={onSaveStartDate}
       requireStartDate={requireStartDate}
+      initialStep={initialStep}
       onSaveHours={onSaveHours}
       onAddCourse={onAddCourse}
       onClose={onClose}
@@ -267,4 +268,17 @@ describe('welcome starting options (#279)', () => {
     fireEvent.press(screen.getByTestId('welcome-add-course'));
     expect(onAddCourse).toHaveBeenCalledTimes(1);
   });
+});
+
+
+test('a new semester opens directly on its required start date step', async () => {
+  const { onSaveStartDate } = renderWelcome(23, 0, null, true, 2);
+  expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 2 of 4');
+  expect(screen.getByText('Set your semester start date')).toBeTruthy();
+  expect(screen.queryByTestId('welcome-skip')).toBeNull();
+  fireEvent.press(screen.getByTestId('welcome-save-start'));
+  expect(onSaveStartDate).not.toHaveBeenCalled();
+  expect(screen.getByTestId('welcome-start-problem')).toBeTruthy();
+  await passStartDate();
+  expect(onSaveStartDate).toHaveBeenCalledTimes(1);
 });

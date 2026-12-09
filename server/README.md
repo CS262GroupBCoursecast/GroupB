@@ -397,3 +397,12 @@ Invoke-RestMethod -Uri 'http://localhost:3000/catalog?q=cs262' -WebSession $sess
 Invoke-RestMethod -Method Post -Uri 'http://localhost:3000/courses/cs262/enroll' -WebSession $session
 Invoke-RestMethod -Method Post -Uri 'http://localhost:3000/courses' -WebSession $session -ContentType 'application/json' -Body '{"code":"CS 999","name":"New subject"}'
 ```
+
+
+### Starting a new semester (#305)
+
+After applying `db/migration_305_new_semester.sql` to an existing database (or using the updated fresh schema), `POST /semester/new` with JSON `{ "confirm": true }` clears the signed-in student's current semester. The server uses the session's user ID, never an ID supplied in the body. Without explicit confirmation it returns 400; without a session, 401.
+
+All semester data is cleared by one `start_new_semester(text)` RPC transaction: enrollments, tasks, week hours, course check-ins, Moodle imports/enrichments/skips, and the start date. Account, shared catalog/reviews, weekly hours and saved Moodle link stay. Execution is restricted to the server's service role. An error rolls back the transaction and surfaces as the normal database error; there is no fallback series of partial deletes. Repeating the operation on an empty semester is safe. This operation does not retain an archive (#314). The route returns the refreshed semester after the reset, including empty weekHours.
+
+This migration is an owner deployment step; adding the SQL file does not apply it to a hosted database. No hosted reset was performed during implementation.

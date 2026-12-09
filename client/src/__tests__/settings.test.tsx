@@ -29,7 +29,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
 
 /**
  * #315: Settings, behind the gear at the top of every tab: the look, the
- * semester's start date (#304) and hours, a greyed-out new semester (#305),
+ * semester's start date (#304) and hours, a confirmed new semester reset (#305),
  * help and the account.
  */
 
@@ -72,11 +72,14 @@ describe('Settings (#315)', () => {
     expect(mockPush).toHaveBeenCalledWith('/welcome');
   });
 
-  it('shows Start a new semester greyed out, and pressing it does nothing (#305)', () => {
+  it('opens confirmation for a new semester; cancelling does not navigate (#305)', () => {
     renderSettings();
     const row = screen.getByTestId('settings-new-semester');
-    expect(screen.getByText(/Coming soon/)).toBeTruthy();
     fireEvent.press(row);
+    expect(screen.getByTestId('new-semester-confirmation')).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId('new-semester-cancel'));
+    expect(screen.queryByTestId('new-semester-confirmation')).toBeNull();
     expect(mockPush).not.toHaveBeenCalled();
   });
 });

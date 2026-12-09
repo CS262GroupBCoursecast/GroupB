@@ -51,6 +51,8 @@ export type NewReview = {
 
 export interface Store {
   getSemester(userId: string): Promise<Semester>;
+  /** Clears semester data atomically; keeps account, catalog, weekly hours, semester length and calendar link. */
+  startNewSemester(userId: string): Promise<void>;
   /** How many weeks the student's semester has (#320): 15 until they set another length. */
   getSemesterWeeks(userId: string): Promise<number>;
   /** Copies the sample only into an empty account; null means it already has data. */

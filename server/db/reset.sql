@@ -9,6 +9,8 @@ begin;
 -- The functions first: add_student_tasks returns tasks rows, so it goes
 -- before that table. Then the student tables (#144, #164, #165) and
 -- enrollments: they point at "user" and courses.
+drop function if exists start_new_semester(text);
+
 drop function if exists add_student_tasks(text, jsonb);
 drop function if exists search_course_catalog(text, text, text);
 drop function if exists create_catalog_course(text, text, text, text, text);
