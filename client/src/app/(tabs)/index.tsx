@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CheckinCard } from '../../components/CheckinCard';
 import { ReminderCard } from '../../components/ReminderCard';
@@ -115,6 +115,12 @@ export default function SemesterScreen() {
   }, [fromServer, courseCount]);
   // No week is open until a bar is tapped, so the screen starts uncluttered.
   const [openWeek, setOpenWeek] = useState<number | null>(null);
+  const forecastScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const chartY = useRef(0);
+  const showChart = () => {
+    Keyboard.dismiss();
+    forecastScroll.current?.scrollTo({ y: chartY.current, animated: true });
+  };
 
   if (semester.courses.length === 0) {
     return <EmptySemesterScreen title="Forecast" message="See how much schoolwork you have each week and plan ahead. Add courses and their syllabi to get started." />;
@@ -150,7 +156,7 @@ export default function SemesterScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView ref={forecastScroll} contentContainerStyle={styles.content}>
         <ScreenHeader
           eyebrow={semester.label}
           title="Forecast"
@@ -192,7 +198,8 @@ export default function SemesterScreen() {
           />
         )}
 
-        <View style={styles.card}>
+        <View testID="forecast-chart" style={styles.card}
+          onLayout={(event) => { chartY.current = event.nativeEvent.layout.y; }}>
           <WeekFigures
             hoursThisWeek={thisWeekHours}
             capacity={thisWeekCapacity}
@@ -229,6 +236,7 @@ export default function SemesterScreen() {
                 weeklyCapacity={semester.weeklyCapacity}
                 ownHours={ownWeekHours(semester, openWeek)}
                 onSave={(hours) => setWeekHours(openWeek, hours)}
+                onSaved={showChart}
               />
             }
           />

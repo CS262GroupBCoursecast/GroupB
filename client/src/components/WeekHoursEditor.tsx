@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { Theme, useStyles, useTheme } from '../theme';
 
@@ -11,6 +11,8 @@ type Props = {
   ownHours: number | null;
   /** Keeps the week's hours, or clears them with null. Rejects when they could not be kept. */
   onSave: (hours: number | null) => Promise<void>;
+  /** Called only after hours are kept, so Forecast can bring the chart into view. */
+  onSaved?: () => void;
 };
 
 /**
@@ -20,21 +22,46 @@ type Props = {
  * clears them again. Like the weekly editor (US-32), nothing changes until
  * the hours are saved, and a failed save leaves them as they were.
  */
-export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave }: Props) {
+export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSaved }: Props) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<{ week: number; text: string } | null>(null);
+  const [shownWeek, setShownWeek] = useState(week);
+  if (shownWeek !== week) {
+    setShownWeek(week);
+    setSaved(null);
+  }
+  const activeWeek = useRef<number | null>(week);
+  useEffect(() => {
+    activeWeek.current = week;
+    return () => { activeWeek.current = null; };
+  }, [week]);
+  const confirmation = saved?.week === week ? (
+    <Text testID="own-week-hours-saved" style={styles.note} accessibilityLiveRegion="polite">{saved.text}</Text>
+  ) : null;
   const hours = ownHours ?? weeklyCapacity;
-  const theme = useTheme();
-  const styles = useStyles(makeStyles);
 
   const keep = async (value: number | null) => {
     setSaving(true);
     setProblem(null);
+    setSaved(null);
     try {
       await onSave(value);
+      if (activeWeek.current !== week) return;
       setEditing(false);
+      const message = value === null
+        ? `Saved. Week ${week} uses your weekly ${weeklyCapacity} hours again.`
+        : `Saved. Week ${week}'s line is now at ${value} hours; the rest stay at ${weeklyCapacity}.`;
+      setSaved({ week, text: message });
+      // accessibilityLiveRegion reads the message on Android only. On iOS,
+      // say it to VoiceOver, after whatever it is saying, as the screen
+      // scrolls back to the chart.
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
+      onSaved?.();
     } catch {
       setProblem(`Could not save. Week ${week} still has ${hours} hours.`);
     } finally {
@@ -60,43 +87,47 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave }: Prop
 
   if (!editing) {
     return (
-      <View testID="own-week-hours" style={styles.line}>
-        <Text style={styles.note} accessibilityLiveRegion="polite">
-          {ownHours === null
-            ? `You set aside ${hours} hours in week ${week}, your weekly number`
-            : `You set aside ${hours} hours in week ${week}, set for this week only`}
-        </Text>
-        <Pressable
-          testID="own-week-hours-change"
-          accessibilityRole="button"
-          accessibilityLabel={`Change the hours you set aside in week ${week}, now ${hours}`}
-          style={theme.touchTarget}
-          onPress={() => {
-            setText(String(hours));
-            setProblem(null);
-            setEditing(true);
-          }}
-        >
-          <Text style={styles.link}>Change</Text>
-        </Pressable>
-        {ownHours !== null && (
-          <Pressable
-            testID="own-week-hours-clear"
-            accessibilityRole="button"
-            accessibilityLabel={`Use your weekly ${weeklyCapacity} hours in week ${week}`}
-            accessibilityState={{ busy: saving }}
-            disabled={saving}
-            style={theme.touchTarget}
-            onPress={() => void keep(null)}
-          >
-            <Text style={styles.link}>Use my weekly hours</Text>
-          </Pressable>
-        )}
-        {problem !== null && (
-          <Text testID="own-week-hours-problem" style={styles.problem} accessibilityLiveRegion="polite">
-            {problem}
+      <View>
+        <View testID="own-week-hours" style={styles.line}>
+          <Text style={styles.note} accessibilityLiveRegion="polite">
+            {ownHours === null
+              ? `You set aside ${hours} hours in week ${week}, your weekly number`
+              : `You set aside ${hours} hours in week ${week}, set for this week only`}
           </Text>
-        )}
+          <Pressable
+            testID="own-week-hours-change"
+            accessibilityRole="button"
+            accessibilityLabel={`Change the hours you set aside in week ${week}, now ${hours}`}
+            style={theme.touchTarget}
+            onPress={() => {
+              setText(String(hours));
+              setProblem(null);
+              setSaved(null);
+              setEditing(true);
+            }}
+          >
+            <Text style={styles.link}>Change</Text>
+          </Pressable>
+          {ownHours !== null && (
+            <Pressable
+              testID="own-week-hours-clear"
+              accessibilityRole="button"
+              accessibilityLabel={`Use your weekly ${weeklyCapacity} hours in week ${week}`}
+              accessibilityState={{ busy: saving }}
+              disabled={saving}
+              style={theme.touchTarget}
+              onPress={() => void keep(null)}
+            >
+              <Text style={styles.link}>Use my weekly hours</Text>
+            </Pressable>
+          )}
+          {problem !== null && (
+            <Text testID="own-week-hours-problem" style={styles.problem} accessibilityLiveRegion="polite">
+              {problem}
+            </Text>
+          )}
+        </View>
+        {confirmation}
       </View>
     );
   }
@@ -148,6 +179,7 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave }: Prop
           Whole hours, {MIN_WEEKLY_HOURS} to {MAX_WEEKLY_HOURS}. Only week {week} changes; your weekly number stays {weeklyCapacity}.
         </Text>
       )}
+      {confirmation}
     </View>
   );
 }
