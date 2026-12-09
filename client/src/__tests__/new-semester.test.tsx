@@ -9,7 +9,7 @@ import { wallSemester } from '../testing/fixtures';
 jest.mock('../lib/api', () => ({ ...jest.requireActual('../lib/api'), fetchSemester: jest.fn(), startNewSemester: jest.fn() }));
 const shown = () => JSON.parse(screen.getByTestId('current-semester').props.children);
 const fetchMock = jest.mocked(fetchSemester), resetMock = jest.mocked(startNewSemester);
-const current = { ...wallSemester, weeklyCapacity: 23, semesterStartDate: '2026-09-01', weekHours: [{ week: 4, hours: 6 }] };
+const current = { ...wallSemester, weeklyCapacity: 23, semesterWeeks: 12, semesterStartDate: '2026-09-01', weekHours: [{ week: 4, hours: 6 }] };
 const empty = { ...current, courses: [], tasks: [], weekHours: [], semesterStartDate: null };
 function Probe() { const { semester } = useSemester(); return <Text testID="current-semester">{JSON.stringify(semester)}</Text>; }
 async function open() {
@@ -17,6 +17,7 @@ async function open() {
   const onComplete = jest.fn(), onCancel = jest.fn();
   render(<SemesterProvider><Probe /><NewSemesterConfirmation onComplete={onComplete} onCancel={onCancel} /></SemesterProvider>);
   await screen.findByTestId('new-semester-confirm');
+  await act(async () => {});
   return { onComplete, onCancel, before: shown() };
 }
 beforeEach(() => { fetchMock.mockReset(); resetMock.mockReset(); });

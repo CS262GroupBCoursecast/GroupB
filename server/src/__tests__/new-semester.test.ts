@@ -13,7 +13,7 @@ afterEach(() => jest.restoreAllMocks());
 async function populate(api: Api) {
   await withSample(api);
   const id = (await api.get('/api/auth/get-session')).body.user.id as string;
-  await api.patch('/semester').send({ weeklyCapacity: 23, semesterStartDate: '2026-09-01' });
+  await api.patch('/semester').send({ weeklyCapacity: 23, semesterWeeks: 12, semesterStartDate: '2026-09-01' });
   const store = new MemoryStore();
   await store.setWeekHours(id, 4, 6);
   await store.saveCheckin(id, 'cs262', 'on-schedule');
@@ -30,7 +30,7 @@ test('clears every semester-owned record but retains the account, catalog, weekl
   const link = details.calendarLinks[id];
   const result = await a.post('/semester/new').send({ confirm: true });
   expect(result.status).toBe(200);
-  expect(result.body).toMatchObject({ courses: [], tasks: [], weekHours: [], semesterStartDate: null, weeklyCapacity: 23 });
+  expect(result.body).toMatchObject({ courses: [], tasks: [], weekHours: [], semesterStartDate: null, weeklyCapacity: 23, semesterWeeks: 12 });
   for (const collection of [details.checkins, details.weekHours, details.calendarImports, details.calendarEnrichments, details.calendarSkips]) {
     expect(collection[id]).toBeUndefined();
   }

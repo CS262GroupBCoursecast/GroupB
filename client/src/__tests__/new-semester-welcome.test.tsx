@@ -16,10 +16,11 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 test('the new-semester route opens the required date step without new-account controls', () => {
-  render(<SemesterProvider initial={{ ...wallSemester, semesterStartDate: null, courses: [], tasks: [], weekHours: [] }}><WelcomeScreen /></SemesterProvider>);
+  render(<SemesterProvider initial={{ ...wallSemester, semesterWeeks: 12, semesterStartDate: null, courses: [], tasks: [], weekHours: [] }}><WelcomeScreen /></SemesterProvider>);
   expect(screen.getByTestId('welcome-step')).toHaveProp('accessibilityLabel', 'Step 2 of 4');
   expect(screen.getByText('Set your semester start date')).toBeTruthy();
   expect(screen.queryByTestId('welcome-skip')).toBeNull();
+  expect(screen.getByTestId('welcome-weeks')).toHaveProp('value', '12');
   expect(screen.queryByText(/Your account:/)).toBeNull();
   fireEvent.press(screen.getByTestId('welcome-save-start'));
   expect(screen.getByTestId('welcome-start-problem')).toBeTruthy();

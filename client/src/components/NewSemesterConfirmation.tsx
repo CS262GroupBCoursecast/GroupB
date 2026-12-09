@@ -36,7 +36,7 @@ export function NewSemesterConfirmation({ onComplete, onCancel }: {
         This removes your enrolled courses, assignments, week-specific hours, check-ins, and Moodle imports and skipped events. Your semester start date is cleared too. This cannot be undone.
       </Text>
       <Text style={styles.body}>
-        Your account, the shared course catalog, your hours a week, and your saved Moodle link stay. Next, choose the start date for your new semester.
+        Your account, the shared course catalog, your hours a week, your semester length, and your saved Moodle link stay. Next, choose the start date for your new semester.
       </Text>
       {error !== null && <Text testID="new-semester-problem" accessibilityRole="alert" style={styles.problem}>{error}</Text>}
       <View style={styles.buttons}>

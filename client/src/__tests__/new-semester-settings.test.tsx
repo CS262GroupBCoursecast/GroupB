@@ -15,7 +15,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 jest.mock('../lib/api', () => ({ ...jest.requireActual('../lib/api'), fetchSemester: jest.fn(), startNewSemester: jest.fn() }));
 const fetchMock = jest.mocked(fetchSemester), resetMock = jest.mocked(startNewSemester);
-const current = { ...wallSemester, weeklyCapacity: 23, semesterStartDate: '2026-09-01', weekHours: [{ week: 4, hours: 6 }] };
+const current = { ...wallSemester, weeklyCapacity: 23, semesterWeeks: 12, semesterStartDate: '2026-09-01', weekHours: [{ week: 4, hours: 6 }] };
 const empty = { ...current, courses: [], tasks: [], weekHours: [], semesterStartDate: null };
 const shown = () => JSON.parse(screen.getByTestId('settings-semester-probe').props.children);
 function Probe() { const { semester } = useSemester(); return <Text testID="settings-semester-probe">{JSON.stringify(semester)}</Text>; }
@@ -23,14 +23,27 @@ async function open() {
   fetchMock.mockResolvedValue(current);
   render(<SemesterProvider><SettingsScreen /><Probe /></SemesterProvider>);
   await screen.findByTestId('settings-new-semester');
+  // The provider derives currentWeek in an effect after the server semester loads.
+  // Capture the baseline only after those updates have committed.
+  await act(async () => {});
   const before = shown();
   fireEvent.press(screen.getByTestId('settings-new-semester'));
   return before;
 }
-beforeEach(() => { fetchMock.mockReset(); resetMock.mockReset(); mockReplace.mockClear(); });
+beforeEach(() => {
+  jest.useFakeTimers({ now: new Date('2026-12-09T12:00:00Z') });
+  fetchMock.mockReset(); resetMock.mockReset(); mockReplace.mockClear();
+});
+afterEach(() => jest.useRealTimers());
 
-test('opening Settings confirmation and cancelling leave server, state and navigation alone', async () => {
+test.each([
+  ['2026-09-15T12:00:00Z', 3],
+  ['2026-12-09T12:00:00Z', 12],
+  ['2027-06-01T12:00:00Z', 12],
+])('cancelling leaves server, settled state and navigation alone at %s', async (date, expectedWeek) => {
+  jest.setSystemTime(new Date(date));
   const before = await open();
+  expect(before.currentWeek).toBe(expectedWeek);
   expect(screen.getByTestId('new-semester-confirmation')).toBeTruthy();
   expect(resetMock).not.toHaveBeenCalled();
   fireEvent.press(screen.getByTestId('new-semester-cancel'));
@@ -50,6 +63,7 @@ test('confirming from Settings waits for success then replaces Settings with the
   expect(mockReplace).not.toHaveBeenCalled();
   await act(async () => { finish(empty); });
   expect(shown()).toEqual(empty);
+  expect(shown().semesterWeeks).toBe(12);
   expect(mockReplace).toHaveBeenCalledTimes(1);
   expect(mockReplace).toHaveBeenCalledWith({ pathname: '/welcome', params: { newSemester: '1' } });
 });
