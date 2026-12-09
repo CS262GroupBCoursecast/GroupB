@@ -321,7 +321,7 @@ export function Welcome({
             testID="welcome-add-course"
             icon="add"
             title="Add a course"
-            line="Start with the course name"
+            line="Start with the course code"
             onPress={onAddCourse}
           />
           {courseCount === 0 && onTrySample && (
