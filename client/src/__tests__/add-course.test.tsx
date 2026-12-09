@@ -63,6 +63,7 @@ it('joins a match and updates Courses and Add a Syllabus immediately', async () 
     .mockResolvedValueOnce(response(200, course));
   setup();
   await search();
+  expect(screen.queryByText('Create a new course')).toBeNull();
   fireEvent.press(screen.getByLabelText('Join CS 300'));
   await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
   expect(screen.getByTestId('count').props.children).toBe(3);
@@ -73,6 +74,7 @@ it('joins a match and updates Courses and Add a Syllabus immediately', async () 
     url.includes('/catalog?') ? [{ ...course, enrolled: false }] : course)));
   render(<SemesterProvider initial={wallSemester}><AddCourseScreen /><CoursesScreen /><SyllabusScreen /></SemesterProvider>);
   await search();
+  expect(screen.queryByText('Create a new course')).toBeNull();
   fireEvent.press(screen.getByLabelText('Join CS 300'));
   await waitFor(() => expect(screen.getByLabelText('Choose CS 300')).toBeTruthy());
   expect(screen.getAllByText('Algorithms').length).toBeGreaterThan(1);
@@ -90,20 +92,49 @@ it('prefills the code and creates a course', async () => {
   setup(); await search('CS 300');
   fireEvent.press(screen.getByText('Create a new course'));
   expect(screen.getByLabelText('Course code').props.value).toBe('CS 300');
-  fireEvent.changeText(screen.getByLabelText('Course name'), 'Algorithms');
+  fireEvent.changeText(screen.getByLabelText('Course name (optional)'), 'Algorithms');
   fireEvent.press(screen.getByText('Save course'));
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
   expect(screen.getByTestId('count').props.children).toBe(3);
 });
-// TJ's bug list: Save course with an empty name did nothing and said nothing.
+it('saves a whitespace-only name using the trimmed course code', async () => {
+  mockFetch.mockResolvedValueOnce(response(200, [])).mockResolvedValueOnce(response(201, course));
+  setup(); await search(' CS 300 ');
+  fireEvent.press(screen.getByText('Create a new course'));
+  fireEvent.changeText(screen.getByLabelText('Course name (optional)'), '  ');
+  fireEvent.press(screen.getByText('Save course'));
+  await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toEqual({ code: 'CS 300', name: 'CS 300' });
+});
+it('offers Join for an existing code entered in the create form', async () => {
+  mockFetch.mockResolvedValue(response(200, [{ ...course, enrolled: false }]));
+  setup();
+  fireEvent.press(screen.getByText('Create a new course'));
+  fireEvent.changeText(screen.getByLabelText('Course code'), 'cs-300');
+  await act(async () => { jest.advanceTimersByTime(250); });
+  expect(screen.getByLabelText('Join CS 300')).toBeTruthy();
+  expect(screen.queryByLabelText('Course name (optional)')).toBeNull();
+});
+it('keeps the code box when a typed code matches on the way to a longer one', async () => {
+  mockFetch.mockResolvedValue(response(200, [{ ...course, enrolled: false }]));
+  setup();
+  fireEvent.press(screen.getByText('Create a new course'));
+  fireEvent.changeText(screen.getByLabelText('Course code'), 'CS 300');
+  await act(async () => { jest.advanceTimersByTime(250); });
+  expect(screen.getByLabelText('Join CS 300')).toBeTruthy();
+  mockFetch.mockResolvedValue(response(200, []));
+  fireEvent.changeText(screen.getByLabelText('Course code'), 'CS 3001');
+  await act(async () => { jest.advanceTimersByTime(250); });
+  expect(screen.getByLabelText('Course code').props.value).toBe('CS 3001');
+  expect(screen.queryByLabelText('Join CS 300')).toBeNull();
+  expect(screen.getByLabelText('Course name (optional)')).toBeTruthy();
+});
 it('says which field is missing instead of silently refusing to save', async () => {
   mockFetch.mockResolvedValueOnce(response(200, []));
   setup(); await search('CS 300');
   fireEvent.press(screen.getByText('Create a new course'));
-  fireEvent.press(screen.getByText('Save course'));
-  expect(screen.getByRole('alert')).toHaveTextContent('Enter the course name to save it.');
   fireEvent.changeText(screen.getByLabelText('Course code'), ' ');
-  fireEvent.changeText(screen.getByLabelText('Course name'), 'Algorithms');
+  fireEvent.changeText(screen.getByLabelText('Course name (optional)'), 'Algorithms');
   fireEvent.press(screen.getByText('Save course'));
   expect(screen.getByRole('alert')).toHaveTextContent('Enter the course code to save it.');
   expect(mockFetch).toHaveBeenCalledTimes(1); // only the search, never a save
@@ -115,7 +146,7 @@ it('offers an explicit Join after a duplicate instead of adding it automatically
     .mockResolvedValueOnce(response(200, course));
   setup(); await search();
   fireEvent.press(screen.getByText('Create a new course'));
-  fireEvent.changeText(screen.getByLabelText('Course name'), 'Something else');
+  fireEvent.changeText(screen.getByLabelText('Course name (optional)'), 'Something else');
   fireEvent.press(screen.getByText('Save course'));
   await waitFor(() => expect(screen.getByLabelText('Join CS 300')).toBeTruthy());
   expect(screen.getByTestId('count').props.children).toBe(2);
@@ -209,7 +240,7 @@ it('shows refused creation without changing courses and allows retry', async () 
     .mockResolvedValueOnce(response(201, course));
   setup(); await search();
   fireEvent.press(screen.getByText('Create a new course'));
-  fireEvent.changeText(screen.getByLabelText('Course name'), 'Algorithms');
+  fireEvent.changeText(screen.getByLabelText('Course name (optional)'), 'Algorithms');
   fireEvent.press(screen.getByText('Save course'));
   await waitFor(() => expect(screen.getByText('Code must be at most 40 characters')).toBeTruthy());
   expect(screen.getByTestId('count').props.children).toBe(2);
