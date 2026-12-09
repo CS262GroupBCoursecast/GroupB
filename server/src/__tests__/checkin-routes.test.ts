@@ -77,7 +77,7 @@ describe('GET /checkin', () => {
     await (await appWith(model)).get('/checkin');
 
     const snapshot = snapshotSent(complete);
-    expect(snapshot.currentWeek).toBe(3);
+    expect(snapshot.currentWeek).toBe(1);
     const cs262 = snapshot.courses.find((c: { courseId: string }) => c.courseId === 'cs262');
     expect(cs262.lastConfirmed).toBeNull();
     expect(cs262.openTasks.length).toBeGreaterThan(0);

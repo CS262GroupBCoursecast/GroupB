@@ -194,10 +194,9 @@ export async function saveWeeklyCapacity(hours: number): Promise<number> {
 
 /**
  * PATCH /semester (#259). Saves the day the student's semester began, as
- * YYYY-MM-DD, and returns the date the server now holds (or null when it was
- * cleared). Rejects with a message the user can read.
+ * YYYY-MM-DD, and returns the updated semester. Rejects with a message the user can read.
  */
-export async function saveSemesterStartDate(date: string): Promise<string | null> {
+export async function saveSemesterStartDate(date: string): Promise<Semester> {
   const response = await send(`/semester`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -212,7 +211,7 @@ export async function saveSemesterStartDate(date: string): Promise<string | null
   if (!isSemester(json)) {
     throw new Error('The server sent invalid semester data');
   }
-  return json.semesterStartDate ?? null;
+  return json;
 }
 
 /**

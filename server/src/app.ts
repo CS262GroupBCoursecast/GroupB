@@ -13,7 +13,7 @@ import { isIsoDate } from './weeks';
 import type { Semester, WeekHours } from './types';
 import { checkinRouter } from './ai/checkin-routes';
 import { reminderRouter } from './ai/reminder-routes';
-import { calendarRouter } from './calendar/routes';
+import { calendarDueDates, calendarRouter, loadCalendar } from './calendar/routes';
 
 export const app = express();
 const store = createStore();
@@ -166,6 +166,19 @@ app.patch('/semester', async (req, res) => {
   }
 
   const userId = studentId(res);
+  if (typeof semesterStartDate === 'string') {
+    const undated = (await store.listCalendarImports(userId)).filter((row) => !row.dueDate);
+    if (undated.length > 0) {
+      const calendar = await loadCalendar(store, userId);
+      if (calendar.ok) {
+        const dates = calendarDueDates(calendar.events);
+        await store.recordCalendarImports(userId, undated.flatMap((row) => {
+          const dueDate = dates.get(row.eventId);
+          return dueDate ? [{ ...row, dueDate }] : [];
+        }));
+      }
+    }
+  }
   const semester = await store.updateSemester(userId, { weeklyCapacity, semesterStartDate });
   res.json(await withWeekHours(userId, semester));
 });

@@ -130,6 +130,7 @@ export type CalendarImport = {
   eventId: string;
   taskId: string;
   dueWeek: number;
+  dueDate?: string;
 };
 
 /**

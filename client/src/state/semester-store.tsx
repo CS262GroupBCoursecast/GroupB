@@ -79,10 +79,10 @@ type SaveCapacity = (hours: number) => Promise<number>;
 const keepOnDevice: SaveCapacity = async (hours) => hours;
 
 /** Keeps a semester start date somewhere, and returns the date that was kept. */
-type SaveStartDate = (date: string) => Promise<string | null>;
+type SaveStartDate = (date: string) => Promise<Semester | null>;
 
 /** Like keepOnDevice: with no server, the start date stays on this device. */
-const keepStartDateOnDevice: SaveStartDate = async (date) => date;
+const keepStartDateOnDevice: SaveStartDate = async () => null;
 
 /** With the server, PATCH /semester saves the date and says what it holds. */
 const saveStartDateOnServer: SaveStartDate = (date) => saveSemesterStartDate(date);
@@ -338,12 +338,12 @@ function SemesterState({
         },
         // Saved first, then the week is worked out from the date that was kept.
         setSemesterStartDate: async (date: string) => {
-          const kept = await saveStartDate(date);
-          setSemester((current) => ({
+          const saved = await saveStartDate(date);
+          setSemester((current) => saved ?? {
             ...current,
-            semesterStartDate: kept,
-            currentWeek: kept === null ? current.currentWeek : currentWeekFrom(kept, new Date()) ?? current.currentWeek,
-          }));
+            semesterStartDate: date,
+            currentWeek: currentWeekFrom(date, new Date()) ?? current.currentWeek,
+          });
         },
         // Saved first too, so a week's line only moves to hours that were kept.
         setWeekHours: async (week: number, hours: number | null) => {

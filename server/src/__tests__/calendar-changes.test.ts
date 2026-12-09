@@ -97,6 +97,7 @@ async function studentWithImports() {
   students += 1;
   userId = `student-${students}`;
   await store.loadSample(userId);
+  await store.updateSemester(userId, { semesterStartDate: '2026-11-02' });
   await store.saveCalendarLink(userId, LINK);
   body = calendar([LAB_WEEK_4, QUIZ_WEEK_5]);
   const small = express();

@@ -42,6 +42,7 @@ async function appWith() {
   students += 1;
   userId = `skip-student-${students}`;
   await store.loadSample(userId);
+  await store.updateSemester(userId, { semesterStartDate: '2026-11-02' });
   await store.saveCalendarLink(userId, LINK);
   const fetchFn = jest.fn(async () => new Response(CALENDAR, { status: 200 }));
   const small = express();
