@@ -1,6 +1,7 @@
 import { MAX_ESTIMATE_HOURS, parseEstimate } from './estimate';
 import { CrunchWindow, Semester, Task, WeekLoad, weeksIn, WEEKS_IN_SEMESTER } from './types';
 import { capacityByWeek } from './capacity';
+import { semesterStartFromDate } from './week';
 import { detectCrunch, weeklyLoad } from './workload';
 
 /**
@@ -44,6 +45,18 @@ const LEADING_DATES = new RegExp(
 );
 const LEADING_SEPARATORS = /^[\s,:\-\u2013\u2014*•]+/;
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** "January 28: ...", "Feb. 3 - ...", "Jan 18, 2027 ...", with an optional bullet first. */
+const NAMED_DATE_LINE = new RegExp(
+  `^(?:[-*•]\\s*)?(${MONTH})\\s+(${DAY})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?(?=\\s|[:,\\-\u2013\u2014]|$)(.*)$`,
+  'i'
+);
+
+/** "1/28: ...", "1/28/2027 ...", "2/3/27 - ...", month first as in the US. */
+const NUMERIC_DATE_LINE = /^(?:[-*•]\s*)?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?!\d)(.*)$/;
+
 /** A trailing "(8 hours)", "(2.5 hrs)" or "(3h)". */
 const TRAILING_HOURS = /\(\s*(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\s*\)\s*$/i;
 
@@ -54,7 +67,12 @@ const TRAILING_HOURS = /\(\s*(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\s*\)\s*$/i;
  * title. Hours are taken from a trailing "(N hours)" when they are a usable
  * estimate; otherwise the assignment is kept with no estimate, never a guess.
  */
-export function scanSyllabus(text: string, courseId: string, weeks: number = WEEKS_IN_SEMESTER): ScanResult {
+export function scanSyllabus(
+  text: string,
+  courseId: string,
+  weeks: number = WEEKS_IN_SEMESTER,
+  startDate: string | null = null
+): ScanResult {
   const tasks: ScannedTask[] = [];
   const skipped: string[] = [];
 
@@ -62,7 +80,7 @@ export function scanSyllabus(text: string, courseId: string, weeks: number = WEE
     const line = rawLine.trim();
     if (line === '') continue;
 
-    const scanned = scanLine(line, courseId, weeks);
+    const scanned = scanLine(line, courseId, weeks) ?? scanDatedLine(line, courseId, weeks, startDate);
     if (scanned === null) skipped.push(line);
     else tasks.push(scanned);
   }
@@ -77,7 +95,64 @@ function scanLine(line: string, courseId: string, weeks: number): ScannedTask | 
   const dueWeek = Number(match[1]);
   if (dueWeek < 1 || dueWeek > weeks) return null;
 
-  let title = match[2].trim().replace(LEADING_SEPARATORS, '');
+  return withTitleAndHours(match[2], courseId, dueWeek);
+}
+
+/**
+ * Usability test 2: "January 28: Homework due (2.5 hours)" or "1/28: Lab".
+ * A line that starts with a date is placed in the week that date falls in,
+ * counted from the semester start date like the rest of the app (Monday to
+ * Sunday). With no start date, or a date outside the semester, the line is
+ * not read, so it shows under "Couldn't read" rather than in a wrong week.
+ */
+function scanDatedLine(line: string, courseId: string, weeks: number, startDate: string | null): ScannedTask | null {
+  if (startDate === null) return null;
+  const start = semesterStartFromDate(startDate);
+  if (start === null) return null;
+
+  const named = NAMED_DATE_LINE.exec(line);
+  const numeric = named === null ? NUMERIC_DATE_LINE.exec(line) : null;
+  let month: number;
+  let day: number;
+  let year: string | undefined;
+  let rest: string;
+  if (named !== null) {
+    month = MONTHS.indexOf(named[1].slice(0, 3).toLowerCase());
+    [day, year, rest] = [Number(named[2]), named[3], named[4]];
+  } else if (numeric !== null) {
+    [month, day, year, rest] = [Number(numeric[1]) - 1, Number(numeric[2]), numeric[3], numeric[4]];
+  } else {
+    return null;
+  }
+
+  const date = dateIn(month, day, year, start);
+  if (date === null) return null;
+  const dueWeek = Math.floor((date.getTime() - start.getTime()) / WEEK_MS) + 1;
+  if (dueWeek < 1 || dueWeek > weeks) return null;
+
+  return withTitleAndHours(rest, courseId, dueWeek);
+}
+
+/**
+ * The date as 00:00 UTC, or null when it is not a real date. With no year,
+ * it is the one in the semester's year, or the next year when that would be
+ * well before the semester began (a fall semester running into January).
+ */
+function dateIn(month: number, day: number, year: string | undefined, start: Date): Date | null {
+  const real = (y: number) => {
+    const date = new Date(Date.UTC(y, month, day));
+    return date.getUTCMonth() === month && date.getUTCDate() === day ? date : null;
+  };
+  if (month < 0 || month > 11) return null;
+  if (year !== undefined) return real(year.length === 2 ? 2000 + Number(year) : Number(year));
+  const sameYear = real(start.getUTCFullYear());
+  if (sameYear !== null && sameYear.getTime() >= start.getTime() - 2 * WEEK_MS) return sameYear;
+  return real(start.getUTCFullYear() + 1);
+}
+
+/** The title and any trailing "(N hours)" from what follows the week or date. */
+function withTitleAndHours(rest: string, courseId: string, dueWeek: number): ScannedTask | null {
+  let title = rest.trim().replace(LEADING_SEPARATORS, '');
   title = title.replace(LEADING_DATES, '').replace(LEADING_SEPARATORS, '').trim();
   let estimatedHours: number | null = null;
 
