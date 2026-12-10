@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { Theme, useStyles, useTheme } from '../theme';
 import { BusyLabel, SavedNote, useSavedFlash } from './Busy';
@@ -35,6 +35,7 @@ export function CapacityEditor({ capacity, onSave }: Props) {
   };
 
   const save = async () => {
+    Keyboard.dismiss(); // number pads have no return key (usability test 2)
     const hours = parseWeeklyHours(text);
     if (hours === null) {
       setProblem(`Enter whole hours from ${MIN_WEEKLY_HOURS} to ${MAX_WEEKLY_HOURS}.`);
