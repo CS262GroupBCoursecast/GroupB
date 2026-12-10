@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, ScrollView } from 'react-native';
+import ForecastScreen from '../app/(tabs)/index';
+import WeekScreen from '../app/(tabs)/week';
 import TaskDetailScreen from '../app/task/[id]';
 import { CapacityEditor } from '../components/CapacityEditor';
 import { EstimateEditor } from '../components/EstimateEditor';
@@ -83,5 +85,21 @@ describe('Save closes the number pad', () => {
     fireEvent.changeText(screen.getByTestId('capacity-input'), '12');
     await press('capacity-save');
     expect(dismiss).toHaveBeenCalled();
+  });
+});
+
+/**
+ * A ScrollView's default keyboardShouldPersistTaps is 'never': with the
+ * keypad up, the first tap on Save only closes the keypad and does not save.
+ * The screens that hold these editors let the tap through to the button.
+ */
+describe('the first tap on Save reaches the button', () => {
+  it.each([
+    ['Forecast', ForecastScreen],
+    ['This week', WeekScreen],
+  ])('on %s', (_name, Screen) => {
+    render(<SemesterProvider initial={wallSemester}><Screen /></SemesterProvider>);
+    const scroll = screen.UNSAFE_getAllByType(ScrollView)[0];
+    expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
   });
 });

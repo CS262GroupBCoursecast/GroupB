@@ -155,7 +155,7 @@ export default function SemesterScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView ref={forecastScroll} contentContainerStyle={styles.content}>
+      <ScrollView ref={forecastScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ScreenHeader
           eyebrow={semester.label}
           title="Forecast"
