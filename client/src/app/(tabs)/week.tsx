@@ -171,6 +171,19 @@ export default function WeekScreen() {
             />
           </View>
         )}
+
+        {semester.courses.length > 0 && (
+          <View style={styles.laterCard}>
+            <SummaryRow
+              testID="add-assignment-row"
+              icon="add-circle"
+              tint={theme.accent}
+              title="Add an assignment"
+              detail="One at a time, for any of your courses"
+              onPress={() => router.push('/add-assignment')}
+            />
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

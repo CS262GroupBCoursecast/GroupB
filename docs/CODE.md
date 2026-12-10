@@ -525,6 +525,10 @@ Issue #239: the first Create account tap for a suspicious domain shows a note un
 
 The welcome as a screen, opened as a modal with no header. It gives `Welcome` the semester's weekly hours and `setWeeklyCapacity`, its start date and `setSemesterStartDate` (#259), opens Add a course in its place, and goes back (or to Forecast) when closed. `app/(tabs)/_layout.tsx` opens it once for a new account: when the session says `newAccount`, it calls `welcomed()` first and then pushes `/welcome` with `fromSignUp=1`, so it never opens twice. On this first-run route only, step 1 shows "Your account: <email>" above the heading and "Wrong email? Start over", and step 2 requires a start date. A null email hides the line. Start over calls the session correction path, which signs out and prefills only Email on Create account. Help opens the plain route, so it does not show correction controls and the start date can be skipped.
 
+### `src/app/add-assignment.tsx` — Add an assignment
+
+Adds one assignment by hand (usability test 2). Before this, the only way was a "Week N:" line in the syllabus paste box, which testers called "very janky" and did not expect. The form has course chips (starting on the course in the `courseId` route parameter, or the first), a title, the due week (starting at this week) and optional hours. It checks the boxes with `checkDraft` from `lib/review.ts`, the same rules as the syllabus review, saves through `addTasks` (POST /tasks), adds the result to the semester, and clears the title and hours so the next one can be typed. A failed save adds nothing and keeps what was typed. It is opened from **+ Assignment** beside **+ Syllabus** on Courses, and from **Add an assignment** on This week. Tests: `add-assignment.test.tsx`.
+
 ### `src/app/syllabus.tsx` — Add a syllabus
 
 ### `src/app/syllabus.tsx` — Add a syllabus
