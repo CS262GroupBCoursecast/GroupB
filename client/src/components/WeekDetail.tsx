@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { HOURS_WORDS } from '../lib/hours-words';
 import { Course, Task } from '../lib/types';
 import { earlierStart } from '../lib/tasks';
 import { hoursLabel, WeekAssignment, wholeHours } from '../lib/workload';
@@ -17,15 +18,18 @@ type Props = {
   /** Same week-specific capacity source as the Forecast bars. */
   capacityOf: (week: number) => number;
   onOpenTask: (id: string) => void;
-  /** Drawn under the assignments: the week's own hours (#148), on Forecast. */
-  footer?: React.ReactNode;
+  /**
+   * The week's own hours (#148), on Forecast. Drawn right under the header
+   * (#354), so a week with many assignments does not push them down.
+   */
+  hoursControls?: React.ReactNode;
 };
 
 /**
  * Which assignments make up one week of the strip. Tapping a bar shows this,
  * so a tall bar can be traced back to the work that built it.
  */
-export function WeekDetail({ week, hours, assignments, unestimated = [], courses, footer, currentWeek, capacityOf, onOpenTask }: Props) {
+export function WeekDetail({ week, hours, assignments, unestimated = [], courses, hoursControls, currentWeek, capacityOf, onOpenTask }: Props) {
   const styles = useStyles(makeStyles);
   const courseCode = (id: string) =>
     courses.find((course) => course.id === id)?.code ?? '';
@@ -48,9 +52,11 @@ export function WeekDetail({ week, hours, assignments, unestimated = [], courses
 
   return (
     <View testID="week-detail" style={styles.card}>
-      <Text style={styles.label}>
-        Week {week} · {wholeHours(hours)} hours
+      {/* #354: the work against the hours set aside, in one place. */}
+      <Text testID="week-detail-header" style={styles.label}>
+        {HOURS_WORDS.week.header(week, wholeHours(hours), capacityOf(week))}
       </Text>
+      {hoursControls}
 
       {assignments.length === 0 && unestimated.length === 0 ? (
         <Text style={styles.empty}>No work in week {week}.</Text>
@@ -60,7 +66,6 @@ export function WeekDetail({ week, hours, assignments, unestimated = [], courses
           {unestimated.map((task) => row(task, 'No estimate yet'))}
         </>
       )}
-      {footer}
     </View>
   );
 }

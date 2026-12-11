@@ -38,7 +38,11 @@ describe('Forecast hours scale (#241)', () => {
     expect(line.props.pointerEvents).toBe('none');
     expect(line).toHaveStyle({ bottom: 5 / 30 * 140, zIndex: 2, elevation: 2 });
     expect(StyleSheet.flatten(line.props.style).borderTopWidth).toBeUndefined();
-    expect(screen.getByTestId('capacity-dash-1-0')).toHaveStyle({ height: 1.5, backgroundColor: theme.muted });
+    // #354: week 1 has its own hours, so its line is the accent colour with its number; week 2's is the dashed line.
+    expect(screen.getByTestId('capacity-dash-1-0')).toHaveStyle({ height: 2, backgroundColor: theme.accent });
+    expect(screen.getByTestId('capacity-dash-2-0')).toHaveStyle({ height: 1.5, backgroundColor: theme.muted });
+    expect(screen.getByTestId('own-week-line-label-1', { includeHiddenElements: true })).toHaveTextContent('5 h');
+    expect(screen.queryByTestId('own-week-line-label-2', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByTestId('capacity-label', { includeHiddenElements: true })).toHaveTextContent('15 h');
     expect(screen.getByTestId('selected-week-hours', { includeHiddenElements: true })).toHaveTextContent('9 h');
     expect(screen.getByTestId('selected-week-hours-box', { includeHiddenElements: true })).toHaveStyle({ zIndex: 3 });
@@ -98,7 +102,8 @@ describe('one-week save feedback', () => {
     fireEvent.changeText(screen.getByTestId('own-week-hours-input'), '5');
     fireEvent.press(screen.getByTestId('own-week-hours-save'));
     await act(async () => {});
-    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent('Saved. Week 9 now has 5 hours; your other weeks stay at 15 hours a week.');
+    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent(/Saved$/);
+    expect(screen.getByTestId('own-week-hours-saved').props.accessibilityLabel).toBe('Saved. Week 9 now has 5 hours; your other weeks stay at 15 hours a week.');
     expect(screen.getByTestId('own-week-hours-saved').props.accessibilityLiveRegion).toBe('polite');
     expect(props.onSaved).toHaveBeenCalledTimes(1);
     view.rerender(<WeekHoursEditor {...props} week={10} />);
@@ -113,7 +118,7 @@ describe('one-week save feedback', () => {
     fireEvent.press(screen.getByTestId('own-week-hours-clear'));
     await act(async () => {});
     expect(props.onSave).toHaveBeenCalledWith(null);
-    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent('Saved. Week 9 is back to your 15 hours a week.');
+    expect(screen.getByTestId('own-week-hours-saved').props.accessibilityLabel).toBe('Saved. Week 9 is back to your 15 hours a week.');
     expect(props.onSaved).toHaveBeenCalledTimes(1);
   });
 

@@ -33,7 +33,7 @@ describe('US-25 (visual depiction): where assignments fall on which weeks', () =
   it('closes the week detail when the same bar is tapped again', () => {
     renderSemester();
     fireEvent.press(screen.getByTestId('week-bar-3'));
-    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 3 · 0 hours/);
+    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 3 · 0 of 10 hours/);
 
     fireEvent.press(screen.getByTestId('week-bar-3'));
     expect(screen.queryByTestId('week-detail')).toBeNull();
@@ -58,7 +58,7 @@ describe('US-25 (visual depiction): where assignments fall on which weeks', () =
   it('adds up to the height of the bar it came from', () => {
     renderSemester();
     fireEvent.press(screen.getByTestId('week-bar-6'));
-    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 6 · 18 hours/);
+    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 6 · 18 of 10 hours/);
   });
 
   it('shows a spread-out assignment in every week it covers', () => {
@@ -98,7 +98,7 @@ describe('US-25 (visual depiction): where assignments fall on which weeks', () =
     expect(detail().getByText('Discussion post')).toBeTruthy();
     expect(detail().getByText('No estimate yet')).toBeTruthy();
     // It adds nothing to the week's hours.
-    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 3 · 0 hours/);
+    expect(screen.getByTestId('week-detail')).toHaveTextContent(/Week 3 · 0 of 10 hours/);
     expect(screen.getByTestId('week-detail')).not.toHaveTextContent(/No work in week 3/);
   });
 

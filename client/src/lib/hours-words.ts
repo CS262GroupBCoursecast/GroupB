@@ -21,6 +21,8 @@ export const HOURS_WORDS = {
     question: 'How many hours a week do you set aside?',
     /** Under the week strip on Forecast. */
     line: (hours: number) => `Dashed line: ${hours} hours a week, for every week`,
+    /** Beside one week's number in its detail, so the two sit side by side. */
+    chip: (hours: number) => `Every week: ${hours} h`,
     change: 'Change hours a week',
     changeLabel: (hours: number) => `Change hours a week, now ${hours}, for every week`,
     /** The editor's heading, and what a screen reader calls the box. */
@@ -28,9 +30,19 @@ export const HOURS_WORDS = {
     notSaved: (hours: number) => `Could not save. Your hours a week are still ${hours}.`,
   },
   week: {
-    /** In the week's detail on Forecast. */
-    line: (week: number, hours: number, ownHours: boolean) =>
-      `Week ${week}: ${hours} hours set aside${ownHours ? ', for this week only' : ''}`,
+    /**
+     * Under the chart until the student first opens a week (#354). In
+     * usability test 2 nothing said the bars could be tapped, so the only
+     * hours control in sight changed every week.
+     */
+    barHint: 'Tap a bar to see a week or change just its hours',
+    /** The week's detail header: the work against the hours set aside, in one place. */
+    header: (week: number, need: number, setAside: number) => `Week ${week} · ${need} of ${setAside} hours`,
+    /** The week's own number, beside "Every week: 15 h". */
+    chip: (week: number, hours: number, ownHours: boolean) =>
+      ownHours ? `Week ${week} only: ${hours} h` : `Week ${week}: ${hours} h`,
+    /** Above that week's own line on the chart. */
+    lineLabel: (hours: number) => `${hours} h`,
     change: (week: number) => `Change hours for week ${week}`,
     changeLabel: (week: number, hours: number) => `Change hours for week ${week} only, now ${hours}`,
     /** Clears the week's own hours. */

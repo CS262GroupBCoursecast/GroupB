@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
@@ -76,6 +77,9 @@ export function CapacityEditor({ capacity, onSave }: Props) {
           style={styles.button}
           onPress={open}
         >
+          {/* Repeat: every week. One week's button has a single-day calendar (#354). */}
+          <Ionicons name="repeat-outline" size={15} color={theme.accent}
+            accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
           <Text style={styles.link}>{HOURS_WORDS.weekly.change}</Text>
         </Pressable>
         {justSaved && <SavedNote testID="capacity-saved" />}
@@ -146,6 +150,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
   note: { fontSize: 11, color: theme.muted },
   button: {
     ...theme.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderWidth: 1,
     borderColor: theme.accent,
     borderRadius: 999,

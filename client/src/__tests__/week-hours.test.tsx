@@ -78,14 +78,14 @@ describe("a tapped week shows that week's hours", () => {
   it('says the week uses the hours a week until it has its own', () => {
     renderForecast();
     openWeek(6);
-    expect(screen.getByTestId('own-week-hours-line')).toHaveTextContent('Week 6: 10 hours set aside');
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6: 10 h');
     expect(screen.queryByTestId('own-week-hours-clear')).toBeNull();
   });
 
   it('says when the week has its own hours, with a way back to the hours a week', () => {
     renderForecast({ ...wallSemester, weekHours: [{ week: 6, hours: 25 }] });
     openWeek(6);
-    expect(screen.getByTestId('own-week-hours-line')).toHaveTextContent('Week 6: 25 hours set aside, for this week only');
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6 only: 25 h');
     expect(screen.getByTestId('own-week-hours-clear')).toHaveTextContent('Go back to 10 hours a week');
   });
 
@@ -105,7 +105,7 @@ describe('setting one week its own hours', () => {
     openWeek(6);
     await changeTo('20');
 
-    expect(screen.getByTestId('own-week-hours-line')).toHaveTextContent('Week 6: 20 hours set aside, for this week only');
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6 only: 20 h');
     expect(screen.getByLabelText('Next heavy week: week 7')).toBeTruthy();
   });
 
@@ -116,7 +116,7 @@ describe('setting one week its own hours', () => {
     expect(screen.getByText('Dashed line: 10 hours a week, for every week')).toBeTruthy();
     openWeek(6); // close it
     openWeek(5);
-    expect(screen.getByTestId('own-week-hours-line')).toHaveTextContent('Week 5: 10 hours set aside');
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 5: 10 h');
   });
 
   it('steps the dashed line at that week', async () => {
@@ -179,7 +179,7 @@ describe('setting one week its own hours', () => {
     renderForecast({ ...wallSemester, weekHours: [{ week: 6, hours: 25 }] });
     openWeek(6);
     await changeTo('10');
-    expect(screen.getByTestId('own-week-hours-line')).toHaveTextContent('Week 6: 10 hours set aside');
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6: 10 h');
   });
 
   it('Cancel changes nothing', () => {
@@ -188,7 +188,7 @@ describe('setting one week its own hours', () => {
     fireEvent.press(screen.getByTestId('own-week-hours-change'));
     fireEvent.changeText(screen.getByTestId('own-week-hours-input'), '30');
     fireEvent.press(screen.getByTestId('own-week-hours-cancel'));
-    expect(screen.getByTestId('own-week-hours-line')).toHaveTextContent('Week 6: 10 hours set aside');
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6: 10 h');
   });
 });
 
@@ -199,7 +199,7 @@ describe('going back to the hours a week', () => {
     openWeek(6);
     fireEvent.press(screen.getByTestId('own-week-hours-clear'));
     await act(async () => {});
-    expect(screen.getByTestId('own-week-hours-line')).toHaveTextContent('Week 6: 10 hours set aside');
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6: 10 h');
     expect(screen.getByLabelText('Next heavy week: week 6')).toBeTruthy();
   });
 });
@@ -211,7 +211,7 @@ describe('saving on the server', () => {
     openWeek(6);
     await changeTo('20');
 
-    expect(await screen.findByText('Week 6: 20 hours set aside, for this week only')).toBeTruthy();
+    expect(await screen.findByText('Week 6 only: 20 h')).toBeTruthy();
     expect(mockSaveWeekHours).toHaveBeenCalledWith(6, 20);
     expect(screen.getByLabelText('Next heavy week: week 7')).toBeTruthy();
   });
@@ -222,7 +222,7 @@ describe('saving on the server', () => {
     openWeek(6);
     fireEvent.press(screen.getByTestId('own-week-hours-clear'));
 
-    expect(await screen.findByText('Week 6: 10 hours set aside')).toBeTruthy();
+    expect(await screen.findByText('Week 6: 10 h')).toBeTruthy();
     expect(mockSaveWeekHours).toHaveBeenCalledWith(6, null);
   });
 

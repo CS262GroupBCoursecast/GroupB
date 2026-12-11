@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { HOURS_WORDS } from '../lib/hours-words';
@@ -19,6 +20,11 @@ const CAPACITY_LABEL_WIDTH = 32;
  * outlined. The current week is numbered in the accent colour, with "Now"
  * under it, and the next week over capacity in the warning colour, so the
  * two weeks that matter can be found without counting.
+ *
+ * #354: a week with its own hours has its line in the accent colour with its
+ * number above, so it reads as "for this week only", not a gap in the dashed
+ * line. Until the student first opens a week, `hint` adds a line saying the
+ * bars can be tapped.
  */
 export function WeekStrip({
   loads,
@@ -29,6 +35,7 @@ export function WeekStrip({
   onSelectWeek,
   onSaveCapacity,
   capacityOf = () => capacity,
+  hint = false,
 }: {
   loads: WeekLoad[];
   /** The student's hours a week: the line, unless a week has its own hours. */
@@ -41,6 +48,8 @@ export function WeekStrip({
   onSaveCapacity?: (hours: number) => Promise<void>;
   /** The hours in each week, where some weeks have their own (#148). Defaults to `capacity`. */
   capacityOf?: (week: number) => number;
+  /** Shows "Tap a bar to see a week or change just its hours" under the axis. */
+  hint?: boolean;
 }) {
   const peak = Math.max(capacity, ...loads.map((l) => Math.max(l.hours, capacityOf(l.week))));
   const styles = useStyles(makeStyles);
@@ -53,9 +62,15 @@ export function WeekStrip({
   const selectedIndex = loads.findIndex((load) => load.week === selectedWeek);
   const selected = loads[selectedIndex];
   // The label is wider than one bar, so it sits above the taller of its neighbours too.
-  const labelBottom = selected
-    ? Math.max(...loads.slice(Math.max(0, selectedIndex - 1), selectedIndex + 2).map((l) => barHeight(l.hours))) + 4
-    : 0;
+  const lineBottom = (week: number) => capacityOf(week) / peak * STRIP_HEIGHT;
+  const ownWeek = (week: number) => capacityOf(week) !== capacity;
+  const neighbours = selected ? loads.slice(Math.max(0, selectedIndex - 1), selectedIndex + 2) : [];
+  let labelBottom = selected ? Math.max(...neighbours.map((l) => barHeight(l.hours))) + 4 : 0;
+  // Stay clear of a nearby week's own-hours number, which sits just above its line.
+  for (const load of neighbours.filter((l) => ownWeek(l.week))) {
+    const own = lineBottom(load.week) + 3;
+    if (labelBottom > own - 14 && labelBottom < own + 14) labelBottom = own + 15;
+  }
 
   return (
     <View>
@@ -104,11 +119,24 @@ export function WeekStrip({
               pointerEvents="none" accessible={false}
               style={[styles.capacityLine, {
                 left: `${i / loads.length * 100}%`, width: `${100 / loads.length}%`,
-                bottom: capacityOf(load.week) / peak * STRIP_HEIGHT,
+                bottom: lineBottom(load.week),
               }]}>
               {[0, 1, 2].map((dash) => (
-                <View key={dash} testID={`capacity-dash-${load.week}-${dash}`} style={styles.dash} />
+                <View key={dash} testID={`capacity-dash-${load.week}-${dash}`}
+                  style={[styles.dash, ownWeek(load.week) && styles.ownDash]} />
               ))}
+            </View>
+          ))}
+          {loads.map((load, i) => ownWeek(load.week) && (
+            <View key={`own-${load.week}`} pointerEvents="none" accessible={false}
+              accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden
+              style={[styles.ownLabelBox, {
+                left: `${(i + 0.5) / loads.length * 100}%`,
+                bottom: lineBottom(load.week) + 3,
+              }]}>
+              <Text testID={`own-week-line-label-${load.week}`} style={styles.ownLabel}>
+                {HOURS_WORDS.week.lineLabel(capacityOf(load.week))}
+              </Text>
             </View>
           ))}
           {selected && (
@@ -155,6 +183,14 @@ export function WeekStrip({
         ))}
       </View>
 
+      {hint && (
+        <View testID="week-bar-hint" style={styles.hint}>
+          <Ionicons name="hand-left-outline" size={14} color={theme.accent}
+            accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Text style={styles.hintText}>{HOURS_WORDS.week.barHint}</Text>
+        </View>
+      )}
+
       {onSaveCapacity ? (
         <CapacityEditor capacity={capacity} onSave={onSaveCapacity} />
       ) : (
@@ -190,6 +226,11 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
     elevation: 2,
   },
   dash: { height: 1.5, flex: 1, marginHorizontal: 0.75, backgroundColor: theme.muted },
+  ownDash: { height: 2, backgroundColor: theme.accent },
+  ownLabelBox: { position: 'absolute', marginLeft: -16, width: 32, zIndex: 3 },
+  ownLabel: { textAlign: 'center', fontSize: 10, lineHeight: 13, fontWeight: '700', color: theme.accent },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: theme.space.sm },
+  hintText: { flexShrink: 1, fontSize: 12, color: theme.ink },
   column: { flex: 1, paddingHorizontal: 1.5, justifyContent: 'flex-end', zIndex: 1 },
   bar: { width: '100%', borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   barSelected: { borderWidth: 1.5, borderColor: theme.ink },

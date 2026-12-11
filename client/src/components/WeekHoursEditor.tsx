@@ -1,9 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { HOURS_WORDS } from '../lib/hours-words';
 import { Theme, useStyles, useTheme } from '../theme';
-import { BusyLabel } from './Busy';
+import { BusyLabel, SAVED_MS, SavedNote } from './Busy';
 
 type Props = {
   week: number;
@@ -24,9 +25,11 @@ type Props = {
  * week" clears them again. Like the weekly editor (US-32), nothing changes
  * until the hours are saved, and a failed save leaves them as they were.
  *
- * #354: "Change hours for week 5" is a real button on its own line, not a
- * small link after a sentence, which a participant in usability test 2 never
- * tapped. The words are in HOURS_WORDS.
+ * #354: "Change hours for week 5" is a real button with an icon, not a small
+ * link after a sentence, which a participant in usability test 2 never
+ * tapped. The week's number and the hours a week sit side by side so the
+ * difference shows, and a save flashes "Saved" for a moment (#322) rather
+ * than leaving a sentence behind. The words are in HOURS_WORDS.
  */
 export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSaved }: Props) {
   const theme = useTheme();
@@ -46,8 +49,14 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
     activeWeek.current = week;
     return () => { activeWeek.current = null; };
   }, [week]);
+  // "Saved" goes away by itself, like the other saves (#322).
+  useEffect(() => {
+    if (saved === null) return;
+    const timer = setTimeout(() => setSaved(null), SAVED_MS);
+    return () => clearTimeout(timer);
+  }, [saved]);
   const confirmation = saved?.week === week ? (
-    <Text testID="own-week-hours-saved" style={styles.note} accessibilityLiveRegion="polite">{saved.text}</Text>
+    <View style={styles.saved}><SavedNote testID="own-week-hours-saved" label={saved.text} /></View>
   ) : null;
   const hours = ownHours ?? weeklyCapacity;
 
@@ -96,9 +105,12 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
     return (
       <View>
         <View testID="own-week-hours" style={styles.line}>
-          <Text testID="own-week-hours-line" style={styles.summary} accessibilityLiveRegion="polite">
-            {HOURS_WORDS.week.line(week, hours, ownHours !== null)}
-          </Text>
+          <View testID="own-week-hours-line" style={styles.chips} accessible accessibilityLiveRegion="polite">
+            <Text testID="own-week-hours-chip" style={[styles.chip, ownHours !== null && styles.chipOwn]}>
+              {HOURS_WORDS.week.chip(week, hours, ownHours !== null)}
+            </Text>
+            <Text testID="weekly-hours-chip" style={styles.chip}>{HOURS_WORDS.weekly.chip(weeklyCapacity)}</Text>
+          </View>
           <View style={styles.buttons}>
             <Pressable
               testID="own-week-hours-change"
@@ -112,6 +124,8 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
                 setEditing(true);
               }}
             >
+              <Ionicons name="calendar-number-outline" size={16} color={theme.accent}
+                accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
               <Text style={styles.buttonText}>{HOURS_WORDS.week.change(week)}</Text>
             </Pressable>
             {ownHours !== null && (
@@ -121,7 +135,7 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
                 accessibilityLabel={HOURS_WORDS.week.useWeeklyLabel(week, weeklyCapacity)}
                 accessibilityState={{ busy: saving }}
                 disabled={saving}
-                style={theme.touchTarget}
+                style={styles.back}
                 onPress={() => void keep(null)}
               >
                 <BusyLabel busy={saving} label={HOURS_WORDS.week.useWeekly(weeklyCapacity)} busyLabel="Saving…" style={styles.link} />
@@ -193,12 +207,29 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
 
 const makeStyles = (theme: Theme) => StyleSheet.create(
 {
-  line: { gap: theme.space.xs, paddingTop: theme.space.xs },
-  summary: { fontSize: 13, fontWeight: '600', color: theme.ink },
-  note: { fontSize: 12, color: theme.muted },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm },
+  line: { gap: theme.space.sm, paddingBottom: theme.space.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  chip: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: theme.muted,
+    borderWidth: 1,
+    borderColor: theme.rule,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    overflow: 'hidden',
+  },
+  saved: { alignItems: 'flex-start' },
+  chipOwn: { color: theme.accent, borderColor: theme.accent, backgroundColor: theme.accentSoft },
+  // The button, with "Go back to 15 hours a week" lined up under it.
+  buttons: { alignItems: 'flex-start' },
+  back: { ...theme.touchTarget, paddingHorizontal: theme.space.md },
   button: {
     ...theme.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderWidth: 1,
     borderColor: theme.accent,
     borderRadius: 999,

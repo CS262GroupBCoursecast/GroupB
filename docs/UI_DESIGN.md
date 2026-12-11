@@ -193,20 +193,26 @@ already selected so typing replaces them.
 <img src="ui/screenshots/us-32-4-save-failed.png" alt="The box after a failed save: Could not save. Your hours are still 20." width="200">
 
 **One week's own hours (#148).** Some weeks differ: 10 hours this week, 20 next. Tapping
-a week's bar shows, under its assignments, "Week 6: 15 hours set aside" and a
-**Change hours for week 6** button, which opens "Hours for week 6 only" and says the other
-weeks stay at the hours a week. Saving other hours gives that week its own: the dashed line
-steps at that week, its bar is coloured against them, and the next heavy week, the heavy stretch, the
-action card and the notices on Courses use them. "…, for this week only" then shows
-**Go back to 15 hours a week**. The hours a week themselves do not change, and the
-same rules apply: whole hours, 1 to 80, saved first, and a failed save changes nothing.
+a week's bar opens its detail. The header puts the work against the hours set aside
+("Week 6 · 27 of 15 hours"); right under it, "Week 6: 15 h" sits beside "Every week: 15 h",
+then a **Change hours for week 6** button, then the assignments. The button opens "Hours for
+week 6 only" and says the other weeks stay at the hours a week. Saving other hours gives that
+week its own: its line on the chart is drawn in the accent colour with its number above
+("30 h"), its bar is coloured against them, and the next heavy week, the heavy stretch, the
+action card and the notices on Courses use them. The chip then reads "Week 6 only: 30 h",
+with **Go back to 15 hours a week** under the button. "Saved" shows for a moment, as after
+other saves. The hours a week themselves do not change, and the same rules apply: whole
+hours, 1 to 80, saved first, and a failed save changes nothing.
 
 **Two names, never mixed (#354).** In usability test 2 a participant asked to change week 5
 changed an assignment's hours instead, and never tapped the small **Change** after the
 week's sentence. So the two numbers are named differently on every screen: "hours a week"
 for the dashed line (Settings, the welcome step, the chart) and "hours for week N" for one
 week. An assignment's own number stays "Estimated hours". The words live in
-`client/src/lib/hours-words.ts`.
+`client/src/lib/hours-words.ts`. The two buttons also differ by icon: a repeat icon on
+**Change hours a week**, a one-day calendar on **Change hours for week N**. Until the student
+first opens a week, a line under the chart says "Tap a bar to see a week or change just its
+hours"; once they have, it stays gone on that device.
 
 <img src="ui/screenshots/148-week-before.png" alt="Week 6 tapped: 27 hours of work against the weekly 15, so week 6 is the next heavy week, with You set aside 15 hours in week 6, your weekly number, and Change" width="200">
 <img src="ui/screenshots/148-week-after.png" alt="Week 6 given 30 hours: the dashed line steps up at week 6, its bar is no longer red, the next heavy week is week 7, and Use my weekly hours appears" width="200">
