@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { addReview } from '../lib/api';
 import { parseEstimate } from '../lib/estimate';
 import { Task } from '../lib/types';
@@ -31,6 +31,7 @@ export function HoursReview({ task, onClose, closeOnSave = false }: Props) {
   const styles = useStyles(makeStyles);
 
   const save = async () => {
+    Keyboard.dismiss(); // number pads have no return key (usability test 2)
     const parsed = parseEstimate(hours);
     if (!parsed.ok || parsed.hours === null) {
       setMessage('Enter the hours it took, more than 0 and up to 100.');

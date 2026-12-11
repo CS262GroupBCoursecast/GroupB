@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BusyLabel } from '../../components/Busy';
 import { CategoryTile } from '../../components/CategoryTile';
 import { HoursReview } from '../../components/HoursReview';
@@ -151,6 +151,7 @@ export default function TaskDetailScreen() {
   };
 
   const save = async () => {
+    Keyboard.dismiss(); // number pads have no return key (usability test 2)
     const checked = checkTaskEdit(task, text, weeksIn(semester));
     if (!checked.ok) {
       setSaved(false);
@@ -188,6 +189,7 @@ export default function TaskDetailScreen() {
   };
 
   const saveDescription = async () => {
+    Keyboard.dismiss(); // number pads have no return key (usability test 2)
     const checked = checkDescriptionEdit(task, descriptionDraft);
     if (!checked.ok) {
       setDescriptionProblem(checked.problem);
