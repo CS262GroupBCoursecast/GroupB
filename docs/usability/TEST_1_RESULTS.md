@@ -1,7 +1,7 @@
 # Usability Test 1: Results
 
 What happened in the first round of usability testing, what we learned, what is already fixed, and what changes
-before the next round. The scripts used are `USABILITY_TEST_INTRO.md` and `USABILITY_TEST_TASKS.md`.
+before the next round. The scripts used are `INTRO.md` and `TASKS.md`.
 
 **Status:** draft for the team to review.
 **Date:** 30 November 2026.

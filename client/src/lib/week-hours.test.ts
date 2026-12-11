@@ -4,7 +4,7 @@ import { courseSpikes, upcomingSpikes } from './difficulty';
 import { capacityIn, crunchPeriodAt, detectCrunch, nextWall, weeklyLoad } from './workload';
 
 /**
- * #148: a week can have its own hours, replacing the weekly number there.
+ * #148: a week can have its own hours, replacing the hours a week there.
  * wallSemester has 10 hours a week and its loads are
  *   week 5: 10h, week 6: 18h (the wall), week 7: 14h.
  */
@@ -13,7 +13,7 @@ const loads = weeklyLoad(wallSemester.tasks);
 const withWeeks = (weekHours: { week: number; hours: number }[]) => ({ ...wallSemester, weekHours });
 
 describe('capacityByWeek', () => {
-  it('uses the weekly number when no week has its own hours', () => {
+  it('uses the hours a week when no week has its own hours', () => {
     const capacity = capacityByWeek(wallSemester);
     expect(capacity(1)).toBe(10);
     expect(capacity(15)).toBe(10);
@@ -26,7 +26,7 @@ describe('capacityByWeek', () => {
     expect(capacity(7)).toBe(10);
   });
 
-  it('can give a week fewer hours than the weekly number', () => {
+  it('can give a week fewer hours than the hours a week', () => {
     expect(capacityByWeek(withWeeks([{ week: 4, hours: 2 }]))(4)).toBe(2);
   });
 
@@ -36,7 +36,7 @@ describe('capacityByWeek', () => {
 });
 
 describe('ownWeekHours', () => {
-  it("is the week's own hours, or null when it uses the weekly number", () => {
+  it("is the week's own hours, or null when it uses the hours a week", () => {
     const semester = withWeeks([{ week: 6, hours: 20 }]);
     expect(ownWeekHours(semester, 6)).toBe(20);
     expect(ownWeekHours(semester, 7)).toBeNull();

@@ -31,4 +31,6 @@ export const makeStyles = (theme: Theme) => StyleSheet.create({
   empty: { color: theme.muted, fontWeight: '600' },
   input: { fontSize: 18, fontWeight: '700', color: theme.ink, padding: 0 },
   problem: { fontSize: 12, fontWeight: '600', color: theme.heavy },
+  done: { ...theme.touchTarget, alignSelf: 'flex-end', justifyContent: 'center', backgroundColor: theme.accent, borderRadius: 999, paddingHorizontal: theme.space.md },
+  doneText: { color: theme.onAccent, fontSize: 15, fontWeight: '700' },
 });

@@ -1,7 +1,7 @@
 # Code review, section 4 of 5: reading the PDF
 
 Issue: [#115](https://github.com/Tysonbb9/GroupB/issues/115). Part of the team code review (VV10), tracked in [#111](https://github.com/Tysonbb9/GroupB/issues/111).
-Reviewed on 11/10 against `main` at `2ec627d`, using [CodingStandard.md](CodingStandard.md) as the checklist.
+Reviewed on 11/10 against `main` at `2ec627d`, using [CODING_STANDARD.md](../process/CODING_STANDARD.md) as the checklist.
 
 ## The short version
 

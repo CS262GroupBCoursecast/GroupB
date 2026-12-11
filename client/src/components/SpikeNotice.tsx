@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { UpcomingSpike } from '../lib/difficulty';
-import { Capacity, capacityIn, wholeHours } from '../lib/workload';
+import { Capacity, capacityIn, formatHourCount, wholeHours } from '../lib/workload';
 import { loadColor, Theme, useStyles, useTheme } from '../theme';
 
 type Props = {
@@ -33,7 +33,7 @@ export function SpikeNotice({ notices, capacity }: Props) {
             key={`${notice.course.id}-${notice.week}`}
             testID={`spike-notice-${notice.course.id}-${notice.week}`}
             accessible
-            accessibilityLabel={`${notice.course.code} busiest week, week ${notice.week}, ${hours} of your ${available} hours set aside outside class`}
+            accessibilityLabel={`${notice.course.code} busiest week, week ${notice.week}, ${hours} of your ${formatHourCount(available)} set aside outside class`}
             style={styles.card}
           >
             <View style={styles.week}>

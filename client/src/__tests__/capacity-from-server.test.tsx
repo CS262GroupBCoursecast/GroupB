@@ -55,7 +55,7 @@ describe('US-02: weekly capacity comes from the server', () => {
       </SemesterProvider>
     );
     expect(
-      await screen.findByText('Dashed line is your 10 hours a week', {}, { timeout: 5000 })
+      await screen.findByText('Dashed line: 10 hours a week, for every week', {}, { timeout: 5000 })
     ).toBeTruthy();
   });
 });

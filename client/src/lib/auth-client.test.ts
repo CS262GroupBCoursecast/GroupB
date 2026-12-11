@@ -7,7 +7,7 @@ import { wallSemester } from '../testing/fixtures';
 
 /**
  * These tests run the phone's real Better Auth client against a real Better
- * Auth server (the version docs/LOGIN_DESIGN.md names), kept in memory, so
+ * Auth server (the version docs/design/LOGIN_DESIGN.md names), kept in memory, so
  * the answers the app is built on are checked, not assumed. Only the
  * network and SecureStore are stood in for.
  */
@@ -99,7 +99,7 @@ afterEach(() => {
   consoleError.mockRestore();
 });
 
-describe('the routes in docs/LOGIN_DESIGN.md, against real Better Auth', () => {
+describe('the routes in docs/design/LOGIN_DESIGN.md, against real Better Auth', () => {
   it('signs up a new student, who is then signed in', async () => {
     const { auth } = setUp();
     await expect(auth.signUp('Sam Student', 'sam@example.edu', 'password-123')).resolves.toEqual({

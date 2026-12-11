@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CatalogCourse, createCourse, enrollInCourse, searchCatalog } from '../lib/api';
+import { courseName } from '../lib/course-label';
 import { Course } from '../lib/types';
 import { Theme, useStyles, useTheme } from '../theme';
 import { BusyBars } from './Busy';
@@ -97,7 +98,7 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
       <View key={course.id} style={styles.card}>
         <View style={styles.courseDetails}>
           <Text style={styles.code}>{course.code}</Text>
-          <Text style={styles.text}>{course.name}</Text>
+          {courseName(course) !== null && <Text style={styles.text}>{courseName(course)}</Text>}
         </View>
         {enrolled ? <View style={styles.joined}>
           <Ionicons name="checkmark-circle" size={18} color={theme.calm} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />

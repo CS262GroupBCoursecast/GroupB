@@ -2,7 +2,7 @@
 
 Read this once, top to bottom, and you will know the whole prototype. That is the goal — every one of us has to be able to explain any file in here.
 
-For *what* we are building and why, see [DESIGN.md](DESIGN.md). This document is only about the code.
+For *what* we are building and why, see [PRODUCT_DESIGN.md](design/PRODUCT_DESIGN.md). This document is only about the code.
 
 ---
 
@@ -45,7 +45,7 @@ Restart with `npx expo start -c` after changing it, because Expo copies `EXPO_PU
 
 If the server cannot be reached, the app shows an error screen with the address it tried and a **Try again** button.
 
-Signing in needs an account on that server (US-20). Tap **New here? Create an account** on Log in to make one. How the phone and the server agree on signing in is in [LOGIN_DESIGN.md](LOGIN_DESIGN.md).
+Signing in needs an account on that server (US-20). Tap **New here? Create an account** on Log in to make one. How the phone and the server agree on signing in is in [LOGIN_DESIGN.md](design/LOGIN_DESIGN.md).
 
 ### Without the server
 
@@ -125,7 +125,7 @@ US-24: processing what the student hands over. Three steps, each pure, and nothi
 
 | Function | Does |
 |----------|------|
-| `scanSyllabus` | reads assignments out of syllabus **text**, one per line: `Week 7: Midterm 1 (8 hours)`. A line needs a week from 1 to 15 and a title; hours come from a trailing `(N hours)` only when they are a usable estimate. Lines it cannot read are returned in `skipped`, never dropped silently. A week range like `Week 5-7` is skipped rather than guessed at |
+| `scanSyllabus` | reads assignments out of syllabus **text**, one per line: `Week 7: Midterm 1 (8 hours)`. A line needs a week from 1 to 15 and a title; hours come from a trailing `(N hours)` only when they are a usable estimate. Lines it cannot read are returned in `skipped`, never dropped silently. A week range like `Week 5-7` is skipped rather than guessed at Usability test 2: a line may instead start with a date (`January 28: Homework due`, `Feb. 3 - Quiz`, `1/28: Lab`, `2/3/27 Quiz`), placed in its week from the semester start date (Monday to Sunday, like the rest of the app). With no start date, or a date outside the semester, the line goes to "Couldn't read" rather than a wrong week. A date with no year is in the start date's year, or the next year when that would be more than two weeks before the semester began. |
 | `crowdEstimate` | the **median** of other students' reported hours, or `null` below `MIN_CROWD_REPORTS` (3) usable reports. Zero, negative, non-finite and over-100 reports do not count. Median rather than mean so one exaggerated report cannot drag it |
 | `applyCrowdEstimates` | fills tasks that have **no** estimate from `crowdEstimate`, matching on course and title (ignoring case and spacing). A student's own estimate is never replaced |
 | `processInputs` | scans each syllabus, adds only assignments the semester does not already have (so processing twice cannot double the workload), applies crowd estimates, then runs `weeklyLoad` and `detectCrunch` over the result |
@@ -213,7 +213,7 @@ Every request goes through one helper, `send`, which adds the session (US-20) an
 
 ### `src/lib/auth.ts`, `src/lib/auth-client.ts`
 
-Signing in (US-20), as [LOGIN_DESIGN.md](LOGIN_DESIGN.md) sets out. `auth.ts` holds the rules and does not import Better Auth, so they are tested without a phone or a server. An `Auth` can sign in, sign up, log out, say what each request should carry, and (optionally) `restore` a session kept from last time. There are three:
+Signing in (US-20), as [LOGIN_DESIGN.md](design/LOGIN_DESIGN.md) sets out. `auth.ts` holds the rules and does not import Better Auth, so they are tested without a phone or a server. An `Auth` can sign in, sign up, log out, say what each request should carry, and (optionally) `restore` a session kept from last time. There are three:
 
 - `createServerAuth(client, ...)` uses Better Auth's client. A login refusal with 401 or Better Auth's invalid-email-or-password message/code uses "That email and password don't match. Check your email for typos, or create an account." Sign-up refusals and other errors keep the server's own message, with the existing fallback for a missing message, and no connection says `Could not reach the server at <address>. Check your connection and try again.` When the app opens with no connection but a saved session, the student stays signed in; if that session has ended, the first request answers 401 and sends them back to Log in. Log out never fails on the phone: Better Auth's Expo plugin wipes the saved session before it even sends the request.
 - `localAuth` is sample-data mode: any email and password, nothing kept.
@@ -295,7 +295,7 @@ Capacity segments are drawn after and above bars with filled 1.5-point dashes in
 
 Each bar is a button with `testID="week-bar-N"` and an accessibility label naming its week and hours. Tapping it selects that week (`onSelectWeek`). The selected week's bar is outlined, starting with the current week, and the current week's axis number is in the accent colour, with "Now" (`testID="week-now"`) under it so colour is not the only signal (US-46). The next week over capacity (`wallWeek`) is numbered in the warning colour.
 
-Under the bars, one line names the capacity ("Dashed line is your 15 hours a week"). When the screen passes `onSaveCapacity`, as Forecast does, that line is a `CapacityEditor`, so the student can change it.
+Under the bars, one line names the capacity ("Dashed line: 15 hours a week, for every week"). When the screen passes `onSaveCapacity`, as Forecast does, that line is a `CapacityEditor` with a **Change hours a week** button, so the student can change it.
 
 ### `src/components/WeekFigures.tsx`
 
@@ -313,8 +313,16 @@ The assignments behind the selected week, each with the hours it puts into that 
 
 #241 adds polite success feedback after saving or clearing a week's hours, followed by `onSaved`. Android reads it through `accessibilityLiveRegion`; on iOS, where that prop does nothing, it is said to VoiceOver with `AccessibilityInfo.announceForAccessibilityWithOptions` (queued), only after the same check that skips stale saves. Forecast measures the chart card's y position and uses a ScrollView ref to bring it back into view after dismissing the keyboard. Failed or unchanged saves do not announce success or scroll. Selecting another week clears the message, including when an older save finishes later. `forecast-hours-scale.test.tsx` covers scale geometry at four peaks, line layering/taps, selected-value rounding, set/clear feedback, failed/stale saves and the measured scroll callback, plus the review follow-ups: hidden from VoiceOver, the label clear of taller neighbours, ticks over 100 hours, and the VoiceOver announcement on iOS (said for set and clear, never for a failed, stale or closed save, and left to the live region on Android) (20 tests).
 
-#148, the follow-up to US-32. Under a tapped week's assignments: "You have 15 hours in week 6, your weekly number" with **Change**, or "…set for this week only" with **Use my weekly hours** too. Change opens a box with the week's hours; Save checks them with `parseWeeklyHours` (whole hours, 1 to 80). Typing the weekly number clears the week's own hours instead of saving a copy of it, and hours that would change nothing are not saved. It calls `onSave` (the store's `setWeekHours`), which saves first; if that rejects, it says "Could not save. Week 6 still has 15 hours." and nothing moves.
+#148, the follow-up to US-32. Right under a tapped week's header (`WeekDetail`'s `hoursControls`): "Week 6: 15 h" beside "Every week: 15 h", and a **Change hours for week 6** button; a week with its own hours shows "Week 6 only: 30 h" and **Go back to 15 hours a week** under the button. #354 made Change a real button with an icon after usability test 2, where a participant asked to change one week changed an assignment's hours instead. A save flashes `SavedNote` for `SAVED_MS`; a screen reader hears the whole message through its `label`. The button opens "Hours for week 6 only", which says the other weeks stay at the hours a week; Save checks them with `parseWeeklyHours` (whole hours, 1 to 80). Typing the hours a week clears the week's own hours instead of saving a copy of it, and hours that would change nothing are not saved. It calls `onSave` (the store's `setWeekHours`), which saves first; if that rejects, it says "Could not save. Week 6 still has 15 hours." and nothing moves.
 
+
+### `src/lib/hours-words.ts`
+
+#354: every label for the hours a student sets aside, in one place (`HOURS_WORDS`). "Hours a week" is the dashed line, the same for every week (Settings, the welcome step, the line under the chart, `CapacityEditor`); "hours for week N" is one week's own hours (`WeekHoursEditor`). An assignment's number stays "Estimated hours". The two Change buttons are never worded the same; `hours-words.test.tsx` checks that.
+
+### `src/lib/week-bar-hint.ts`
+
+#354: whether the student has opened a week on Forecast yet, kept on the device (SecureStore on phones, the browser's storage on the web) and read synchronously so the hint never flashes. Forecast passes `hint` to `WeekStrip` until the first bar is tapped. If storage cannot be read the hint shows; if saving fails it only comes back next visit.
 ### `src/components/EstimateEditor.tsx`
 
 An **Add estimate** link for a task that has no estimate. Saving runs the text through `parseEstimate`; invalid text shows an error and saves nothing. Otherwise it waits for `onSave` (the store's `saveTask`, US-44): the box closes when it resolves, and if it rejects the box stays open with the hours typed and "Could not save. Try again." Once a task has an estimate the link goes away. A task with no estimate stays in the list and contributes nothing to the forecast until it has one.
@@ -359,7 +367,7 @@ US-49 (#165), updated for #263 and #318. Events from the saved Moodle calendar a
 
 **Skip** on a course card excludes all its pending events, without enrolling or importing them; tapping it again takes the skip back with edited drafts intact. This choice belongs to the current review; it does not permanently mute future Moodle events, and step 2 lists what was skipped. Removing a single event is different: that event is still sent as skipped and not offered again (#254). No task is imported until **Add all**. Calendar events carry no hours, so estimates are optional. Existing outside-semester/imported-event summaries, description enrichment, deadline changes and all-or-nothing task validation keep their behavior. Course creation/enrollment is separate from task import and is saved when the student confirms Join or Save course.
 
-<img src="ui/screenshots/263-calendar-courses.png" alt="Moodle review with a single course choice for the two CS336 assignments, an add-course action and a skip-course action" width="200">
+<img src="design/ui/screenshots/263-calendar-courses.png" alt="Moodle review with a single course choice for the two CS336 assignments, an add-course action and a skip-course action" width="200">
 
 ### `src/components/CoursePicker.tsx`, `src/components/CourseChoiceCard.tsx`, `src/components/ImportReview.tsx`, `src/lib/calendar-courses.ts`
 
@@ -373,28 +381,32 @@ US-49 (#165), updated for #263 and #318. Events from the saved Moodle calendar a
 
 US-50 (#166). "Changes in Moodle", at the top of the calendar screen: "Prototype demo moved from week 4 to week 5." or "Problem set 2 (week 5) is no longer in your Moodle calendar.", each with **Move to week 5** or **Remove it**, and **Keep mine**; **Accept all** when there is more than one. It calls `settleCalendarChanges`, then the store's `replaceTasks` and `removeTasks` (new) so the forecast follows. If saving fails, the change stays and the screen says nothing changed.
 
-<img src="ui/screenshots/166-calendar-changes.png" alt="Changes in Moodle: Prototype demo moved from week 4 to week 5 with Move to week 5 and Keep mine; Problem set 2 no longer in the calendar with Remove it and Keep mine; Accept all 2" width="200">
+<img src="design/ui/screenshots/166-calendar-changes.png" alt="Changes in Moodle: Prototype demo moved from week 4 to week 5 with Move to week 5 and Keep mine; Problem set 2 no longer in the calendar with Remove it and Keep mine; Accept all 2" width="200">
 
 ### `src/components/CalendarLinkCard.tsx`
 
 US-48 (#164). A "Moodle calendar" card on the Courses tab, shown only when the semester comes from the server. Before a link is saved, it says where to find it in Moodle (Calendar, Export calendar, Get calendar URL) and offers a box and **Save** ("Checking…" while the server fetches it). The server's reason shows under the box when it refuses. Once saved, the box empties and the card says "Connected · saved Nov 16", with **Review calendar events** (opens `app/calendar.tsx`, US-49) and **Replace link**: the link holds a private token, so the phone never shows it again.
 
-<img src="ui/screenshots/164-calendar-link.png" alt="The Moodle calendar card on Courses, refusing a link from another site: The link must be a calendar link from moodle.calvin.edu." width="200">
+<img src="design/ui/screenshots/164-calendar-link.png" alt="The Moodle calendar card on Courses, refusing a link from another site: The link must be a calendar link from moodle.calvin.edu." width="200">
 
 ### `src/components/ReminderCard.tsx`
 
-#156, AI screen 3 (`docs/ui/ai-screens.html`). A reminder at the top of Forecast: the course and assignment ("MATH 251 · Problem set 1"), one line with one action and one number ("Finish it this week: 3 hours, due week 3."), and "1 of 2 today", so the daily limit is visible rather than trusted. **Open This week** goes there; **Dismiss** closes it. The mockup draws a phone notification; the app has no notifications yet, so this first version shows the same content as a card. The server decides when there is one; the card only shows it.
+#156, AI screen 3 (`docs/design/ui/ai-screens.html`). A reminder at the top of Forecast: the course and assignment ("MATH 251 · Problem set 1"), one line with one action and one number ("Finish it this week: 3 hours, due week 3."), and "1 of 2 today", so the daily limit is visible rather than trusted. **Open This week** goes there; **Dismiss** closes it. The mockup draws a phone notification; the app has no notifications yet, so this first version shows the same content as a card. The server decides when there is one; the card only shows it.
 
-<img src="ui/screenshots/156-reminder.png" alt="Forecast with a reminder card at the top: MATH 251, Problem set 1, Finish it this week: 3 hours, due week 3, 1 of 2 today, Open This week and Dismiss" width="200">
+<img src="design/ui/screenshots/156-reminder.png" alt="Forecast with a reminder card at the top: MATH 251, Problem set 1, Finish it this week: 3 hours, due week 3, 1 of 2 today, Open This week and Dismiss" width="200">
 
 ### `src/components/CheckinCard.tsx`
 
-#155, AI screen 2 (`docs/ui/ai-screens.html`). One question on the Forecast tab, "Is CS 262 still on schedule?", with the AI's one-line reason, and two buttons. **Yes, still accurate** saves the answer. **Something changed** turns the card into a week box and an hours box for each of the course's open tasks, filled in with what the app has now. **Save** checks every row with `checkDraft` (the US-30 check) and sends only the rows that changed, and the forecast redraws from the saved tasks. **None of these** saves that answer. The card hides once the server has the answer, and stays with the server's message if saving fails.
+#155, AI screen 2 (`docs/design/ui/ai-screens.html`). One question on the Forecast tab, "Is CS 262 still on schedule?", with the AI's one-line reason, and two buttons. **Yes, still accurate** saves the answer. **Something changed** turns the card into a week box and an hours box for each of the course's open tasks, filled in with what the app has now. **Save** checks every row with `checkDraft` (the US-30 check) and sends only the rows that changed, and the forecast redraws from the saved tasks. **None of these** saves that answer. The card hides once the server has the answer, and stays with the server's message if saving fails.
 
+
+### `src/lib/course-label.ts`
+
+`courseName(course)` and `courseLabel(course)`. A course made without a name is saved with its code as the name (#319), so screens read "CS 112 · CS 112" (usability test 2). `courseName` is null when the name is empty or only the code again (ignoring case, spaces and punctuation); `courseLabel` is "THTR 203 · Acting", or just "CS 112". Used by the Forecast's recommendation, assignment details, course cards and the course picker. Tests: `course-label.test.ts`, `course-code-once.test.tsx`.
 
 ### `src/components/CategoryTile.tsx`
 
-The two-letter tile, coloured by category through `categoryColor` in `theme.ts`. The letters mean colour is never the only signal.
+The two-letter tile, coloured by category through `categoryColor` in `theme.ts`. The letters mean colour is never the only signal. Every screen passes it `categoryOf(task)` from `lib/categories.ts`: the kind the assignment has, or else a guess from its title. Usability test 2 found This week and Upcoming showing blank gray tiles while the details showed "HW", because only the details guessed.
 
 ### `src/components/SpikeNotice.tsx`
 
@@ -438,7 +450,7 @@ Step 2 says "Set your semester start date" and "Already in the semester? Choose 
 
 The first-run welcome (US-47, #162) in four steps: what the app does, the day the semester began (#259, `SemesterStartPicker`), the hours a week (the same rule and messages as `CapacityEditor`, from `lib/capacity.ts`), and Add a course. Skip on steps 1–3 and Later on step 4 call `onClose`. It takes the hours, start date and callbacks as props, so it is tested on its own. Optional `accountEmail` and `onStartOver` add the new-account check on step 1 only; other steps and Help retain the usual content. `requireStartDate` (true only on the route opened right after sign-up) hides Skip on step 2 and refuses to continue without a date, because the week cannot be worked out without it.
 
-#307 and #306 redesigned it. A four-part progress bar replaces "Step N of 4" (a screen reader still hears "Step 2 of 4"), and Back on steps 2 to 4 returns to the step before with what was entered still there. Each step has a round icon. Step 1 shows `ForecastSketch`, a small made-up Forecast whose bars take their colour from `loadBand`, so a bar over the dashed line is always heavy (the empty screens in #316 can reuse it). Step 2 puts the date in one field with a calendar icon (`SemesterStartPicker`, styles shared with the web version in `SemesterStartPicker.styles.ts`); tapping it opens the calendar on iOS or the dialog on Android, and picking a day closes it. Under it, `startDateSummary` says what the date means: "Week 1 starts Monday, Aug 31. That makes this week 15." Step 3 asks "How many hours do you set aside?" with `HoursPicker`: a large number with minus and plus and quick picks of 8, 10, 15 and 20 (`QUICK_HOURS`). A tap moves one hour; holding past `HOLD_DELAY_MS` keeps counting every `REPEAT_MS` until the finger lifts. The tap uses `onPress`, not `onPressIn`, because on the web a quick click only reaches `onPressIn` when there is an `onPress` too. The number is still a text box, so typing works, and the range and messages are unchanged. Step 4 shows its ways to start as tiles with an icon and one line, Link Moodle calendar first and filled; with no courses it also offers Try a sample semester (`onTrySample`), and the route closes the welcome to Forecast once the sample has loaded.
+#307 and #306 redesigned it. A four-part progress bar replaces "Step N of 4" (a screen reader still hears "Step 2 of 4"), and Back on steps 2 to 4 returns to the step before with what was entered still there. Each step has a round icon. Step 1 shows `ForecastSketch`, a small made-up Forecast whose bars take their colour from `loadBand`, so a bar over the dashed line is always heavy (the empty screens in #316 can reuse it). Step 2 puts the date in one field with a calendar icon (`SemesterStartPicker`, styles shared with the web version in `SemesterStartPicker.styles.ts`); tapping it opens the calendar on iOS or the dialog on Android. Android's dialog closes once a day is picked; the iOS calendar stays open, with the full date showing in the field, until **Done**, because its year wheel picks a year as soon as it scrolls (usability test 2, `start-date-stays-open.test.tsx`). Under it, `startDateSummary` says what the date means: "Week 1 starts Monday, Aug 31. That makes this week 15." Step 3 asks "How many hours do you set aside?" with `HoursPicker`: a large number with minus and plus and quick picks of 8, 10, 15 and 20 (`QUICK_HOURS`). A tap moves one hour; holding past `HOLD_DELAY_MS` keeps counting every `REPEAT_MS` until the finger lifts. The tap uses `onPress`, not `onPressIn`, because on the web a quick click only reaches `onPressIn` when there is an `onPress` too. The number is still a text box, so typing works, and the range and messages are unchanged. Step 4 shows its ways to start as tiles with an icon and one line, Link Moodle calendar first and filled; with no courses it also offers Try a sample semester (`onTrySample`), and the route closes the welcome to Forecast once the sample has loaded.
 
 ### `src/components/HelpButton.tsx`
 
@@ -528,6 +540,10 @@ Issue #239: the first Create account tap for a suspicious domain shows a note un
 ### `src/app/welcome.tsx` — First run (US-47)
 
 The welcome as a screen, opened as a modal with no header. It gives `Welcome` the semester's weekly hours and `setWeeklyCapacity`, its start date and `setSemesterStartDate` (#259), opens Add a course in its place, and goes back (or to Forecast) when closed. `app/(tabs)/_layout.tsx` opens it once for a new account: when the session says `newAccount`, it calls `welcomed()` first and then pushes `/welcome` with `fromSignUp=1`, so it never opens twice. On this first-run route only, step 1 shows "Your account: <email>" above the heading and "Wrong email? Start over", and step 2 requires a start date. A null email hides the line. Start over calls the session correction path, which signs out and prefills only Email on Create account. Help opens the plain route, so it does not show correction controls and the start date can be skipped.
+
+### `src/app/add-assignment.tsx` — Add an assignment
+
+Adds one assignment by hand (usability test 2). Before this, the only way was a "Week N:" line in the syllabus paste box, which testers called "very janky" and did not expect. The form has course chips (starting on the course in the `courseId` route parameter, or the first), a title, the due week (starting at this week) and optional hours. It checks the boxes with `checkDraft` from `lib/review.ts`, the same rules as the syllabus review, saves through `addTasks` (POST /tasks), adds the result to the semester, and clears the title and hours so the next one can be typed. A failed save adds nothing and keeps what was typed. It is opened from **+ Assignment** beside **+ Syllabus** on Courses, and from **Add an assignment** on This week. Tests: `add-assignment.test.tsx`.
 
 ### `src/app/syllabus.tsx` — Add a syllabus
 
@@ -634,7 +650,7 @@ Limits that code checks, shared by the routes and matching the database's `CHECK
 
 ### `server/src/auth.ts`
 
-Login on the server (US-21), with [Better Auth](https://better-auth.com). `docs/LOGIN_DESIGN.md` is the contract with the phone half (#43). Students sign up and sign in with an email and a password, and get a session cookie that lasts 30 days, pushed back each day the app is used.
+Login on the server (US-21), with [Better Auth](https://better-auth.com). `docs/design/LOGIN_DESIGN.md` is the contract with the phone half (#43). Students sign up and sign in with an email and a password, and get a session cookie that lasts 30 days, pushed back each day the app is used.
 
 - **Where accounts are kept.** With `DATABASE_URL` (Supabase's Postgres) they are saved in Better Auth's four tables (#127). Without it they live in memory, so the server and the tests run with no setup; they disappear on restart. Same idea as `create-store.ts`.
 - **Settings.** `setting(name, devDefault)` reads `DATABASE_URL`, `BETTER_AUTH_URL` and `CLIENT_ORIGIN`. Outside production a missing or empty one uses its development default. With `NODE_ENV=production` it stops the server at startup instead, so production never quietly keeps accounts in memory or thinks it lives at `localhost`. Better Auth does the same for `BETTER_AUTH_SECRET` itself. Tests: `production-settings.test.ts`.
@@ -679,7 +695,7 @@ The database setup scripts are located in `server/db/`:
 - `server/db/migration_course_catalog.sql`: backfills normalized course keys, enforces uniqueness, and adds literal catalog search plus transactional create-and-enroll. Existing migrations stay unchanged.
 - `server/db/migration_own_semester.sql`: adds private task ownership and weekly capacity, removes ownerless sample tasks, and creates the atomic sample-copy function.
 - `server/db/reset.sql`: resets the database for a fresh setup.
-- `server/db/migration_144_course_tables.sql`: adds the course tables for the AI screens (#144) to a database that already has data. `docs/DATABASE_DESIGN.md` section 3.7 describes them.
+- `server/db/migration_144_course_tables.sql`: adds the course tables for the AI screens (#144) to a database that already has data. `docs/design/DATABASE_DESIGN.md` section 3.7 describes them.
 
 `server/src/__tests__/sql-files.test.ts` keeps these files in agreement, since CI cannot run Postgres: `schema.sql` must define each new table exactly as the migration does, `reset.sql` must drop every table in a safe order, and every table and column the Supabase store uses must exist.
 
@@ -727,6 +743,7 @@ npx jest --watch              # while you work
 | `src/__tests__/login.test.tsx` | 9 | US-27: the email and password form, the checks on both fields, signing in with a valid form, the sample-data note, and Log out in Settings (#315) |
 | `src/__tests__/login-accounts.test.tsx` | 27 | US-20 on the Log in screen: the right and wrong password, an unknown email, no connection, messages clearing, the busy button that cannot send twice, Create account (its name field, the 8-character check, an email already used, signing up then logging back in), and the notice when a session has ended |
 | `src/__tests__/login-keyboard.test.tsx` | 8 | Issue #157: the keyboard closes when a sign-in, a Create account or the checks before asking the server refuse; it stays open when the screen first opens; the message is drawn at the top of the form, above every field (on Log in and on Create account), and in red; a drag closes the keyboard and the form keeps clear of it |
+| `src/__tests__/keypad-closes.test.tsx` | 8 | Usability test 2: iPhone number pads have no return key, so the keypad stayed over the screen after typing hours. Every Save beside a number box closes it: assignment details (also when the hours are refused, so the message shows), the hours it took, a row's estimate, one week's own hours, and the hours set aside each week. Forecast and This week let the first tap reach Save (`keyboardShouldPersistTaps="handled"`); before, that tap only closed the keypad |
 | `src/__tests__/keep-above-keyboard.test.tsx` | 6 | Issue #260: when the keyboard opens, the sign-in card scrolls up so its bottom (the button) sits just above it, on iOS (as the keyboard moves) and on Android (after the screen shrinks); a form already showing does not move, it never scrolls back up, and a form taller than the space stops with its top at the top |
 | `src/__tests__/layout.test.tsx` | 2 | Issue #163: the root stack gives Add a Syllabus its title and a back button that says "Back", and still hides the stack header on the tabs and on Log in (the stack's screens are stand-ins that record their options) |
 | `src/__tests__/session.test.tsx` | 22 | US-20: the session in sample-data mode and with the server, restoring a saved session (found, none, offline, failing), signing in and up, the cookie on requests from the very first one, a 401 sending the student back to Log in, and Log out |
@@ -783,7 +800,7 @@ npx jest --watch              # while you work
 | `src/__tests__/start-week.test.tsx` | 12 | #245: earlier/equal/missing/done conditions, details and explanation including Now and whole hours, own-week capacity, week-list guidance and assignment navigation, recommendation navigation with unchanged Plan route |
 | `src/__tests__/task-detail.test.tsx` | 60 | US-44: the row opening the details by its id and through the title for a screen reader, the tick and Add estimate still working on their own; what the details show (title, course, due, overdue, worked on, kind, status, hours, a missing task); changing the hours and due week, no title box, refusals and nothing saved when a box is wrong; saving on the server first, only what changed, what the server kept, a failed save changing nothing, Saving… and no double save; Add estimate on the row saved on the server, and kept open when it fails; #310: the description shown, added, changed, cleared, kept on the device with no server, Cancel, nothing sent when unchanged, over 10,000 characters refused, a failed save, Saving…, and left alone by other saves |
 | `src/lib/task-edit.test.ts` | 20 | US-44: `editTextFor` and `checkTaskEdit`: only the changed fields, blank hours clearing, and the week and hours limits |
-| `src/__tests__/done-control.test.tsx` | 9 | #240: real mocked-fetch PATCH done true/false, reload persistence, save-before-change, repeated-tap coalescing, errors leaving state unchanged, server-kept done values, labelled row Done/Undo, overdue details Status, inline hours Save/Skip and failed row/detail saves |
+| `src/__tests__/done-control.test.tsx` | 12 | #240: real mocked-fetch PATCH done true/false, reload persistence, save-before-change, repeated-tap coalescing, errors leaving state unchanged, server-kept done values, labelled row Done/Undo, overdue details Status, inline hours Save/Skip and failed row/detail saves; the row's kind tile guessed from the title, kept when stored, blank with no clue |
 | `src/lib/update-task-api.test.ts` | 17 | `updateTask`: a JSON PATCH to /tasks/:id with only the given fields, a new due week, null to clear hours, an id kept inside its part of the address, the server's message, a missing task, an unreachable server, and replies that are not that task |
 | `src/__tests__/marked-done.test.tsx` | 8 | US-45: the ticked task staying in place marked done with Undo and not yet in Completed, the hours question directly under it, the figures dropping straight away, moving to Completed on Skip and on Save then Close, Undo and the filled circle putting it back, and a second tick moving the first task on |
 | `src/__tests__/current-week.test.tsx` | 22 | US-46: the Week N of 15 chip on Forecast, This week and Courses, following `currentWeek` rather than a fixed number, the semester name kept above the title, the old line gone, and "Now" under the current week on the strip, in its own column, moving with the semester, with every week number still drawn |
@@ -852,6 +869,6 @@ The server now supports Supabase as its persistent database through the Data Acc
 
 Email and password are the only way to sign in: no email check and no forgotten-password link this sprint, as LOGIN_DESIGN.md decides. No model. The syllabus scanner in `lib/inputs.ts` reads text in one fixed format, and the server can pull that text out of a PDF, but no screen uses either yet, and photos and scanned PDFs are not read at all. No real dates: weeks are integers 1–15, which removes an entire category of bug from a prototype.
 
-No running grades. That needs the student to enter every score, which is the least reliable input available to us. DESIGN.md section 3 has the argument.
+No running grades. That needs the student to enter every score, which is the least reliable input available to us. PRODUCT_DESIGN.md section 3 has the argument.
 
 The 28 course-catalog route tests and 7 Supabase request tests cover search, joining and creation. The course-catalog route tests exercise normalized spellings, name search, enrollment flags and isolation, explicit idempotent joining, new creation, duplicate409 with no enrollment, simultaneous creates, readable-ID collisions, ten-result ranking, input boundaries and session requirements. supabase-course-catalog.test.ts checks actual outgoing request shapes with a local fetch stand-in, including literal parameter data, idempotent upsert and one transactional create call. sql-files.test.ts checks schema/migration agreement, uniqueness handling and private function permissions. These checks do not execute a hosted PostgreSQL migration.

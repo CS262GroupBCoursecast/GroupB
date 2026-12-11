@@ -168,6 +168,11 @@ export function wholeHours(hours: number): number {
   return Math.ceil(Math.round(hours * 100) / 100);
 }
 
+/** A quantity with the correct hour unit for spoken labels. */
+export function formatHourCount(hours: number): string {
+  return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
 /** An assignment with the hours it puts into one particular week. */
 export type WeekAssignment = { task: Task; hours: number };
 

@@ -1,6 +1,6 @@
 -- Crunch Week migration: course tables for the AI screens (issue #144, part 2 of 2).
 --
--- Adds what the AI screens (#123, docs/ui/ai-screens.html) save: each
+-- Adds what the AI screens (#123, docs/design/ui/ai-screens.html) save: each
 -- course's syllabus text, grade weights and late and drop rules, and each
 -- student's check-in answers and hours for single weeks (#148). It does NOT
 -- touch semester, courses, tasks, reviews, the login tables or enrollments,

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CategoryTile } from '../components/CategoryTile';
 import { SectionHeader } from '../components/SectionHeader';
+import { categoryOf } from '../lib/categories';
 import { groupUpcoming } from '../lib/tasks';
 import { hoursLabel } from '../lib/workload';
 import { useSemester } from '../state/semester-store';
@@ -63,7 +64,7 @@ export default function UpcomingScreen() {
                     })
                   }
                 >
-                  <CategoryTile category={task.category} />
+                  <CategoryTile category={categoryOf(task)} />
 
                   <View style={styles.main}>
                     <Text style={styles.title}>{task.title}</Text>

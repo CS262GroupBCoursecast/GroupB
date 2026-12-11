@@ -1,5 +1,5 @@
 /**
- * Signing in (US-20). The rules of docs/LOGIN_DESIGN.md live here: which
+ * Signing in (US-20). The rules of docs/design/LOGIN_DESIGN.md live here: which
  * message a student sees for each answer, how a session survives the app
  * closing, and how our own requests prove who is asking.
  *
