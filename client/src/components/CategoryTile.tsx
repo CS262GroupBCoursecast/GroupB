@@ -6,12 +6,15 @@ import { categoryColor } from '../theme';
 /**
  * The two-letter tile an assignment carries. The letters mean colour is never
  * the only signal. An unknown category gets a neutral tile with no letters.
+ * The tile colours are the same in light and dark mode, so the white letters
+ * are too.
  */
 export function CategoryTile({ category }: { category: Category | undefined }) {
   const info = category === undefined ? null : CATEGORY_INFO[category];
 
   return (
     <View
+      testID="category-tile"
       accessible
       accessibilityLabel={info?.label ?? 'No category'}
       style={[styles.tile, { backgroundColor: categoryColor(category) }]}

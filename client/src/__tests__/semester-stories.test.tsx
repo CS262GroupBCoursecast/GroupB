@@ -86,7 +86,7 @@ describe('US-02: see how many hours are available each week', () => {
 
   it('names the weekly capacity beside the dashed line', () => {
     renderSemester();
-    expect(screen.getByText('Dashed line is your 12 hours a week')).toBeTruthy();
+    expect(screen.getByText('Dashed line: 12 hours a week, for every week')).toBeTruthy();
   });
 });
 

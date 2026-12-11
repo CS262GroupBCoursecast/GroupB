@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_ESTIMATE_HOURS, parseEstimate } from '../lib/estimate';
 import { Theme, useStyles, useTheme } from '../theme';
 import { BusyLabel } from './Busy';
@@ -25,6 +25,7 @@ export function EstimateEditor({ taskId, title, onSave }: Props) {
   const theme = useTheme();
 
   const save = async () => {
+    Keyboard.dismiss(); // number pads have no return key (usability test 2)
     const parsed = parseEstimate(text);
     // Blank means "still unknown", which is what the task already is.
     if (parsed.ok && parsed.hours === null) {

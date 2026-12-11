@@ -15,7 +15,7 @@
 begin;
 
 -- ---------------------------------------------------------------------------
--- Better Auth's tables (US-20, US-21; docs/LOGIN_DESIGN.md). Better Auth keeps
+-- Better Auth's tables (US-20, US-21; docs/design/LOGIN_DESIGN.md). Better Auth keeps
 -- accounts and sessions here, with its own column names (camelCase, so they
 -- are quoted). Its "user" table is our table of students: there is only one
 -- table of users. Ids are text, like our other ids.

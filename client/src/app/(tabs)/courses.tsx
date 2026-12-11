@@ -74,22 +74,36 @@ export default function CoursesScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <ScreenHeader
-          eyebrow={`${semester.courses.length} courses · ${semester.label}`}
+          eyebrow={`${semester.courses.length} ${semester.courses.length === 1 ? 'course' : 'courses'} · ${semester.label}`}
           title="Courses"
           week={semester.currentWeek}
           weeks={weeksIn(semester)}
           right={
-            <Pressable
-              testID="go-to-syllabus"
-              accessibilityRole="button"
-              accessibilityLabel="Add a syllabus"
-              hitSlop={8}
-              onPress={() => router.push('/syllabus')}
-              style={styles.add}
-            >
-              <Ionicons name="add" size={18} color={theme.onAccent} />
-              <Text style={styles.addText}>Syllabus</Text>
-            </Pressable>
+            <View style={styles.headerButtons}>
+              {/* Usability test 2: one assignment no longer has to go through the syllabus screen. */}
+              <Pressable
+                testID="go-to-add-assignment"
+                accessibilityRole="button"
+                accessibilityLabel="Add an assignment"
+                hitSlop={8}
+                onPress={() => router.push('/add-assignment')}
+                style={styles.add}
+              >
+                <Ionicons name="add" size={18} color={theme.onAccent} />
+                <Text style={styles.addText}>Assignment</Text>
+              </Pressable>
+              <Pressable
+                testID="go-to-syllabus"
+                accessibilityRole="button"
+                accessibilityLabel="Add a syllabus"
+                hitSlop={8}
+                onPress={() => router.push('/syllabus')}
+                style={styles.add}
+              >
+                <Ionicons name="add" size={18} color={theme.onAccent} />
+                <Text style={styles.addText}>Syllabus</Text>
+              </Pressable>
+            </View>
           }
         />
 
@@ -172,6 +186,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
     paddingVertical: 7,
   },
   addText: { color: theme.onAccent, fontWeight: '800', fontSize: 13 },
+  headerButtons: { flexDirection: 'row', gap: 6 },
   section: { gap: 2, marginTop: theme.space.sm },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sectionTitle: { fontSize: 17, fontWeight: '800', color: theme.ink },

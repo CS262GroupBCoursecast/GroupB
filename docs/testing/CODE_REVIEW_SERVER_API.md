@@ -4,7 +4,7 @@ The written record of the team code review of the server API and data layer.
 Tracked in the umbrella issue [#111](https://github.com/Tysonbb9/GroupB/issues/111).
 
 - **Session:** Wednesday 11/11 at 9:30 pm, on Teams.
-- **Checklist:** [CodingStandard.md](CodingStandard.md).
+- **Checklist:** [CODING_STANDARD.md](../process/CODING_STANDARD.md).
 - **Reviewed against:** `main` after the data layer (PR [#121](https://github.com/Tysonbb9/GroupB/pull/121)) merged.
 - **Scribe:** TJ.
 

@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
+import { HOURS_WORDS } from '../lib/hours-words';
 import { semesterStartFromDate } from '../lib/week';
 import { BusyLabel } from './Busy';
 import { ChoiceTile } from './ChoiceTile';
@@ -71,7 +72,7 @@ export function startDateSummary(date: string, today: Date, semesterWeeks: numbe
  * the student sets aside each week, and adding a course (their first, if they
  * have none) and its syllabus. Skip leaves at any step except the start date
  * right after sign-up, where the week cannot be worked out without it. The
- * words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words we use"):
+ * words are the ones agreed in US-43 (docs/design/UI_DESIGN.md, "Words we use"):
  * allocated time, heavy week.
  *
  * #307: Back goes to the step before, keeping what was entered; a progress
@@ -287,7 +288,7 @@ export function Welcome({
         <View testID="welcome-hours-card" onLayout={onHoursLayout} style={styles.card}>
           <Badge icon="time-outline" />
           <Text accessibilityRole="header" style={styles.title}>
-            How many hours do you set aside?
+            {HOURS_WORDS.weekly.question}
           </Text>
           <Text testID="welcome-hours-note" style={styles.body}>Time outside class. You can change it anytime.</Text>
           <HoursPicker

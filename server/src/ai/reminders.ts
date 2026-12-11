@@ -1,7 +1,7 @@
 import type { Course, Semester, Task } from '../types';
 
 /**
- * Screen 3 of the AI screens (#156, docs/ui/ai-screens.html): a reminder,
+ * Screen 3 of the AI screens (#156, docs/design/ui/ai-screens.html): a reminder,
  * and the limits around it. The limits are code, not the model:
  *
  *  - at most MAX_REMINDERS_PER_DAY a day, and

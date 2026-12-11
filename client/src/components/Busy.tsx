@@ -183,12 +183,18 @@ export function BusyLabel({ busy, label, busyLabel, style, testID = 'busy-bars' 
 }
 
 /** A tick and "Saved", shown for a moment after a save that leaves the screen as it was. */
-export function SavedNote({ testID, text = 'Saved' }: { testID?: string; text?: string }) {
+export function SavedNote({ testID, text = 'Saved', label }: {
+  testID?: string;
+  text?: string;
+  /** What a screen reader hears instead, when "Saved" alone says too little (#354). */
+  label?: string;
+}) {
   const theme = useTheme();
   const noteStyles = useStyles(makeStyles);
 
   return (
-    <View testID={testID} style={styles.label} accessibilityLiveRegion="polite">
+    <View testID={testID} style={styles.label} accessibilityLiveRegion="polite"
+      accessible={label !== undefined} accessibilityLabel={label}>
       <Ionicons name="checkmark-circle" size={14} color={theme.accent} />
       <Text style={noteStyles.saved}>{text}</Text>
     </View>

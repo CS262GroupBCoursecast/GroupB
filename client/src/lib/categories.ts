@@ -52,3 +52,13 @@ export function inferCategory(title: string): Category | undefined {
 
   return undefined;
 }
+
+/**
+ * The kind an assignment shows: the one it has, or else a guess from its
+ * title. The details screen and the lists (This week, Upcoming) all use this,
+ * so a tile never reads "HW" on one screen and blank on another (usability
+ * test 2). undefined when neither says.
+ */
+export function categoryOf(task: { category?: Category; title: string }): Category | undefined {
+  return task.category ?? inferCategory(task.title);
+}
