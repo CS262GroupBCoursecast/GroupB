@@ -32,7 +32,7 @@ test('successful addition replaces the form with a prominent count, course and n
   expect(screen.queryByTestId('syllabus-find')).toBeNull();
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.getByTestId('saved-task-count')).toHaveTextContent('1');
-  expect(screen.getByRole('button', { name: 'See them on Forecast' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'See it on Forecast' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Add another syllabus' })).toBeTruthy();
 });
 
@@ -40,11 +40,12 @@ test('the success count is the number actually saved, with plural wording', asyn
   addMock.mockResolvedValue([...saved, { ...saved[0], id: 'cs336-syl-2', title: 'Final project' }]);
   await open(); await find('Week 4: Lab report (3 hours)\nWeek 9: Final project (6 hours)'); await add();
   expect(screen.getByRole('header', { name: 'Added 2 assignments to CS 336.' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'See them on Forecast' })).toBeTruthy();
 });
 
 test('the Forecast action navigates to the saved semester without adding again', async () => {
   await open(); await find(); await add();
-  fireEvent.press(screen.getByRole('button', { name: 'See them on Forecast' }));
+  fireEvent.press(screen.getByRole('button', { name: 'See it on Forecast' }));
   expect(mockReplace).toHaveBeenCalledWith('/');
   expect(addMock).toHaveBeenCalledTimes(1);
 });

@@ -274,7 +274,7 @@ export default function SyllabusScreen() {
             {`Added ${added.count} ${added.count === 1 ? 'assignment' : 'assignments'} to ${added.courseCode}.`}
           </Text>
           <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={styles.button}>
-            <Text style={styles.successButtonText}>See them on Forecast</Text>
+            <Text style={styles.successButtonText}>{added.count === 1 ? 'See it on Forecast' : 'See them on Forecast'}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={addAnother} style={styles.anotherButton}>
             <Text style={styles.anotherButtonText}>Add another syllabus</Text>
