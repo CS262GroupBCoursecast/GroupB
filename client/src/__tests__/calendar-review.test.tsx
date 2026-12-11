@@ -68,6 +68,17 @@ const pressAdd = async () => {
   await act(async () => {});
 };
 
+/** #318: helpers for the two steps. */
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const place = (name: string, code: string, named = true) => {
+  press(`${named ? 'Use another course' : 'Choose a course'} for ${name}`);
+  press(`Put ${name} in ${code}`);
+};
+const next = () => fireEvent.press(screen.getByTestId('calendar-next'));
+const oneByOne = () => press('Review one by one');
+const status = (name: string) => within(screen.getAllByTestId('course-choice')
+  .find((card) => within(card).queryByRole('header', { name }) !== null)!).getByTestId('course-choice-status');
+
 describe('what the review shows', () => {
   it('says it is reading the calendar until the events arrive', () => {
     mockFetch.mockReturnValue(new Promise(() => {}));
@@ -79,55 +90,53 @@ describe('what the review shows', () => {
     expect(screen.getByText('Reading your Moodle calendar…')).toBeTruthy();
   });
 
-  it('shows each event as an assignment to check, with its title and week', async () => {
+  it('asks about the courses first, then shows each event with its title and week (#318)', async () => {
     await renderReview();
-    expect(screen.getByTestId('calendar-review-banner')).toBeTruthy();
-    expect(screen.getByText(/Found 3 new assignments/)).toBeTruthy();
+    expect(screen.getByTestId('import-step')).toHaveTextContent('Step 1 of 2 · Courses');
+    expect(screen.getByText(/Moodle found 3 new assignments in 2 courses/)).toBeTruthy();
+    expect(screen.queryByTestId('draft-title-0')).toBeNull();
+    next();
+    oneByOne();
     expect(screen.getByTestId('draft-title-0').props.value).toBe('Lab 9');
     expect(screen.getByTestId('draft-week-0').props.value).toBe('3');
     expect(screen.getByTestId('draft-hours-0').props.value).toBe('');
   });
 
-  it('shows the matched course chosen, and asks which course for an unmatched one', async () => {
+  it('shows the matched course chosen, and an event with no course in Moodle skipped', async () => {
     await renderReview();
-    expect(screen.getByRole('button', { name: 'Put CS262-A FA26 in CS 262' })).toBeSelected();
-    expect(screen.getByText('Which course?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Use CS 262 for CS262-A FA26' })).toBeSelected();
+    expect(status('No course in Moodle')).toHaveTextContent(/Skipped$/);
+    press('Choose a course for Club social');
     expect(screen.getByRole('button', { name: 'Put Club social in CS 262' })).not.toBeSelected();
   });
 
   // TJ's bug list: exporting every course at once gave no sign of which Moodle
-  // course each event came from, and the course choice sat between two
-  // assignments with nothing to say which one it belonged to.
-  it("keeps the Moodle source on each event with its course choice above the group", async () => {
+  // course each event came from. Each Moodle course now has its own card.
+  it('names each Moodle course on its own card, and an event with no course says so', async () => {
     await renderReview();
-    expect(screen.getByTestId('calendar-event-0')).toHaveTextContent(/From Moodle: CS262-A FA26/);
-    expect(screen.getByTestId('calendar-event-2')).toHaveTextContent(/From Moodle: MATH251-B FA26/);
-    // An event with no course in Moodle says so rather than showing nothing.
-    expect(screen.getByTestId('calendar-event-1')).toHaveTextContent(/No course in Moodle/);
-    // The course choice appears once above its group, while the card retains its source.
-    expect(within(screen.getByTestId('calendar-event-1')).queryByText('Which course?')).toBeNull();
-    expect(screen.getByText('Which course?')).toBeTruthy();
-    expect(within(screen.getByTestId('calendar-event-1')).getByTestId('draft-title-1').props.value).toBe('Club social');
+    expect(screen.getByRole('header', { name: 'CS262-A FA26' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'MATH251-B FA26' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'No course in Moodle' })).toBeTruthy();
+    expect(screen.getByText('1 event: Club social')).toBeTruthy();
   });
 
-  it('never marks an unplaced event ready to add', async () => {
+  it('only goes on once an event taken off skip has a course', async () => {
     await renderReview();
-    expect(screen.getByLabelText('Assignment 1: ready to add')).toBeTruthy();
-    expect(screen.getByLabelText('Assignment 2: needs review')).toBeTruthy();
-    expect(screen.getByTestId('draft-duplicate-hint-1')).toHaveTextContent('Choose the course this belongs to, above.');
+    press('Undo skip Club social');
+    expect(status('No course in Moodle')).toHaveTextContent(/Choose$/);
+    expect(screen.getByTestId('calendar-next')).toBeDisabled();
+    place('Club social', 'MATH 251', false);
+    expect(screen.getByTestId('calendar-next')).toBeEnabled();
   });
 
-  it('marks it ready once the student places it', async () => {
+  it('asks what to do about an event the syllabus already added', async () => {
     await renderReview();
-    fireEvent.press(screen.getByRole('button', { name: 'Put Club social in MATH 251' }));
-    expect(screen.getByLabelText('Assignment 2: ready to add')).toBeTruthy();
-  });
-
-  it('warns about an event the syllabus already added', async () => {
-    await renderReview();
-    expect(screen.getByTestId('draft-duplicate-hint-2')).toHaveTextContent(
-      'Already in your semester for MATH 251, week 6. Remove it unless it is a different assignment.'
+    next();
+    press('MATH 251, 1 assignment, 1 to check');
+    expect(screen.getByTestId('import-duplicate')).toHaveTextContent(
+      'Already in your semester: Midterm, week 6 in MATH 251. Remove this one, or keep both if it is a different assignment.'
     );
+    expect(screen.getByTestId('calendar-add')).toBeDisabled();
   });
 
   it('says what it left out, and why', async () => {
@@ -157,18 +166,22 @@ describe('what the review shows', () => {
 });
 
 describe('adding', () => {
-  it('refuses to add until every event has a course, and says which', async () => {
+  it('keeps Next off until every course has a choice, and says how many are left', async () => {
     await renderReview();
-    await pressAdd();
-    expect(mockAdd).not.toHaveBeenCalled();
-    expect(screen.getByText('Choose the course this belongs to.')).toBeTruthy();
-    expect(screen.getByTestId('calendar-status')).toHaveTextContent('Fix the highlighted assignments first.');
+    press('Undo skip Club social');
+    expect(screen.getByTestId('calendar-undecided')).toHaveTextContent('1 course still needs a choice');
+    expect(screen.queryByTestId('calendar-add')).toBeNull();
   });
 
   it('sends the kept events with their event ids, courses, weeks and any hours typed', async () => {
     mockAdd.mockResolvedValue([]);
     await renderReview();
-    fireEvent.press(screen.getByRole('button', { name: 'Put Club social in MATH 251' }));
+    press('Undo skip Club social');
+    place('Club social', 'MATH 251', false);
+    next();
+    press('MATH 251, 2 assignments, 1 to check');
+    press('Keep both: Midterm');
+    oneByOne();
     fireEvent.changeText(screen.getByTestId('draft-hours-0'), '2');
     fireEvent.changeText(screen.getByTestId('draft-week-1'), '5');
     await pressAdd();
@@ -187,16 +200,34 @@ describe('adding', () => {
   it('leaves out an event the student removed, and sends it as skipped so it is not offered again (#254)', async () => {
     mockAdd.mockResolvedValue([]);
     await renderReview();
-    fireEvent.press(screen.getByRole('button', { name: 'Remove Club social' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Remove Midterm' }));
+    press('Undo skip Club social');
+    place('Club social', 'MATH 251', false);
+    next();
+    oneByOne();
+    fireEvent.press(screen.getAllByRole('button', { name: 'Remove Club social' })[0]);
+    fireEvent.press(screen.getAllByRole('button', { name: 'Remove Midterm' })[0]);
     await pressAdd();
     expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'e1' })], [], ['e2', 'e3']);
     expect(screen.getByTestId('calendar-status')).toHaveTextContent(/Skipped 2 events\. They will not be offered again\./);
   });
 
+  it('only leaves a skipped Moodle course out of this import, without sending it as skipped', async () => {
+    mockAdd.mockResolvedValue([]);
+    await renderReview();
+    next();
+    press('MATH 251, 1 assignment, 1 to check');
+    press('Keep both: Midterm');
+    await pressAdd();
+    expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'e1' }), expect.objectContaining({ eventId: 'e3' })], [], []);
+  });
+
   it('still saves the skips when the student removed every event (#254)', async () => {
     mockAdd.mockResolvedValue([]);
     await renderReview({ ...loaded, proposals: [loaded.proposals[1]] });
+    press('Undo skip Club social');
+    place('Club social', 'CS 262', false);
+    next();
+    oneByOne();
     fireEvent.press(screen.getByRole('button', { name: 'Remove Club social' }));
     expect(screen.getByTestId('calendar-add')).toHaveTextContent('Skip 1 event');
     await pressAdd();
@@ -210,6 +241,8 @@ describe('adding', () => {
       { id: 'c1-syl-1', courseId: 'c1', title: 'Lab 9', dueWeek: 3, estimatedHours: null, done: false },
     ]);
     await renderReview({ ...loaded, proposals: [loaded.proposals[0]] });
+    next();
+    expect(screen.getByTestId('calendar-add')).toHaveTextContent('Add 1 assignment');
     await pressAdd();
 
     expect(screen.getByTestId('calendar-status')).toHaveTextContent('Added 1 assignment from your Moodle calendar.');
@@ -217,19 +250,25 @@ describe('adding', () => {
     expect(screen.queryByTestId('calendar-add')).toBeNull();
   });
 
-  it('refuses a bad week before sending, like the syllabus review', async () => {
+  it('refuses a bad week before sending, like the syllabus review, and says which', async () => {
     await renderReview({ ...loaded, proposals: [loaded.proposals[0]] });
+    next();
+    oneByOne();
     fireEvent.changeText(screen.getByTestId('draft-week-0'), '16');
     await pressAdd();
     expect(mockAdd).not.toHaveBeenCalled();
+    expect(screen.getByTestId('calendar-status')).toHaveTextContent('Fix the highlighted assignments first.');
+    press('Back to the short list'); // the course is open, with the problem on its row
+    expect(screen.getByTestId('import-row-error-0')).toBeTruthy();
   });
 
   it("keeps the list, and shows the server's message, when adding fails", async () => {
     mockAdd.mockRejectedValue(new Error('Task 1: that calendar event was already added'));
     await renderReview({ ...loaded, proposals: [loaded.proposals[0]] });
+    next();
     await pressAdd();
     expect(screen.getByTestId('calendar-status')).toHaveTextContent('Task 1: that calendar event was already added');
-    expect(screen.getByTestId('draft-title-0')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'CS 262, 1 assignment' })).toBeTruthy();
   });
 });
 
@@ -244,10 +283,10 @@ describe('events skipped before (#254)', () => {
 
   it('are not listed, but can be shown again', async () => {
     await renderReview(withSkipped);
-    expect(screen.queryByTestId('calendar-event-0')).toBeNull();
+    expect(screen.queryByTestId('course-choice')).toBeNull();
     expect(screen.getByTestId('calendar-nothing-new')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Show 1 skipped event' }));
-    expect(screen.getByTestId('draft-title-0').props.value).toBe('Club social');
+    expect(screen.getByText('1 event: Club social')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Show 1 skipped event' })).toBeNull();
   });
 
@@ -255,7 +294,9 @@ describe('events skipped before (#254)', () => {
     mockAdd.mockResolvedValue([]);
     await renderReview(withSkipped);
     fireEvent.press(screen.getByRole('button', { name: 'Show 1 skipped event' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Put Club social in CS 262' }));
+    press('Undo skip Club social');
+    place('Club social', 'CS 262', false);
+    next();
     await pressAdd();
     expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ eventId: 'e2', courseId: 'c1' })], [], []);
   });

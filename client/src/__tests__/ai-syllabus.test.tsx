@@ -533,22 +533,21 @@ describe('without an AI on the server', () => {
 
 
 describe('course and duplicate review hints', () => {
-  it('warns for the wrong course and clears after choosing the mentioned course and finding again', async () => {
+  it('asks about the wrong course, and asks nothing once the named course is chosen and found again (#318)', async () => {
     await renderScreen(false);
     fireEvent.press(screen.getByLabelText('Choose MATH 251'));
     await pasteAndFind('CS-262\nWeek 4: Lab report');
-    expect(screen.getByTestId('syllabus-course-warning').props.children).toBe(
-      'This syllabus mentions CS 262, but MATH 251 is chosen. Check the course before adding.'
-    );
+    expect(screen.getByTestId('syllabus-course-question')).toHaveTextContent(/It names CS 262, but MATH 251 is chosen\./);
     fireEvent.press(screen.getByLabelText('Choose CS 262'));
-    expect(screen.queryByTestId('syllabus-course-warning')).toBeNull();
+    expect(screen.queryByTestId('syllabus-course-question')).toBeNull();
     await act(async () => { fireEvent.press(screen.getByTestId('syllabus-find')); });
-    expect(screen.queryByTestId('syllabus-course-warning')).toBeNull();
+    expect(screen.queryByTestId('syllabus-course-question')).toBeNull();
   });
-  it('keeps the wrong-course warning non-blocking on Add', async () => {
+  it('adds to the chosen course once the student keeps it (#318)', async () => {
     await renderScreen(false);
     await pasteAndFind('MATH 251\nWeek 4: Lab report');
-    expect(screen.getByTestId('syllabus-course-warning')).toBeTruthy();
+    expect(screen.queryByTestId('syllabus-add')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Keep CS 262' }));
     addTasksMock.mockResolvedValue([]);
     await act(async () => { fireEvent.press(screen.getByTestId('syllabus-add')); });
     expect(addTasksMock).toHaveBeenCalledWith([
