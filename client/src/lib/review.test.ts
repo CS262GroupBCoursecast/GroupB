@@ -1,4 +1,4 @@
-import { checkDraft, courseMentioned, Draft, fromReading, isDuplicate, toDraft } from './review';
+import { checkDraft, courseMentioned, Draft, fromReading, isDuplicate, namedCourse, toDraft } from './review';
 
 /** US-30: checking an assignment the student has reviewed. Pure, no screen. */
 
@@ -122,5 +122,36 @@ describe('isDuplicate', () => {
   });
   it('does not flag a task in a different course', () => {
     expect(isDuplicate(good, tasks, 'c2')).toBe(false);
+  });
+});
+
+describe('namedCourse (#318)', () => {
+  const mine = [{ id: 'cs262', code: 'CS 262' }, { id: 'math', code: 'MATH 251' }];
+
+  it('names a course the student does not have yet, from a syllabus for it', () => {
+    const text = 'CS 336 Web Development\nFall 2026\nCS 336 meets Tuesdays.\nWeek 4: Lab report';
+    expect(namedCourse(text, mine, 'cs262')).toEqual({ code: 'CS 336', courseId: null });
+  });
+
+  it("names one of the student's own courses with its id", () => {
+    expect(namedCourse('Syllabus for MATH 251\nWeek 4: Quiz', mine, 'cs262')).toEqual({ code: 'MATH 251', courseId: 'math' });
+  });
+
+  it('asks nothing when the chosen course is named, even beside a prerequisite', () => {
+    expect(namedCourse('CS 262 Software Engineering\nPrerequisite: CS 108, CS 108 or equivalent', mine, 'cs262')).toBeNull();
+    expect(namedCourse('CS-262 syllabus\nPrerequisite: CS 108 and CS 108', mine, 'cs262')).toBeNull();
+  });
+
+  it('does not take a room or an office for a course', () => {
+    expect(namedCourse('Meets in Room NH 253\nOffice: NH 253\nWeek 4: Lab', mine, 'cs262')).toBeNull();
+  });
+
+  it('needs a code written twice, or in the opening lines', () => {
+    const once = `${'Week 1: Reading\n'.repeat(30)}See also HIST 101.`;
+    expect(namedCourse(once, mine, 'cs262')).toBeNull();
+  });
+
+  it('asks nothing of pasted assignment lines with no course code', () => {
+    expect(namedCourse('Week 4: Lab report (3 hours)\nWeek 9 - Final project', mine, 'cs262')).toBeNull();
   });
 });

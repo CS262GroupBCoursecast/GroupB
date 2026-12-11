@@ -2,15 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { DraftBlocker, DraftCard, DraftNotice } from '../components/DraftCard';
+import { DraftBlocker, DraftNotice } from '../components/DraftCard';
 import { BusyLabel, BusyPanel } from '../components/Busy';
 import { SectionHeader } from '../components/SectionHeader';
 import { EmptyState } from '../components/EmptyState';
 import { CoursePicker } from '../components/CoursePicker';
+import { ImportReview } from '../components/ImportReview';
 import { addTasks, AiReading, extractSyllabusText, getAiStatus, readSyllabusWithAi } from '../lib/api';
+import { joinCatalogCourse, useCatalogMatch } from '../lib/catalog-match';
 import { scanSyllabus } from '../lib/inputs';
 import { pickPdf } from '../lib/pick-pdf';
-import { checkDraft, courseMentioned, Draft, fromReading, isDuplicate, toDraft } from '../lib/review';
+import { checkDraft, Draft, fromReading, isDuplicate, namedCourse, toDraft } from '../lib/review';
 import { useSemester } from '../state/semester-store';
 import { Theme, useStyles, useTheme } from '../theme';
 import { weeksIn } from '../lib/types';
@@ -37,7 +39,7 @@ import { weeksIn } from '../lib/types';
 export default function SyllabusScreen() {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  const { semester, addTasks: addToSemester, addCourse } = useSemester();
+  const { semester, addTasks: addToSemester, addCourse, removeCourse } = useSemester();
   const router = useRouter();
   const [chosenCourseId, setCourseId] = useState(semester.courses[0]?.id ?? '');
   const [addedCourseCode, setAddedCourseCode] = useState<string | null>(null);
@@ -64,7 +66,25 @@ export default function SyllabusScreen() {
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const course = semester.courses.find((c) => c.id === courseId);
-  const mentionedCourse = courseMentioned(resultText, semester.courses, courseId);
+  // #318: a syllabus that names another course asks which it is before its assignments are shown.
+  const named = namedCourse(resultText, semester.courses, courseId);
+  const [answeredRun, setAnsweredRun] = useState<number | null>(null);
+  const [addingNamed, setAddingNamed] = useState(false);
+  /**
+   * Said under the question once it is answered: "CS 262 added to your semester."
+   * `left` is the course chosen before, when the answer moved away from it: if
+   * it is still empty it was joined by mistake, and can be removed from here.
+   */
+  const [answerNote, setAnswerNote] = useState<{ run: number; text: string; left?: { id: string; code: string } } | null>(null);
+  const [leftNote, setLeftNote] = useState<{ run: number; text: string; problem: boolean } | null>(null);
+  const [removingLeft, setRemovingLeft] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [joinProblem, setJoinProblem] = useState<string | null>(null);
+  // The one catalog course with the named code, so the question can say Join and join in one tap.
+  const catalogMatch = useCatalogMatch(named !== null && named.courseId === null ? named.code : null);
+  /** Possible duplicates the student chose to keep, by index in this reading's list. */
+  const [kept, setKept] = useState<{ run: number; indices: number[] }>({ run: -1, indices: [] });
+  const [oneByOne, setOneByOne] = useState(false);
 
   /** Whether the server has an AI to read syllabi with. False until it says so. */
   const [aiAvailable, setAiAvailable] = useState(false);
@@ -202,6 +222,66 @@ export default function SyllabusScreen() {
     }
   };
 
+  const asking = drafts !== null && drafts.length > 0 && named !== null && answeredRun !== resultRun;
+
+  /** #318: the answer to "Which course is this syllabus for?": same assignments, this course. */
+  const answerCourse = (id: string, note: string, movedFrom?: { id: string; code: string }) => {
+    setCourseId(id);
+    setAnsweredRun(resultRun);
+    setAnswerNote({ run: resultRun, text: note, left: movedFrom && movedFrom.id !== id ? movedFrom : undefined });
+    setLeftNote(null);
+    setAddingNamed(false);
+    setJoinProblem(null);
+    setErrors([]);
+    setStatus(null);
+  };
+
+  const joinNamed = async () => {
+    if (catalogMatch === null || joining) return;
+    setJoining(true);
+    setJoinProblem(null);
+    try {
+      const joined = await joinCatalogCourse(catalogMatch);
+      addCourse(joined);
+      answerCourse(joined.id, `${joined.code} added to your semester.`, chosenBefore());
+    } catch (error) {
+      setJoinProblem((error as Error).message);
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  /** The course chosen when the question was asked, for answers that move away from it. */
+  const chosenBefore = () => (course ? { id: course.id, code: course.code } : undefined);
+
+  // #318: a course the answer moved away from, still in the semester and still
+  // empty, so removing it loses nothing. Never offered once it has any work.
+  const leftover = answerNote !== null && answerNote.run === resultRun && answerNote.left !== undefined
+    && semester.courses.some((c) => c.id === answerNote.left?.id)
+    && !semester.tasks.some((t) => t.courseId === answerNote.left?.id)
+    ? answerNote.left : null;
+
+  const removeLeftover = async () => {
+    if (leftover === null || removingLeft) return;
+    setRemovingLeft(true);
+    try {
+      await removeCourse(leftover.id);
+      setLeftNote({ run: resultRun, text: `${leftover.code} removed.`, problem: false });
+      // The first-course steps were about this course; with it gone they would contradict the note.
+      if (addedCourseCode === leftover.code) setAddedCourseCode(null);
+    } catch {
+      setLeftNote({ run: resultRun, text: `Could not remove ${leftover.code}. It is still in your semester.`, problem: true });
+    } finally {
+      setRemovingLeft(false);
+    }
+  };
+
+  const keptNow = kept.run === resultRun ? kept.indices : [];
+  const keep = (index: number) => setKept({ run: resultRun, indices: [...keptNow, index] });
+  const duplicateAt = (i: number) =>
+    drafts !== null && !keptNow.includes(i) && isDuplicate(drafts[i], semester.tasks, courseId);
+  const toCheck = drafts === null ? 0 : drafts.filter((_, i) => duplicateAt(i)).length;
+
   const chooseCourse = (id: string) => {
     startRun(); // a reading still in flight was for the other course
     setCourseId(id);
@@ -223,6 +303,8 @@ export default function SyllabusScreen() {
   const remove = (index: number) => {
     setDrafts((current) => (current === null ? current : current.filter((_, i) => i !== index)));
     setErrors((current) => current.filter((_, i) => i !== index));
+    // Kept duplicates after it move up one place.
+    setKept((current) => ({ ...current, indices: current.indices.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)) }));
   };
 
   const add = async () => {
@@ -260,6 +342,8 @@ export default function SyllabusScreen() {
   const addAnother = () => {
     startRun();
     setAdded(null);
+    // #318: the first-course steps and their "added" note belong to that first syllabus only.
+    setAddedCourseCode(null);
     setInputError(null);
     setPdfError(null);
     setStatus(null);
@@ -433,90 +517,186 @@ export default function SyllabusScreen() {
             scrollView.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: true });
           }}
         >
-          <View testID="syllabus-review-banner" style={styles.banner}>
-            {foundCount === 0 ? (
-              <Text style={styles.bannerText}>
-                No assignments found. Each one needs a week or a date, for example: Week 4: Lab report (3 hours) or
-                Feb 3: Quiz (1 hour).
-                {semester.semesterStartDate ? '' : ' Dates work once your semester start date is set in Settings.'}
+          {asking && named !== null && (
+            <View testID="syllabus-course-question" style={styles.question}>
+              <Text accessibilityRole="header" style={styles.questionTitle}>Which course is this syllabus for?</Text>
+              <Text style={styles.questionText}>
+                {`It names ${named.code}, but ${course?.code} is chosen. Choose before checking its assignments.`}
               </Text>
-            ) : (
-              <>
-                <Text style={styles.bannerText}>
-                  {"Check each assignment's week and hours, and remove anything that isn't an assignment."}
-                </Text>
-                <Text style={styles.bannerNote}>Nothing is added until you tap Add to semester.</Text>
-              </>
-            )}
-          </View>
-          <View style={styles.sectionRow}>
-            <View style={styles.sectionLabel}><SectionHeader label="ASSIGNMENTS" /></View>
-            <Text style={styles.count}>{drafts.length} FOUND</Text>
-          </View>
-          <Text style={styles.faint}>
-            Found {drafts.length} {drafts.length === 1 ? 'assignment' : 'assignments'} for {course?.code}
-          </Text>
-
-          {mentionedCourse !== null && (
-            <DraftNotice testID="syllabus-course-warning">
-              {`This syllabus mentions ${mentionedCourse}, but ${course?.code} is chosen. Check the course before adding.`}
-            </DraftNotice>
-          )}
-
-          {aiReading !== null && aiReading.dropped > 0 && (
-            <DraftNotice testID="syllabus-ai-partial" error>
-              {`${aiReading.dropped} ${aiReading.dropped === 1 ? 'item' : 'items'} in the AI's answer could not be used, so this list may be incomplete. Check it against your syllabus.`}
-            </DraftNotice>
-          )}
-
-          {drafts.map((draft, i) => (
-            <DraftCard key={i} draft={draft} index={i} error={errors[i]} weeks={weeksIn(semester)}
-              onChange={(field, value) => edit(i, field, value)} onRemove={() => remove(i)}
-              duplicateHint={isDuplicate(draft, semester.tasks, courseId)
-                ? `Already in your semester for ${course?.code}, week ${Number(draft.week)}.` : undefined} />
-          ))}
-
-          {aiReading !== null && (aiReading.weights.length > 0 || aiReading.policies.absencesAllowed !== null || aiReading.policies.dropRule !== null) && (
-            <View testID="syllabus-ai-extras" style={styles.extras}>
-              <Text style={styles.heading}>Also found in the syllabus</Text>
-              <Text style={styles.faint}>For your information. These are not saved yet.</Text>
-              {aiReading.weights.length > 0 && <SectionHeader label="GRADE WEIGHTS" />}
-              {aiReading.weights.map((weight, i) => (
-                <View key={i} style={styles.valueRow}>
-                  <Text style={styles.valueLabel}>{weight.label}</Text>
-                  <Text style={styles.value}>{weight.percent}%</Text>
-                </View>
-              ))}
-              {(aiReading.policies.absencesAllowed !== null || aiReading.policies.dropRule !== null) && <SectionHeader label="POLICIES" />}
-              {aiReading.policies.absencesAllowed !== null && (
-                <View style={styles.valueRow}>
-                  <Text style={styles.valueLabel}>Absences allowed</Text>
-                  <Text style={styles.value}>{aiReading.policies.absencesAllowed}</Text>
-                </View>
-              )}
-              {aiReading.policies.dropRule !== null && (
-                <View style={styles.valueRow}>
-                  <Text style={styles.valueLabel}>Drop rule</Text>
-                  <Text style={styles.policy}>{aiReading.policies.dropRule}</Text>
-                </View>
+              <View style={styles.questionButtons}>
+                {named.courseId !== null ? (
+                  <Pressable accessibilityRole="button" style={styles.questionMain}
+                    onPress={() => answerCourse(named.courseId ?? courseId, `These assignments go in ${named.code}.`, chosenBefore())}>
+                    <Text style={styles.questionMainText}>{`Use ${named.code}`}</Text>
+                  </Pressable>
+                ) : catalogMatch !== null ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Join ${catalogMatch.code}`}
+                    accessibilityState={{ busy: joining, disabled: joining }} disabled={joining}
+                    onPress={() => void joinNamed()} style={styles.questionMain}>
+                    <Ionicons name="add" size={16} color={theme.onAccent} />
+                    <BusyLabel busy={joining} label={`Join ${catalogMatch.code}`} busyLabel="Joining…" style={styles.questionMainText} />
+                  </Pressable>
+                ) : (
+                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: addingNamed }}
+                    onPress={() => setAddingNamed(!addingNamed)} style={styles.questionMain}>
+                    <Ionicons name="add" size={16} color={theme.onAccent} />
+                    <Text style={styles.questionMainText}>{`Add ${named.code}`}</Text>
+                  </Pressable>
+                )}
+                <Pressable accessibilityRole="button" disabled={joining}
+                  onPress={() => answerCourse(courseId, `These assignments go in ${course?.code}.`)}
+                  style={styles.questionOther}>
+                  <Text style={styles.questionOtherText}>{`Keep ${course?.code}`}</Text>
+                </Pressable>
+              </View>
+              {joinProblem !== null && <Text accessibilityRole="alert" style={styles.error}>{joinProblem}</Text>}
+              {addingNamed && (
+                <CoursePicker initialQuery={named.code} onAdded={(addedCourse) => {
+                  addCourse(addedCourse);
+                  answerCourse(addedCourse.id, `${addedCourse.code} added to your semester.`, chosenBefore());
+                }} />
               )}
             </View>
           )}
 
-          {drafts.length > 0 && (
-            <Pressable
-            testID="syllabus-add"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: saving || aiBusy }}
-            disabled={saving || aiBusy}
-            onPress={add}
-            style={[styles.button, (saving || aiBusy) && styles.buttonOff]}
-          >
-            <BusyLabel busy={saving} label="Add to semester" busyLabel="Adding…" style={styles.buttonText} />
-          </Pressable>
-          )}
+          {!asking && (
+            <>
+              {answerNote !== null && answerNote.run === resultRun && (
+                <View style={styles.courseConfirmation}>
+                  <Ionicons name="checkmark-circle" size={20} color={theme.calm} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+                  <Text testID="syllabus-course-answer" accessibilityLiveRegion="polite" style={styles.confirmationText}>{answerNote.text}</Text>
+                </View>
+              )}
+              {leftover !== null && (leftNote === null || leftNote.run !== resultRun || leftNote.problem) && (
+                <View testID="syllabus-remove-left" style={styles.leftOffer}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ busy: removingLeft, disabled: removingLeft }}
+                    disabled={removingLeft} onPress={() => void removeLeftover()} style={styles.leftButton}>
+                    <BusyLabel busy={removingLeft} label={`Remove ${leftover.code} from your semester`} busyLabel="Removing…"
+                      style={styles.leftButtonText} />
+                  </Pressable>
+                  <Text style={styles.faint}>It has no assignments yet.</Text>
+                </View>
+              )}
+              {leftNote !== null && leftNote.run === resultRun && (
+                <View style={[styles.courseConfirmation, leftNote.problem && styles.leftProblem]}>
+                  <Ionicons name={leftNote.problem ? 'alert-circle' : 'checkmark-circle'} size={20}
+                    color={leftNote.problem ? theme.heavy : theme.calm} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+                  <Text testID="syllabus-left-note" accessibilityLiveRegion="polite" style={styles.confirmationText}>{leftNote.text}</Text>
+                </View>
+              )}
 
-          {drafts.length > 0 && <DraftBlocker drafts={drafts} weeks={weeksIn(semester)} />}
+              <View testID="syllabus-review-banner" style={styles.banner}>
+                {foundCount === 0 ? (
+                  <Text style={styles.bannerText}>
+                    No assignments found. Each one needs a week or a date, for example: Week 4: Lab report (3 hours) or
+                    Feb 3: Quiz (1 hour).
+                    {semester.semesterStartDate ? '' : ' Dates work once your semester start date is set in Settings.'}
+                  </Text>
+                ) : (
+                  <>
+                    <Text style={styles.bannerText}>
+                      {"Check each assignment's week and hours, and remove anything that isn't an assignment."}
+                    </Text>
+                    <Text style={styles.bannerNote}>Nothing is added until you tap Add to semester.</Text>
+                  </>
+                )}
+              </View>
+              <View style={styles.sectionRow}>
+                <View style={styles.sectionLabel}><SectionHeader label="ASSIGNMENTS" /></View>
+                <Text style={styles.count}>{drafts.length} FOUND</Text>
+              </View>
+              <Text style={styles.faint}>
+                Found {drafts.length} {drafts.length === 1 ? 'assignment' : 'assignments'} for {course?.code}
+              </Text>
+
+              {aiReading !== null && aiReading.dropped > 0 && (
+                <DraftNotice testID="syllabus-ai-partial" error>
+                  {`${aiReading.dropped} ${aiReading.dropped === 1 ? 'item' : 'items'} in the AI's answer could not be used, so this list may be incomplete. Check it against your syllabus.`}
+                </DraftNotice>
+              )}
+
+              {/* #318: the same compact rows as a Moodle import, one course, always open. */}
+              {drafts.length > 0 && (
+                <ImportReview
+                  groups={[{
+                    key: courseId,
+                    title: course?.code ?? '',
+                    rows: drafts.map((draft, i) => ({
+                      id: String(i),
+                      index: i,
+                      draft,
+                      duplicate: duplicateAt(i)
+                        ? `Already in your semester: ${draft.title}, week ${Number(draft.week)} in ${course?.code}. Remove this one, or keep both if it is a different assignment.`
+                        : null,
+                      error: errors[i] ?? null,
+                    })),
+                  }]}
+                  cards={oneByOne}
+                  alwaysOpen
+                  open={[courseId]}
+                  disabled={saving || aiBusy}
+                  weeks={weeksIn(semester)}
+                  onToggle={() => {}}
+                  onEdit={(id, field, value) => edit(Number(id), field, value)}
+                  onRemove={(id) => remove(Number(id))}
+                  onKeep={(id) => keep(Number(id))}
+                />
+              )}
+
+              {aiReading !== null && (aiReading.weights.length > 0 || aiReading.policies.absencesAllowed !== null || aiReading.policies.dropRule !== null) && (
+                <View testID="syllabus-ai-extras" style={styles.extras}>
+                  <Text style={styles.heading}>Also found in the syllabus</Text>
+                  <Text style={styles.faint}>For your information. These are not saved yet.</Text>
+                  {aiReading.weights.length > 0 && <SectionHeader label="GRADE WEIGHTS" />}
+                  {aiReading.weights.map((weight, i) => (
+                    <View key={i} style={styles.valueRow}>
+                      <Text style={styles.valueLabel}>{weight.label}</Text>
+                      <Text style={styles.value}>{weight.percent}%</Text>
+                    </View>
+                  ))}
+                  {(aiReading.policies.absencesAllowed !== null || aiReading.policies.dropRule !== null) && <SectionHeader label="POLICIES" />}
+                  {aiReading.policies.absencesAllowed !== null && (
+                    <View style={styles.valueRow}>
+                      <Text style={styles.valueLabel}>Absences allowed</Text>
+                      <Text style={styles.value}>{aiReading.policies.absencesAllowed}</Text>
+                    </View>
+                  )}
+                  {aiReading.policies.dropRule !== null && (
+                    <View style={styles.valueRow}>
+                      <Text style={styles.valueLabel}>Drop rule</Text>
+                      <Text style={styles.policy}>{aiReading.policies.dropRule}</Text>
+                    </View>
+                  )}
+                </View>
+              )}
+
+              {drafts.length > 0 && (
+                <Pressable
+                  testID="syllabus-add"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: saving || aiBusy || toCheck > 0 }}
+                  disabled={saving || aiBusy || toCheck > 0}
+                  onPress={add}
+                  style={[styles.button, (saving || aiBusy || toCheck > 0) && styles.buttonOff]}
+                >
+                  <BusyLabel busy={saving} label="Add to semester" busyLabel="Adding…" style={styles.buttonText} />
+                </Pressable>
+              )}
+              {toCheck > 0 && (
+                <Text testID="syllabus-to-check" accessibilityLiveRegion="polite" style={styles.faint}>
+                  {`${toCheck} ${toCheck === 1 ? 'assignment' : 'assignments'} to check first`}
+                </Text>
+              )}
+              {drafts.length > 0 && (
+                <Pressable testID="syllabus-review-mode" accessibilityRole="button" onPress={() => setOneByOne(!oneByOne)}
+                  style={styles.modeLink}>
+                  <Text style={styles.modeLinkText}>{oneByOne ? 'Back to the short list' : 'Review one by one'}</Text>
+                </Pressable>
+              )}
+
+              {drafts.length > 0 && <DraftBlocker drafts={drafts} weeks={weeksIn(semester)} />}
+            </>
+          )}
 
           {skipped.length > 0 && <UnreadLines lines={skipped} initiallyOpen={foundCount === 0} />}
         </View>
@@ -576,6 +756,43 @@ function UnreadLines({ lines, initiallyOpen }: { lines: string[]; initiallyOpen:
 }
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
+  modeLink: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  // #318: removing a course joined by mistake, a quiet action under the confirmation.
+  leftOffer: { gap: 2, paddingHorizontal: theme.space.sm },
+  leftButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  leftButtonText: { color: theme.accent, fontSize: 14, fontWeight: '700' },
+  leftProblem: { backgroundColor: theme.accentSoft },
+  modeLinkText: { color: theme.accent, fontSize: 14, fontWeight: '700' },
+  // #318: which course a syllabus is for, asked before its assignments.
+  question: {
+    backgroundColor: theme.surface,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: theme.moderate,
+    padding: theme.space.md,
+    gap: theme.space.sm,
+  },
+  questionTitle: { fontSize: 17, fontWeight: '700', color: theme.ink },
+  questionText: { fontSize: 14, lineHeight: 20, color: theme.muted },
+  questionButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  questionMain: {
+    ...theme.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: theme.accent,
+    borderRadius: 999,
+    paddingHorizontal: theme.space.md,
+  },
+  questionMainText: { fontSize: 14, fontWeight: '700', color: theme.onAccent },
+  questionOther: {
+    ...theme.touchTarget,
+    borderWidth: 1.5,
+    borderColor: theme.rule,
+    borderRadius: 999,
+    paddingHorizontal: theme.space.md,
+  },
+  questionOtherText: { fontSize: 14, fontWeight: '700', color: theme.ink },
   courseStep: { flexGrow: 1, backgroundColor: theme.bg, paddingTop: theme.space.md },
   courseStepIntro: { paddingHorizontal: theme.space.md, gap: theme.space.sm },
   courseStepTitle: { flex: 1, color: theme.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' },

@@ -533,34 +533,33 @@ describe('without an AI on the server', () => {
 
 
 describe('course and duplicate review hints', () => {
-  it('warns for the wrong course and clears after choosing the mentioned course and finding again', async () => {
+  it('asks about the wrong course, and asks nothing once the named course is chosen and found again (#318)', async () => {
     await renderScreen(false);
     fireEvent.press(screen.getByLabelText('Choose MATH 251'));
     await pasteAndFind('CS-262\nWeek 4: Lab report');
-    expect(screen.getByTestId('syllabus-course-warning').props.children).toBe(
-      'This syllabus mentions CS 262, but MATH 251 is chosen. Check the course before adding.'
-    );
+    expect(screen.getByTestId('syllabus-course-question')).toHaveTextContent(/It names CS 262, but MATH 251 is chosen\./);
     fireEvent.press(screen.getByLabelText('Choose CS 262'));
-    expect(screen.queryByTestId('syllabus-course-warning')).toBeNull();
+    expect(screen.queryByTestId('syllabus-course-question')).toBeNull();
     await act(async () => { fireEvent.press(screen.getByTestId('syllabus-find')); });
-    expect(screen.queryByTestId('syllabus-course-warning')).toBeNull();
+    expect(screen.queryByTestId('syllabus-course-question')).toBeNull();
   });
-  it('keeps the wrong-course warning non-blocking on Add', async () => {
+  it('adds to the chosen course once the student keeps it (#318)', async () => {
     await renderScreen(false);
     await pasteAndFind('MATH 251\nWeek 4: Lab report');
-    expect(screen.getByTestId('syllabus-course-warning')).toBeTruthy();
+    expect(screen.queryByTestId('syllabus-add')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Keep CS 262' }));
     addTasksMock.mockResolvedValue([]);
     await act(async () => { fireEvent.press(screen.getByTestId('syllabus-add')); });
     expect(addTasksMock).toHaveBeenCalledWith([
       { courseId: 'c1', title: 'Lab report', dueWeek: 4, estimatedHours: null },
     ]);
   });
-  it('shows duplicate hints for AI drafts, recomputes edits, and still adds duplicates', async () => {
+  it('shows duplicate hints for AI drafts, recomputes edits, and adds a duplicate the student keeps (#318)', async () => {
     readMock.mockResolvedValue({ ...READING, assignments: [{ title: 'Big project', dueWeek: 6, estimatedHours: 20 }] });
     await renderScreen(true);
     await pasteAndFind();
     expect(screen.getByTestId('draft-duplicate-hint-0').props.children).toBe(
-      'Already in your semester for CS 262, week 6.'
+      'Already in your semester: Big project, week 6 in CS 262. Remove this one, or keep both if it is a different assignment.'
     );
     fireEvent.changeText(screen.getByTestId('draft-title-0'), 'Other project');
     expect(screen.queryByTestId('draft-duplicate-hint-0')).toBeNull();
@@ -572,6 +571,9 @@ describe('course and duplicate review hints', () => {
     expect(screen.queryByTestId('draft-duplicate-hint-0')).toBeNull();
     fireEvent.changeText(screen.getByTestId('draft-week-0'), '6');
     expect(screen.getByTestId('draft-duplicate-hint-0')).toBeTruthy();
+    expect(screen.getByTestId('syllabus-add')).toBeDisabled();
+    expect(screen.getByTestId('syllabus-to-check')).toHaveTextContent('1 assignment to check first');
+    fireEvent.press(screen.getByRole('button', { name: /^Keep both/ }));
     addTasksMock.mockResolvedValue([]);
     await act(async () => { fireEvent.press(screen.getByTestId('syllabus-add')); });
     expect(addTasksMock).toHaveBeenCalledWith([
@@ -582,7 +584,7 @@ describe('course and duplicate review hints', () => {
     await renderScreen(false);
     await pasteAndFind('Week 6: Big project');
     expect(screen.getByTestId('draft-duplicate-hint-0')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Remove Big project'));
+    fireEvent.press(screen.getAllByLabelText('Remove Big project')[0]);
     expect(screen.queryByTestId('draft-duplicate-hint-0')).toBeNull();
   });
 });
