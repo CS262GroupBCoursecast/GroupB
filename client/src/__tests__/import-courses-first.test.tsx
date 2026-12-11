@@ -135,7 +135,8 @@ describe('step 2: assignments by course', () => {
     next();
     expect(screen.queryByTestId('import-row-0')).toBeNull();
     press('CS 262, 3 assignments');
-    expect(screen.getByTestId('import-row-0')).toHaveTextContent(/Lab 9.*Week 3/);
+    expect(screen.getByTestId('draft-title-0').props.value).toBe('Lab 9');
+    expect(screen.getByTestId('draft-week-0').props.value).toBe('3');
     expect(screen.getByRole('button', { name: 'CS 262, 3 assignments' }).props.accessibilityState.expanded).toBe(true);
   });
 
@@ -146,7 +147,7 @@ describe('step 2: assignments by course', () => {
     expect(screen.getByTestId('calendar-add')).toBeDisabled();
     expect(screen.getByTestId('calendar-to-check')).toHaveTextContent('1 assignment to check in MATH 251 first');
     press('MATH 251, 4 assignments, 1 to check');
-    expect(screen.getByTestId('import-duplicate')).toHaveTextContent(
+    expect(screen.getByTestId('draft-duplicate-hint-3')).toHaveTextContent(
       'Already in your semester: Midterm, week 6 in MATH 251. Remove this one, or keep both if it is a different assignment.'
     );
     press('Keep both: Midterm');

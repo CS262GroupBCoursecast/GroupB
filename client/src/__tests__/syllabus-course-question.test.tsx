@@ -8,8 +8,11 @@ import { wallSemester } from '../testing/fixtures';
 /**
  * #318, from usability test 2: a CS 262 syllabus went into CS 336 with no
  * warning. A syllabus that names another course now asks which course it is
- * for (use it, keep the chosen one, or add it) before its assignments are
- * shown. wallSemester has CS 262 (c1, chosen first) and MATH 251 (c2).
+ * for, first, before the review banner, the count and the assignments. The
+ * answer is one tap: Use a course the student has, Join one the catalog has
+ * exactly, Add one it does not (the catalog search), or Keep the chosen one;
+ * then it is confirmed above the list. wallSemester has CS 262 (c1, chosen
+ * first) and MATH 251 (c2).
  */
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
@@ -42,52 +45,57 @@ async function findIn(text: string) {
   await act(async () => { fireEvent.press(screen.getByTestId('syllabus-find')); });
 }
 
-const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const press = async (name: string) => { await act(async () => { fireEvent.press(screen.getByRole('button', { name })); }); };
 
 describe('a syllabus for a course the student has not added', () => {
   const text = 'CS 336 Web Development\nCS 336, Fall 2026\nWeek 4: Lab report (3 hours)';
 
-  it('asks which course it is for, before showing its assignments', async () => {
+  it('asks which course it is for first, holding back the banner, the count and the assignments', async () => {
     await findIn(text);
     expect(screen.getByRole('header', { name: 'Which course is this syllabus for?' })).toBeTruthy();
     expect(screen.getByTestId('syllabus-course-question')).toHaveTextContent(/It names CS 336, but CS 262 is chosen\./);
-    expect(screen.getByRole('button', { name: /Add CS 336/ })).toBeTruthy();
+    expect(screen.queryByTestId('syllabus-review-banner')).toBeNull();
+    expect(screen.queryByText(/FOUND/)).toBeNull();
     expect(screen.queryByTestId('draft-title-0')).toBeNull();
     expect(screen.queryByTestId('syllabus-add')).toBeNull();
   });
 
+  it('joins the course in one tap when the catalog has it, and says so above the list', async () => {
+    await findIn(text);
+    await press('Join CS 336');
+    expect(mockEnroll).toHaveBeenCalledWith('c3');
+    expect(screen.getByTestId('syllabus-course-answer')).toHaveTextContent('CS 336 added to your semester.');
+    expect(screen.getByLabelText('Choose CS 336').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('syllabus-review-banner')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByTestId('syllabus-add')); });
+    expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ courseId: 'c3', title: 'Lab report' })]);
+  });
+
+  it('opens the catalog search, filled in, when the catalog does not have it', async () => {
+    mockSearch.mockResolvedValue([]);
+    await findIn(text);
+    await press('Add CS 336');
+    expect(screen.getByDisplayValue('CS 336')).toBeTruthy();
+    expect(mockEnroll).not.toHaveBeenCalled();
+  });
+
   it('keeps the chosen course when asked to, and then shows the assignments', async () => {
     await findIn(text);
-    press('Keep CS 262');
+    await press('Keep CS 262');
     expect(screen.queryByTestId('syllabus-course-question')).toBeNull();
+    expect(screen.getByTestId('syllabus-course-answer')).toHaveTextContent('These assignments go in CS 262.');
     expect(screen.getByTestId('draft-title-0').props.value).toBe('Lab report');
     await act(async () => { fireEvent.press(screen.getByTestId('syllabus-add')); });
     expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ courseId: 'c1', title: 'Lab report' })]);
-  });
-
-  it('adds the named course from the catalog, and puts the assignments in it', async () => {
-    jest.useFakeTimers();
-    try {
-      await findIn(text);
-      press('Add CS 336');
-      await act(async () => { jest.advanceTimersByTime(250); });
-      expect(mockSearch).toHaveBeenCalledWith('CS 336');
-      await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Join CS 336' })); });
-      expect(screen.queryByTestId('syllabus-course-question')).toBeNull();
-      expect(screen.getByLabelText('Choose CS 336').props.accessibilityState.selected).toBe(true);
-      await act(async () => { fireEvent.press(screen.getByTestId('syllabus-add')); });
-      expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ courseId: 'c3', title: 'Lab report' })]);
-    } finally {
-      jest.useRealTimers();
-    }
   });
 });
 
 describe("a syllabus for another of the student's courses", () => {
   it('uses that course, keeping the assignments found', async () => {
     await findIn('MATH 251 Linear Algebra\nWeek 4: Quiz 2 (1 hour)');
-    press('Use MATH 251');
+    await press('Use MATH 251');
     expect(screen.getByLabelText('Choose MATH 251').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('syllabus-course-answer')).toHaveTextContent('These assignments go in MATH 251.');
     expect(screen.getByTestId('draft-title-0').props.value).toBe('Quiz 2');
     await act(async () => { fireEvent.press(screen.getByTestId('syllabus-add')); });
     expect(mockAdd).toHaveBeenCalledWith([expect.objectContaining({ courseId: 'c2', title: 'Quiz 2' })]);
@@ -98,4 +106,13 @@ it('asks nothing when the syllabus names the chosen course', async () => {
   await findIn('CS 262 Software Engineering\nPrerequisite: CS 108\nWeek 4: Lab report');
   expect(screen.queryByTestId('syllabus-course-question')).toBeNull();
   expect(screen.getByTestId('draft-title-0').props.value).toBe('Lab report');
+});
+
+it('shows the assignments as compact rows, with the full cards one by one', async () => {
+  await findIn('Week 4: Lab report (3 hours)\nWeek 6: Essay (2 hours)');
+  expect(screen.getByTestId('import-row-0')).toBeTruthy();
+  expect(screen.getByTestId('draft-hours-0').props.value).toBe('3');
+  await press('Review one by one');
+  expect(screen.queryByTestId('import-row-0')).toBeNull();
+  expect(screen.getByTestId('draft-title-1').props.value).toBe('Essay');
 });

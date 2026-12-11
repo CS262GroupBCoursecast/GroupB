@@ -61,7 +61,7 @@ test('adding another syllabus clears success, delays the empty-input error, and 
   fireEvent.press(screen.getByTestId('syllabus-find'));
   expect(screen.getByRole('alert')).toHaveTextContent('Paste your syllabus or choose a PDF first.');
   await find();
-  expect(screen.getByTestId('draft-duplicate-hint-0')).toHaveTextContent('Already in your semester for CS 336, week 4.');
+  expect(screen.getByTestId('draft-duplicate-hint-0')).toHaveTextContent('Already in your semester: Lab report, week 4 in CS 336. Remove this one, or keep both if it is a different assignment.');
   expect(addMock).toHaveBeenCalledTimes(1);
 });
 

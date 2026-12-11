@@ -340,11 +340,8 @@ export default function CalendarScreen() {
 
       {onStep2 && (
         <>
-          <Pressable testID="calendar-back-to-courses" accessibilityRole="button" disabled={busy}
-            onPress={() => { setStep(1); clearProblems(); }} style={styles.link}>
-            <Text style={styles.linkText}>Back to courses</Text>
-          </Pressable>
           <ImportStepHeader step={2} label="Assignments"
+            back={{ testID: 'calendar-back-to-courses', label: 'Back to courses', disabled: busy, onPress: () => { setStep(1); clearProblems(); } }}
             title={included.length > 0 ? `${plural(included.length, 'assignment', 'assignments')} to add` : 'Nothing to add'}
             body={included.length > 0
               ? 'Moodle has no hours, so add them now or later. Open a course to check its list.'

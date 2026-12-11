@@ -25,15 +25,18 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /**
  * #318, step 2 of an import: the assignments grouped under their course,
  * each course one row with its count until it is opened, so a long import
- * stays easy to scan. An open course lists compact rows (title, week, an
- * hours box, remove). A possible duplicate says what it duplicates, with
+ * stays easy to scan. An open course lists compact rows: the title, week
+ * and hours, each editable where it stands, and remove. They keep the
+ * full card's test ids and labels, so both views read the same. A possible duplicate says what it duplicates, with
  * Remove and Keep both, and its course shows "1 to check". `cards` shows
  * every assignment as the full card from the syllabus review, to go through
  * them one by one.
  */
-export function ImportReview({ groups, cards, open, disabled, weeks, onToggle, onEdit, onRemove, onKeep }: {
+export function ImportReview({ groups, cards, alwaysOpen = false, open, disabled, weeks, onToggle, onEdit, onRemove, onKeep }: {
   groups: ReviewGroup[];
   cards: boolean;
+  /** One course that is always open, like a syllabus: its header is only a heading. */
+  alwaysOpen?: boolean;
   /** Courses the student has opened. */
   open: string[];
   disabled: boolean;
@@ -48,16 +51,16 @@ export function ImportReview({ groups, cards, open, disabled, weeks, onToggle, o
     <View style={styles.groups}>
       {groups.map((group) => {
         const toCheck = group.rows.filter((row) => row.duplicate !== null || row.error !== null).length;
-        const expanded = cards || open.includes(group.key);
+        const expanded = cards || alwaysOpen || open.includes(group.key);
         return (
           <View key={group.key} testID={`import-group-${group.title}`} style={styles.group}>
             <GroupHeader title={group.title} count={group.rows.length} toCheck={toCheck}
-              expanded={expanded} cards={cards} onPress={() => onToggle(group.key)} />
+              expanded={expanded} cards={cards || alwaysOpen} onPress={() => onToggle(group.key)} />
             {expanded && (cards
               ? group.rows.map((row) => (
                 <View key={row.id} style={styles.cardRow}>
                   {row.duplicate !== null && (
-                    <Duplicate text={row.duplicate} title={row.draft.title} disabled={disabled}
+                    <Duplicate testID={`draft-duplicate-hint-${row.index}`} text={row.duplicate} title={row.draft.title} disabled={disabled}
                       onRemove={() => onRemove(row.id)} onKeep={() => onKeep(row.id)} />
                   )}
                   <DraftCard draft={row.draft} index={row.index} error={row.error} weeks={weeks} disabled={disabled}
@@ -120,25 +123,39 @@ function Rows({ rows, disabled, onEdit, onRemove, onKeep }: {
       {shown.map((row) => (
         <View key={row.id} testID={`import-row-${row.index}`} style={styles.rowBox}>
           {row.duplicate !== null && (
-            <Duplicate text={row.duplicate} title={row.draft.title} disabled={disabled}
-              onRemove={() => onRemove(row.id)} onKeep={() => onKeep(row.id)} />
+            <Duplicate testID={`draft-duplicate-hint-${row.index}`} text={row.duplicate} title={row.draft.title}
+              disabled={disabled} onRemove={() => onRemove(row.id)} onKeep={() => onKeep(row.id)} />
           )}
           <View style={styles.row}>
             <View style={styles.words}>
-              <Text style={styles.rowTitle} numberOfLines={1}>{row.draft.title}</Text>
-              <Text style={styles.week}>{row.draft.week.trim() === '' ? 'No week yet' : `Week ${row.draft.week}`}</Text>
+              {/* Return finishes editing, and a pasted line break becomes a space, as on the full card. */}
+              <TextInput testID={`draft-title-${row.index}`} accessibilityLabel={`Title of assignment ${row.index + 1}`}
+                editable={!disabled} value={row.draft.title} submitBehavior="blurAndSubmit"
+                onChangeText={(value) => onEdit(row.id, 'title', value.replace(/[\r\n]+/g, ' '))} style={styles.rowTitle} />
+              <View style={styles.weekRow}>
+                <Text style={styles.week}>Week</Text>
+                <TextInput testID={`draft-week-${row.index}`} accessibilityLabel={`Due week of assignment ${row.index + 1}`}
+                  editable={!disabled} value={row.draft.week} onChangeText={(value) => onEdit(row.id, 'week', value)}
+                  placeholder="?" placeholderTextColor={theme.faint} keyboardType="number-pad"
+                  style={[styles.weekBox, row.draft.week.trim() === '' && styles.boxNeeded]} />
+              </View>
             </View>
-            <TextInput testID={`draft-hours-${row.index}`} accessibilityLabel={`Estimated hours of ${row.draft.title}`}
+            <TextInput testID={`draft-hours-${row.index}`} accessibilityLabel={`Estimated hours of assignment ${row.index + 1}`}
               editable={!disabled} value={row.draft.hours} onChangeText={(value) => onEdit(row.id, 'hours', value)}
               placeholder="- h" placeholderTextColor={theme.faint} keyboardType="decimal-pad" style={styles.hours} />
-            <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${row.draft.title}`}
+            <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${row.draft.title || `assignment ${row.index + 1}`}`}
               accessibilityState={{ disabled }} disabled={disabled} onPress={() => onRemove(row.id)} style={styles.remove}>
               <Ionicons name="close" size={20} color={theme.muted} />
             </Pressable>
           </View>
+          {row.draft.week.trim() === '' && row.error === null && (
+            <Text testID={`draft-week-hint-${row.index}`} style={styles.hint}>
+              The syllabus does not say which week. Enter it before adding.
+            </Text>
+          )}
           {row.error !== null && (
             <Text testID={`import-row-error-${row.index}`} accessibilityLiveRegion="polite" style={styles.error}>
-              {`${row.error} Use Review one by one to fix it.`}
+              {row.error}
             </Text>
           )}
         </View>
@@ -154,13 +171,13 @@ function Rows({ rows, disabled, onEdit, onRemove, onKeep }: {
 }
 
 /** A possible duplicate: what it matches, and what to do about it. */
-function Duplicate({ text, title, disabled, onRemove, onKeep }: {
-  text: string; title: string; disabled: boolean; onRemove: () => void; onKeep: () => void;
+function Duplicate({ testID, text, title, disabled, onRemove, onKeep }: {
+  testID?: string; text: string; title: string; disabled: boolean; onRemove: () => void; onKeep: () => void;
 }) {
   const styles = useStyles(makeStyles);
   return (
     <View style={styles.notice}>
-      <Text testID="import-duplicate" style={styles.noticeText}>{text}</Text>
+      <Text testID={testID} style={styles.noticeText}>{text}</Text>
       <View style={styles.noticeButtons}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${title}`} disabled={disabled}
           onPress={onRemove} style={styles.noticeButton}>
@@ -203,8 +220,23 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   rowBox: { borderTopWidth: 1, borderTopColor: theme.rule },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6 },
   words: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 14, fontWeight: '600', color: theme.ink },
+  rowTitle: { fontSize: 14, fontWeight: '600', color: theme.ink, padding: 0, minHeight: 24 },
+  weekRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   week: { fontSize: 12, color: theme.muted },
+  weekBox: {
+    width: 40,
+    minHeight: 28,
+    borderWidth: 1,
+    borderColor: theme.rule,
+    borderRadius: 6,
+    textAlign: 'center',
+    fontSize: 13,
+    color: theme.ink,
+    backgroundColor: theme.bg,
+    paddingVertical: 2,
+  },
+  boxNeeded: { borderColor: theme.moderate },
+  hint: { fontSize: 12, color: theme.muted, paddingHorizontal: 14, paddingBottom: 8 },
   hours: {
     width: 56,
     minHeight: 40,

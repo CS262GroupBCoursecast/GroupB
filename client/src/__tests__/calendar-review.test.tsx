@@ -133,7 +133,7 @@ describe('what the review shows', () => {
     await renderReview();
     next();
     press('MATH 251, 1 assignment, 1 to check');
-    expect(screen.getByTestId('import-duplicate')).toHaveTextContent(
+    expect(screen.getByTestId('draft-duplicate-hint-2')).toHaveTextContent(
       'Already in your semester: Midterm, week 6 in MATH 251. Remove this one, or keep both if it is a different assignment.'
     );
     expect(screen.getByTestId('calendar-add')).toBeDisabled();

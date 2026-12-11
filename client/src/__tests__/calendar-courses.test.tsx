@@ -60,11 +60,12 @@ describe('#263 Moodle course groups', () => {
       expect.objectContaining({ eventId: 'e3', courseId: 'c1' }),
     ], [], []);
   });
-  it('joins the catalog course and assigns all its events without importing them yet', async () => {
-    await open();await chooseCatalog();
+  it('joins the catalog course in one tap and assigns all its events without importing them yet (#318)', async () => {
+    await open();
     expect(search).toHaveBeenCalledWith('CS 336');
-    fireEvent.press(await screen.findByRole('button', { name: 'Join CS 336' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Join CS 336 for CS336-A FA26' }));
     await act(async () => {});
+    expect(screen.getByTestId('course-choice-added')).toHaveTextContent(/CS 336 added to your semester.$/);
     expect(enroll).toHaveBeenCalledTimes(1);expect(enroll).toHaveBeenCalledWith('c3');
     expect(screen.getByTestId('semester-courses')).toHaveTextContent('c1,c2,c3');expect(add).not.toHaveBeenCalled();
     expect(status('CS336-A FA26')).toHaveTextContent(/Chosen$/);
@@ -93,16 +94,16 @@ describe('#263 Moodle course groups', () => {
   });
   it('keeps both events unplaced when joining fails, and can retry', async () => {
     enroll.mockRejectedValueOnce(new Error('Could not join this course.'));
-    await open();await chooseCatalog();fireEvent.press(screen.getByRole('button', { name: 'Join CS 336' }));await act(async () => {});
+    await open();fireEvent.press(screen.getByRole('button', { name: 'Join CS 336 for CS336-A FA26' }));await act(async () => {});
     expect(screen.getByRole('alert')).toHaveTextContent('Could not join this course.');
     expect(screen.getByTestId('semester-courses')).not.toHaveTextContent('c3');
     expect(screen.getByTestId('calendar-next')).toBeDisabled();
-    fireEvent.press(screen.getByRole('button', { name: 'Join CS 336' }));await act(async () => {});
+    fireEvent.press(screen.getByRole('button', { name: 'Join CS 336 for CS336-A FA26' }));await act(async () => {});
     next();await pressAdd();expect(add.mock.calls[0][0][0].courseId).toBe('c3');
   });
   it('prevents duplicate joins, and going on, while the course is being saved', async () => {
     let resolve!: (value: typeof course) => void;enroll.mockReturnValue(new Promise(r => { resolve=r; }));
-    await open();await chooseCatalog();const join=screen.getByRole('button', { name: 'Join CS 336' });
+    await open();const join=screen.getByRole('button', { name: 'Join CS 336 for CS336-A FA26' });
     fireEvent.press(join);fireEvent.press(join);expect(enroll).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('calendar-next')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Skip CS336-A FA26 for this import' })).toBeDisabled();
@@ -144,6 +145,6 @@ describe('#263 Moodle course groups', () => {
     await open({ ...result, proposals: [{ ...result.proposals[0], title:'Midterm',dueWeek:6 }] });
     press('Use another course for CS336-A FA26');press('Put CS336-A FA26 in MATH 251');next();
     press('MATH 251, 1 assignment, 1 to check');
-    expect(screen.getByTestId('import-duplicate')).toHaveTextContent(/^Already in your semester: Midterm, week 6 in MATH 251./);
+    expect(screen.getByTestId('draft-duplicate-hint-0')).toHaveTextContent(/^Already in your semester: Midterm, week 6 in MATH 251./);
   });
 });
