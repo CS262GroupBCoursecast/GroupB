@@ -191,12 +191,24 @@ export default function SettingsScreen() {
           </View>
         )}
         {savedHours && <View style={styles.saved}><SavedNote testID="settings-hours-saved" /></View>}
+      </SettingsGroup>
+      {problem !== null && (
+        <Text testID="settings-problem" accessibilityLiveRegion="polite" style={styles.problem}>{problem}</Text>
+      )}
 
+      <SettingsSection title="Help" />
+      <SettingsGroup>
+        <HelpButton />
+      </SettingsGroup>
+
+      <SettingsSection title="When this semester ends" />
+      <SettingsGroup>
         <SettingsRow
           testID="settings-new-semester"
           icon="refresh-outline"
+          warning
           title="Start a new semester"
-          sub="Clear this semester and choose a new start date"
+          sub="Clears your courses and assignments"
           expanded={open === 'new'}
           onPress={() => toggle('new')}
         />
@@ -206,14 +218,6 @@ export default function SettingsScreen() {
             onComplete={() => router.replace({ pathname: '/welcome', params: { newSemester: '1' } })}
           />
         )}
-      </SettingsGroup>
-      {problem !== null && (
-        <Text testID="settings-problem" accessibilityLiveRegion="polite" style={styles.problem}>{problem}</Text>
-      )}
-
-      <SettingsSection title="Help" />
-      <SettingsGroup>
-        <HelpButton />
       </SettingsGroup>
 
       {session !== null && (
