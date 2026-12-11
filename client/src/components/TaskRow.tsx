@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { categoryOf } from '../lib/categories';
 import { Task } from '../lib/types';
 import { hoursLabel } from '../lib/workload';
 import { lightTheme, Theme, useStyles, useTheme } from '../theme';
@@ -90,7 +91,7 @@ export function TaskRow({
           onPress={onOpen}
           style={styles.openTop}
         >
-          <CategoryTile category={task.category} />
+          <CategoryTile category={categoryOf(task)} />
 
           <View style={styles.main}>
             <View style={styles.titleRow}>

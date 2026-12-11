@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { BusyLabel } from '../../components/Busy';
 import { CategoryTile } from '../../components/CategoryTile';
 import { HoursReview } from '../../components/HoursReview';
-import { CATEGORY_INFO, inferCategory } from '../../lib/categories';
+import { CATEGORY_INFO, categoryOf } from '../../lib/categories';
 import { MAX_ESTIMATE_HOURS } from '../../lib/estimate';
 import { checkDescriptionEdit, checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
 import { afterSemester, Task, weeksIn } from '../../lib/types';
@@ -136,7 +136,7 @@ export default function TaskDetailScreen() {
   }
 
   const course = semester.courses.find((c) => c.id === task.courseId);
-  const category = task.category ?? inferCategory(task.title);
+  const category = categoryOf(task);
   const kind = category === undefined
   ? undefined
   : CATEGORY_INFO[category].label;
