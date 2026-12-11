@@ -72,7 +72,7 @@ export default function CoursesScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
         <ScreenHeader
-          eyebrow={`${semester.courses.length} courses · ${semester.label}`}
+          eyebrow={`${semester.courses.length} ${semester.courses.length === 1 ? 'course' : 'courses'} · ${semester.label}`}
           title="Courses"
           week={semester.currentWeek}
           weeks={weeksIn(semester)}
