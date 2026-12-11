@@ -149,7 +149,8 @@ describe('US-30: fix or remove the assignments found before they are added', () 
 
     expect(taskCount()).toBe(count + 2);
     expect(week4Hours()).toBe(hours + 3);
-    expect(screen.getByText('Added 2 assignments to CS 262.')).toBeTruthy();
+    expect(screen.getByRole('header', { name: '2 assignments added' })).toBeTruthy();
+    expect(screen.getByTestId('syllabus-added-location')).toHaveTextContent(/To CS 262/);
   });
 
   it("shows the server's message and adds nothing when saving fails", async () => {
