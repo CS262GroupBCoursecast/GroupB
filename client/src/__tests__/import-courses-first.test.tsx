@@ -216,3 +216,16 @@ describe('a long import', () => {
     expect(screen.getAllByTestId(/^import-row-\d+$/)).toHaveLength(24);
   });
 });
+
+describe('hours in the compact rows', () => {
+  it('names the unit beside every hours box, filled or empty, and keeps the label', async () => {
+    await open();
+    settle();
+    next();
+    press('CS 262, 3 assignments');
+    fireEvent.changeText(screen.getByTestId('draft-hours-0'), '3');
+    expect(screen.getByTestId('draft-hours-unit-0', { includeHiddenElements: true })).toHaveTextContent('h');
+    expect(screen.getByTestId('draft-hours-unit-1', { includeHiddenElements: true })).toHaveTextContent('h');
+    expect(screen.getByTestId('draft-hours-0').props.accessibilityLabel).toBe('Estimated hours of assignment 1');
+  });
+});

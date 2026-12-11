@@ -140,9 +140,14 @@ function Rows({ rows, disabled, onEdit, onRemove, onKeep }: {
                   style={[styles.weekBox, row.draft.week.trim() === '' && styles.boxNeeded]} />
               </View>
             </View>
-            <TextInput testID={`draft-hours-${row.index}`} accessibilityLabel={`Estimated hours of assignment ${row.index + 1}`}
-              editable={!disabled} value={row.draft.hours} onChangeText={(value) => onEdit(row.id, 'hours', value)}
-              placeholder="- h" placeholderTextColor={theme.faint} keyboardType="decimal-pad" style={styles.hours} />
+            {/* The unit beside the box, filled or empty, so "3" reads as 3 hours. The label already says it. */}
+            <View style={styles.hoursRow}>
+              <TextInput testID={`draft-hours-${row.index}`} accessibilityLabel={`Estimated hours of assignment ${row.index + 1}`}
+                editable={!disabled} value={row.draft.hours} onChangeText={(value) => onEdit(row.id, 'hours', value)}
+                placeholder="-" placeholderTextColor={theme.faint} keyboardType="decimal-pad" style={styles.hours} />
+              <Text testID={`draft-hours-unit-${row.index}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                style={styles.unit}>h</Text>
+            </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${row.draft.title || `assignment ${row.index + 1}`}`}
               accessibilityState={{ disabled }} disabled={disabled} onPress={() => onRemove(row.id)} style={styles.remove}>
               <Ionicons name="close" size={20} color={theme.muted} />
@@ -248,6 +253,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
     color: theme.ink,
     backgroundColor: theme.bg,
   },
+  hoursRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  unit: { fontSize: 13, fontWeight: '600', color: theme.muted },
   remove: { ...theme.touchTarget, alignItems: 'center' },
   error: { fontSize: 12, fontWeight: '600', color: theme.heavy, paddingHorizontal: 14, paddingBottom: 8 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: theme.rule },

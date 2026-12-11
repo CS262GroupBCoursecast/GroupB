@@ -141,3 +141,26 @@ test('each result has a visible Join button and the joined course is visibly sel
   expect(screen.getByRole('button', { name: 'Choose CS 336' })).toHaveProp('accessibilityState', { selected: true });
   expect(screen.getByRole('button', { name: 'Choose CS 336' })).toHaveProp('aria-pressed', true);
 });
+test('Add another syllabus shows the normal screen, without the first-course steps or the old added note (#318)', async () => {
+  open(); await search(); await press('Join CS 336');
+  await importSyllabus();
+  await press('Add another syllabus');
+  expect(screen.queryByRole('header', { name: 'Step 2 of 2: Its syllabus' })).toBeNull();
+  expect(screen.queryByText('CS 336 added to your semester.')).toBeNull();
+  expect(screen.getByLabelText('Choose CS 336')).toBeTruthy();
+  expect(screen.getByTestId('syllabus-input')).toBeTruthy();
+});
+test('removing the first course joined by mistake also clears its steps and added note (#318)', async () => {
+  const cs262 = { id: 'cs262', code: 'CS 262', name: 'Software Engineering', attendance: null };
+  jest.mocked(searchCatalog).mockImplementation(async (q: string) =>
+    q === 'CS 262' ? [{ ...cs262, enrolled: false }] : [{ ...course, enrolled: false }]);
+  open(); await search(); await press('Join CS 336');
+  jest.mocked(enrollInCourse).mockResolvedValue(cs262);
+  fireEvent.changeText(screen.getByTestId('syllabus-input'), 'CS 262 Software Engineering\nCS 262 notes\nWeek 4: Lab report');
+  await act(async () => { fireEvent.press(screen.getByTestId('syllabus-find')); });
+  await press('Join CS 262');
+  await press('Remove CS 336 from your semester');
+  expect(screen.getByTestId('syllabus-left-note')).toHaveTextContent('CS 336 removed.');
+  expect(screen.queryByRole('header', { name: 'Step 2 of 2: Its syllabus' })).toBeNull();
+  expect(screen.queryByText('CS 336 added to your semester.')).toBeNull();
+});

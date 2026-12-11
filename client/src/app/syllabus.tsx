@@ -39,7 +39,7 @@ import { weeksIn } from '../lib/types';
 export default function SyllabusScreen() {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  const { semester, addTasks: addToSemester, addCourse } = useSemester();
+  const { semester, addTasks: addToSemester, addCourse, removeCourse } = useSemester();
   const router = useRouter();
   const [chosenCourseId, setCourseId] = useState(semester.courses[0]?.id ?? '');
   const [addedCourseCode, setAddedCourseCode] = useState<string | null>(null);
@@ -70,8 +70,14 @@ export default function SyllabusScreen() {
   const named = namedCourse(resultText, semester.courses, courseId);
   const [answeredRun, setAnsweredRun] = useState<number | null>(null);
   const [addingNamed, setAddingNamed] = useState(false);
-  /** Said under the question once it is answered: "CS 262 added to your semester." */
-  const [answerNote, setAnswerNote] = useState<{ run: number; text: string } | null>(null);
+  /**
+   * Said under the question once it is answered: "CS 262 added to your semester."
+   * `left` is the course chosen before, when the answer moved away from it: if
+   * it is still empty it was joined by mistake, and can be removed from here.
+   */
+  const [answerNote, setAnswerNote] = useState<{ run: number; text: string; left?: { id: string; code: string } } | null>(null);
+  const [leftNote, setLeftNote] = useState<{ run: number; text: string; problem: boolean } | null>(null);
+  const [removingLeft, setRemovingLeft] = useState(false);
   const [joining, setJoining] = useState(false);
   const [joinProblem, setJoinProblem] = useState<string | null>(null);
   // The one catalog course with the named code, so the question can say Join and join in one tap.
@@ -219,10 +225,11 @@ export default function SyllabusScreen() {
   const asking = drafts !== null && drafts.length > 0 && named !== null && answeredRun !== resultRun;
 
   /** #318: the answer to "Which course is this syllabus for?": same assignments, this course. */
-  const answerCourse = (id: string, note: string) => {
+  const answerCourse = (id: string, note: string, movedFrom?: { id: string; code: string }) => {
     setCourseId(id);
     setAnsweredRun(resultRun);
-    setAnswerNote({ run: resultRun, text: note });
+    setAnswerNote({ run: resultRun, text: note, left: movedFrom && movedFrom.id !== id ? movedFrom : undefined });
+    setLeftNote(null);
     setAddingNamed(false);
     setJoinProblem(null);
     setErrors([]);
@@ -236,11 +243,36 @@ export default function SyllabusScreen() {
     try {
       const joined = await joinCatalogCourse(catalogMatch);
       addCourse(joined);
-      answerCourse(joined.id, `${joined.code} added to your semester.`);
+      answerCourse(joined.id, `${joined.code} added to your semester.`, chosenBefore());
     } catch (error) {
       setJoinProblem((error as Error).message);
     } finally {
       setJoining(false);
+    }
+  };
+
+  /** The course chosen when the question was asked, for answers that move away from it. */
+  const chosenBefore = () => (course ? { id: course.id, code: course.code } : undefined);
+
+  // #318: a course the answer moved away from, still in the semester and still
+  // empty, so removing it loses nothing. Never offered once it has any work.
+  const leftover = answerNote !== null && answerNote.run === resultRun && answerNote.left !== undefined
+    && semester.courses.some((c) => c.id === answerNote.left?.id)
+    && !semester.tasks.some((t) => t.courseId === answerNote.left?.id)
+    ? answerNote.left : null;
+
+  const removeLeftover = async () => {
+    if (leftover === null || removingLeft) return;
+    setRemovingLeft(true);
+    try {
+      await removeCourse(leftover.id);
+      setLeftNote({ run: resultRun, text: `${leftover.code} removed.`, problem: false });
+      // The first-course steps were about this course; with it gone they would contradict the note.
+      if (addedCourseCode === leftover.code) setAddedCourseCode(null);
+    } catch {
+      setLeftNote({ run: resultRun, text: `Could not remove ${leftover.code}. It is still in your semester.`, problem: true });
+    } finally {
+      setRemovingLeft(false);
     }
   };
 
@@ -310,6 +342,8 @@ export default function SyllabusScreen() {
   const addAnother = () => {
     startRun();
     setAdded(null);
+    // #318: the first-course steps and their "added" note belong to that first syllabus only.
+    setAddedCourseCode(null);
     setInputError(null);
     setPdfError(null);
     setStatus(null);
@@ -492,7 +526,7 @@ export default function SyllabusScreen() {
               <View style={styles.questionButtons}>
                 {named.courseId !== null ? (
                   <Pressable accessibilityRole="button" style={styles.questionMain}
-                    onPress={() => answerCourse(named.courseId ?? courseId, `These assignments go in ${named.code}.`)}>
+                    onPress={() => answerCourse(named.courseId ?? courseId, `These assignments go in ${named.code}.`, chosenBefore())}>
                     <Text style={styles.questionMainText}>{`Use ${named.code}`}</Text>
                   </Pressable>
                 ) : catalogMatch !== null ? (
@@ -519,7 +553,7 @@ export default function SyllabusScreen() {
               {addingNamed && (
                 <CoursePicker initialQuery={named.code} onAdded={(addedCourse) => {
                   addCourse(addedCourse);
-                  answerCourse(addedCourse.id, `${addedCourse.code} added to your semester.`);
+                  answerCourse(addedCourse.id, `${addedCourse.code} added to your semester.`, chosenBefore());
                 }} />
               )}
             </View>
@@ -531,6 +565,23 @@ export default function SyllabusScreen() {
                 <View style={styles.courseConfirmation}>
                   <Ionicons name="checkmark-circle" size={20} color={theme.calm} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
                   <Text testID="syllabus-course-answer" accessibilityLiveRegion="polite" style={styles.confirmationText}>{answerNote.text}</Text>
+                </View>
+              )}
+              {leftover !== null && (leftNote === null || leftNote.run !== resultRun || leftNote.problem) && (
+                <View testID="syllabus-remove-left" style={styles.leftOffer}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ busy: removingLeft, disabled: removingLeft }}
+                    disabled={removingLeft} onPress={() => void removeLeftover()} style={styles.leftButton}>
+                    <BusyLabel busy={removingLeft} label={`Remove ${leftover.code} from your semester`} busyLabel="Removing…"
+                      style={styles.leftButtonText} />
+                  </Pressable>
+                  <Text style={styles.faint}>It has no assignments yet.</Text>
+                </View>
+              )}
+              {leftNote !== null && leftNote.run === resultRun && (
+                <View style={[styles.courseConfirmation, leftNote.problem && styles.leftProblem]}>
+                  <Ionicons name={leftNote.problem ? 'alert-circle' : 'checkmark-circle'} size={20}
+                    color={leftNote.problem ? theme.heavy : theme.calm} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+                  <Text testID="syllabus-left-note" accessibilityLiveRegion="polite" style={styles.confirmationText}>{leftNote.text}</Text>
                 </View>
               )}
 
@@ -704,6 +755,11 @@ function UnreadLines({ lines, initiallyOpen }: { lines: string[]; initiallyOpen:
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
   modeLink: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  // #318: removing a course joined by mistake, a quiet action under the confirmation.
+  leftOffer: { gap: 2, paddingHorizontal: theme.space.sm },
+  leftButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  leftButtonText: { color: theme.accent, fontSize: 14, fontWeight: '700' },
+  leftProblem: { backgroundColor: theme.accentSoft },
   modeLinkText: { color: theme.accent, fontSize: 14, fontWeight: '700' },
   // #318: which course a syllabus is for, asked before its assignments.
   question: {
