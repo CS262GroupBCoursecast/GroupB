@@ -1,6 +1,6 @@
 -- Crunch Week database schema (Supabase 3/7).
 --
--- Creates the tables from docs/DATABASE_DESIGN.md (the four live tables, Better
+-- Creates the tables from docs/design/DATABASE_DESIGN.md (the four live tables, Better
 -- Auth's four login tables, enrollments, and the course tables for the AI
 -- screens), with their keys and rules. Run it once on an empty project in the Supabase SQL editor, then run
 -- seed.sql. To start over, run reset.sql first. See server/README.md.
@@ -92,7 +92,7 @@ alter sequence review_id_seq owned by reviews.id;  -- dropped with the table
 create index reviews_course_id_idx on reviews (course_id);  -- GET /courses/:id/reviews
 
 -- ---------------------------------------------------------------------------
--- Better Auth's tables (US-20, US-21; docs/LOGIN_DESIGN.md). Better Auth keeps
+-- Better Auth's tables (US-20, US-21; docs/design/LOGIN_DESIGN.md). Better Auth keeps
 -- accounts and sessions here, with its own column names (camelCase, so they
 -- are quoted). Its "user" table is our table of students: there is only one
 -- table of users. Ids are text, like our other ids.

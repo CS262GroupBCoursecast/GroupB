@@ -324,7 +324,7 @@ FOREIGN KEY (course_id) REFERENCES courses (id) ON DELETE RESTRICT
 
 Login (US-20, US-21) uses [Better Auth](https://www.better-auth.com), which
 keeps its accounts and sessions in four tables. The design of login is in
-`docs/LOGIN_DESIGN.md`. Their columns are Better Auth's own, in its camelCase
+`docs/design/LOGIN_DESIGN.md`. Their columns are Better Auth's own, in its camelCase
 names (so they are quoted in SQL), exactly as its command line tool writes
 them. Better Auth's `user` table **is** our table of students: there is only one
 table of users, and every other table points at `"user"."id"`. Ids are `TEXT`,
@@ -495,7 +495,7 @@ not send them yet. They are listed so the team knows they are deferred, not
 forgotten.
 
 - **Email check and forgot-password**: not this sprint (see
-  `docs/LOGIN_DESIGN.md`). The `"verification"` table is ready for them.
+  `docs/design/LOGIN_DESIGN.md`). The `"verification"` table is ready for them.
 - **Syllabus text, grade weights and course policies**: shown on the syllabus
   screen but not saved (their tables were removed in the project audit; see
   section 3.7). Neither is the PDF itself.

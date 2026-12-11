@@ -71,7 +71,7 @@ export function startDateSummary(date: string, today: Date, semesterWeeks: numbe
  * the student sets aside each week, and adding a course (their first, if they
  * have none) and its syllabus. Skip leaves at any step except the start date
  * right after sign-up, where the week cannot be worked out without it. The
- * words are the ones agreed in US-43 (docs/UI_DESIGN.md, "Words we use"):
+ * words are the ones agreed in US-43 (docs/design/UI_DESIGN.md, "Words we use"):
  * allocated time, heavy week.
  *
  * #307: Back goes to the step before, keeping what was entered; a progress

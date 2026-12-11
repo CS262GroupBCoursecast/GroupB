@@ -4,7 +4,7 @@ import { resetDb } from '../data/db';
 
 /**
  * US-21: login on the server (#44). The routes and answers are the contract
- * in docs/LOGIN_DESIGN.md, which the phone half (#43) is built against.
+ * in docs/design/LOGIN_DESIGN.md, which the phone half (#43) is built against.
  * Accounts are kept in memory here, since tests have no DATABASE_URL.
  */
 

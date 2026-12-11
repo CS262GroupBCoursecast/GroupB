@@ -2,7 +2,7 @@
 
 Read this once, top to bottom, and you will know the whole prototype. That is the goal — every one of us has to be able to explain any file in here.
 
-For *what* we are building and why, see [DESIGN.md](DESIGN.md). This document is only about the code.
+For *what* we are building and why, see [PRODUCT_DESIGN.md](design/PRODUCT_DESIGN.md). This document is only about the code.
 
 ---
 
@@ -45,7 +45,7 @@ Restart with `npx expo start -c` after changing it, because Expo copies `EXPO_PU
 
 If the server cannot be reached, the app shows an error screen with the address it tried and a **Try again** button.
 
-Signing in needs an account on that server (US-20). Tap **New here? Create an account** on Log in to make one. How the phone and the server agree on signing in is in [LOGIN_DESIGN.md](LOGIN_DESIGN.md).
+Signing in needs an account on that server (US-20). Tap **New here? Create an account** on Log in to make one. How the phone and the server agree on signing in is in [LOGIN_DESIGN.md](design/LOGIN_DESIGN.md).
 
 ### Without the server
 
@@ -211,7 +211,7 @@ Every request goes through one helper, `send`, which adds the session (US-20) an
 
 ### `src/lib/auth.ts`, `src/lib/auth-client.ts`
 
-Signing in (US-20), as [LOGIN_DESIGN.md](LOGIN_DESIGN.md) sets out. `auth.ts` holds the rules and does not import Better Auth, so they are tested without a phone or a server. An `Auth` can sign in, sign up, log out, say what each request should carry, and (optionally) `restore` a session kept from last time. There are three:
+Signing in (US-20), as [LOGIN_DESIGN.md](design/LOGIN_DESIGN.md) sets out. `auth.ts` holds the rules and does not import Better Auth, so they are tested without a phone or a server. An `Auth` can sign in, sign up, log out, say what each request should carry, and (optionally) `restore` a session kept from last time. There are three:
 
 - `createServerAuth(client, ...)` uses Better Auth's client. A login refusal with 401 or Better Auth's invalid-email-or-password message/code uses "That email and password don't match. Check your email for typos, or create an account." Sign-up refusals and other errors keep the server's own message, with the existing fallback for a missing message, and no connection says `Could not reach the server at <address>. Check your connection and try again.` When the app opens with no connection but a saved session, the student stays signed in; if that session has ended, the first request answers 401 and sends them back to Log in. Log out never fails on the phone: Better Auth's Expo plugin wipes the saved session before it even sends the request.
 - `localAuth` is sample-data mode: any email and password, nothing kept.
@@ -365,7 +365,7 @@ US-49 (#165), updated for #263. Events from the saved Moodle calendar are review
 
 **Skip this course for this import** excludes all its pending events, without enrolling or importing them. **Undo skip** restores edited drafts in their original order. This choice belongs to the current review; it does not permanently mute future Moodle events. Removing a single event with its card's Remove is different: that event is still sent as skipped and not offered again (#254). No task is imported until **Add to semester**. Calendar events carry no hours, so estimates are optional. Existing outside-semester/imported-event summaries, description enrichment, deadline changes and all-or-nothing task validation keep their behavior. Course creation/enrollment is separate from task import and is saved when the student confirms Join or Save course.
 
-<img src="ui/screenshots/263-calendar-courses.png" alt="Moodle review with a single course choice for the two CS336 assignments, an add-course action and a skip-course action" width="200">
+<img src="design/ui/screenshots/263-calendar-courses.png" alt="Moodle review with a single course choice for the two CS336 assignments, an add-course action and a skip-course action" width="200">
 
 ### `src/components/CoursePicker.tsx`, `src/components/CalendarCourseGroup.tsx`, `src/lib/calendar-courses.ts`
 
@@ -377,23 +377,23 @@ US-49 (#165), updated for #263. Events from the saved Moodle calendar are review
 
 US-50 (#166). "Changes in Moodle", at the top of the calendar screen: "Prototype demo moved from week 4 to week 5." or "Problem set 2 (week 5) is no longer in your Moodle calendar.", each with **Move to week 5** or **Remove it**, and **Keep mine**; **Accept all** when there is more than one. It calls `settleCalendarChanges`, then the store's `replaceTasks` and `removeTasks` (new) so the forecast follows. If saving fails, the change stays and the screen says nothing changed.
 
-<img src="ui/screenshots/166-calendar-changes.png" alt="Changes in Moodle: Prototype demo moved from week 4 to week 5 with Move to week 5 and Keep mine; Problem set 2 no longer in the calendar with Remove it and Keep mine; Accept all 2" width="200">
+<img src="design/ui/screenshots/166-calendar-changes.png" alt="Changes in Moodle: Prototype demo moved from week 4 to week 5 with Move to week 5 and Keep mine; Problem set 2 no longer in the calendar with Remove it and Keep mine; Accept all 2" width="200">
 
 ### `src/components/CalendarLinkCard.tsx`
 
 US-48 (#164). A "Moodle calendar" card on the Courses tab, shown only when the semester comes from the server. Before a link is saved, it says where to find it in Moodle (Calendar, Export calendar, Get calendar URL) and offers a box and **Save** ("Checking…" while the server fetches it). The server's reason shows under the box when it refuses. Once saved, the box empties and the card says "Connected · saved Nov 16", with **Review calendar events** (opens `app/calendar.tsx`, US-49) and **Replace link**: the link holds a private token, so the phone never shows it again.
 
-<img src="ui/screenshots/164-calendar-link.png" alt="The Moodle calendar card on Courses, refusing a link from another site: The link must be a calendar link from moodle.calvin.edu." width="200">
+<img src="design/ui/screenshots/164-calendar-link.png" alt="The Moodle calendar card on Courses, refusing a link from another site: The link must be a calendar link from moodle.calvin.edu." width="200">
 
 ### `src/components/ReminderCard.tsx`
 
-#156, AI screen 3 (`docs/ui/ai-screens.html`). A reminder at the top of Forecast: the course and assignment ("MATH 251 · Problem set 1"), one line with one action and one number ("Finish it this week: 3 hours, due week 3."), and "1 of 2 today", so the daily limit is visible rather than trusted. **Open This week** goes there; **Dismiss** closes it. The mockup draws a phone notification; the app has no notifications yet, so this first version shows the same content as a card. The server decides when there is one; the card only shows it.
+#156, AI screen 3 (`docs/design/ui/ai-screens.html`). A reminder at the top of Forecast: the course and assignment ("MATH 251 · Problem set 1"), one line with one action and one number ("Finish it this week: 3 hours, due week 3."), and "1 of 2 today", so the daily limit is visible rather than trusted. **Open This week** goes there; **Dismiss** closes it. The mockup draws a phone notification; the app has no notifications yet, so this first version shows the same content as a card. The server decides when there is one; the card only shows it.
 
-<img src="ui/screenshots/156-reminder.png" alt="Forecast with a reminder card at the top: MATH 251, Problem set 1, Finish it this week: 3 hours, due week 3, 1 of 2 today, Open This week and Dismiss" width="200">
+<img src="design/ui/screenshots/156-reminder.png" alt="Forecast with a reminder card at the top: MATH 251, Problem set 1, Finish it this week: 3 hours, due week 3, 1 of 2 today, Open This week and Dismiss" width="200">
 
 ### `src/components/CheckinCard.tsx`
 
-#155, AI screen 2 (`docs/ui/ai-screens.html`). One question on the Forecast tab, "Is CS 262 still on schedule?", with the AI's one-line reason, and two buttons. **Yes, still accurate** saves the answer. **Something changed** turns the card into a week box and an hours box for each of the course's open tasks, filled in with what the app has now. **Save** checks every row with `checkDraft` (the US-30 check) and sends only the rows that changed, and the forecast redraws from the saved tasks. **None of these** saves that answer. The card hides once the server has the answer, and stays with the server's message if saving fails.
+#155, AI screen 2 (`docs/design/ui/ai-screens.html`). One question on the Forecast tab, "Is CS 262 still on schedule?", with the AI's one-line reason, and two buttons. **Yes, still accurate** saves the answer. **Something changed** turns the card into a week box and an hours box for each of the course's open tasks, filled in with what the app has now. **Save** checks every row with `checkDraft` (the US-30 check) and sends only the rows that changed, and the forecast redraws from the saved tasks. **None of these** saves that answer. The card hides once the server has the answer, and stays with the server's message if saving fails.
 
 
 ### `src/lib/course-label.ts`
@@ -644,7 +644,7 @@ Limits that code checks, shared by the routes and matching the database's `CHECK
 
 ### `server/src/auth.ts`
 
-Login on the server (US-21), with [Better Auth](https://better-auth.com). `docs/LOGIN_DESIGN.md` is the contract with the phone half (#43). Students sign up and sign in with an email and a password, and get a session cookie that lasts 30 days, pushed back each day the app is used.
+Login on the server (US-21), with [Better Auth](https://better-auth.com). `docs/design/LOGIN_DESIGN.md` is the contract with the phone half (#43). Students sign up and sign in with an email and a password, and get a session cookie that lasts 30 days, pushed back each day the app is used.
 
 - **Where accounts are kept.** With `DATABASE_URL` (Supabase's Postgres) they are saved in Better Auth's four tables (#127). Without it they live in memory, so the server and the tests run with no setup; they disappear on restart. Same idea as `create-store.ts`.
 - **Settings.** `setting(name, devDefault)` reads `DATABASE_URL`, `BETTER_AUTH_URL` and `CLIENT_ORIGIN`. Outside production a missing or empty one uses its development default. With `NODE_ENV=production` it stops the server at startup instead, so production never quietly keeps accounts in memory or thinks it lives at `localhost`. Better Auth does the same for `BETTER_AUTH_SECRET` itself. Tests: `production-settings.test.ts`.
@@ -689,7 +689,7 @@ The database setup scripts are located in `server/db/`:
 - `server/db/migration_course_catalog.sql`: backfills normalized course keys, enforces uniqueness, and adds literal catalog search plus transactional create-and-enroll. Existing migrations stay unchanged.
 - `server/db/migration_own_semester.sql`: adds private task ownership and weekly capacity, removes ownerless sample tasks, and creates the atomic sample-copy function.
 - `server/db/reset.sql`: resets the database for a fresh setup.
-- `server/db/migration_144_course_tables.sql`: adds the course tables for the AI screens (#144) to a database that already has data. `docs/DATABASE_DESIGN.md` section 3.7 describes them.
+- `server/db/migration_144_course_tables.sql`: adds the course tables for the AI screens (#144) to a database that already has data. `docs/design/DATABASE_DESIGN.md` section 3.7 describes them.
 
 `server/src/__tests__/sql-files.test.ts` keeps these files in agreement, since CI cannot run Postgres: `schema.sql` must define each new table exactly as the migration does, `reset.sql` must drop every table in a safe order, and every table and column the Supabase store uses must exist.
 
@@ -860,6 +860,6 @@ The server now supports Supabase as its persistent database through the Data Acc
 
 Email and password are the only way to sign in: no email check and no forgotten-password link this sprint, as LOGIN_DESIGN.md decides. No model. The syllabus scanner in `lib/inputs.ts` reads text in one fixed format, and the server can pull that text out of a PDF, but no screen uses either yet, and photos and scanned PDFs are not read at all. No real dates: weeks are integers 1–15, which removes an entire category of bug from a prototype.
 
-No running grades. That needs the student to enter every score, which is the least reliable input available to us. DESIGN.md section 3 has the argument.
+No running grades. That needs the student to enter every score, which is the least reliable input available to us. PRODUCT_DESIGN.md section 3 has the argument.
 
 The 28 course-catalog route tests and 7 Supabase request tests cover search, joining and creation. The course-catalog route tests exercise normalized spellings, name search, enrollment flags and isolation, explicit idempotent joining, new creation, duplicate409 with no enrollment, simultaneous creates, readable-ID collisions, ten-result ranking, input boundaries and session requirements. supabase-course-catalog.test.ts checks actual outgoing request shapes with a local fetch stand-in, including literal parameter data, idempotent upsert and one transactional create call. sql-files.test.ts checks schema/migration agreement, uniqueness handling and private function permissions. These checks do not execute a hosted PostgreSQL migration.

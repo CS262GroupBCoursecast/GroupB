@@ -127,14 +127,14 @@
 <h1>Crunch Week: the AI screens</h1>
 <p class="lead">
   Three screens for what the model does, before any of it is built (issue #123). The rule from
-  <b>docs/DESIGN.md</b> section 1 holds everywhere on this page: <b>the model never produces a number. It decides
+  <b>docs/design/PRODUCT_DESIGN.md</b> section 1 holds everywhere on this page: <b>the model never produces a number. It decides
   what to ask, when to ask, and in what shape. Code decides what is true.</b> So on every screen below, the model
   chose a question or a set of fields &mdash; and every hour, date, percentage and grade came out of a tested
   function. Nothing here is a chat box: the model renders structured fields, and the student confirms or fixes them.
 </p>
 <p class="lead">
   Style is Option A from issue #96 (tabs, one focus per screen), matching
-  <code>docs/ui/layout-proposals.html</code>. Sample data is the app's own (Fall 2026, week 3 of 15, 12 of 15 hours
+  <code>docs/design/ui/layout-proposals.html</code>. Sample data is the app's own (Fall 2026, week 3 of 15, 12 of 15 hours
   this week, the wall at week 6). Mockups, not code.
 </p>
 
@@ -239,7 +239,7 @@
       </ul>
       <h3>Undated lines</h3>
       <ul>
-        <li>"Weekly quizzes" with no dates is the honest limit DESIGN.md section 2 names. The model renders it as a weekly item with blank hours and says so in one line &mdash; it does not invent a date.</li>
+        <li>"Weekly quizzes" with no dates is the honest limit PRODUCT_DESIGN.md section 2 names. The model renders it as a weekly item with blank hours and says so in one line &mdash; it does not invent a date.</li>
       </ul>
       <h3>Build effort</h3>
       <ul>
@@ -456,7 +456,7 @@
 </section>
 
 <p class="lead" style="margin-top:40px;border-top:2px solid var(--rule);padding-top:20px">
-  <b>Not shown, on purpose:</b> a chat box. DESIGN.md section 3 leans against one, and none of these screens needs it &mdash;
+  <b>Not shown, on purpose:</b> a chat box. PRODUCT_DESIGN.md section 3 leans against one, and none of these screens needs it &mdash;
   every interaction above is a field, a tick, or a two-button answer. Running grades are out of scope (input 08 is deferred),
   so no screen here shows a percentage score for the student, only the weights a syllabus states.
 </p>

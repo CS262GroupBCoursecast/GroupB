@@ -1,6 +1,6 @@
 /**
  * Rules that code checks, shared by the routes. The database checks each row
- * against the same limits (docs/DATABASE_DESIGN.md section 5), so a value
+ * against the same limits (docs/design/DATABASE_DESIGN.md section 5), so a value
  * the API accepts can always be saved.
  */
 /** Most hours a week a student can say they have. Same as the client's MAX_WEEKLY_HOURS. */
