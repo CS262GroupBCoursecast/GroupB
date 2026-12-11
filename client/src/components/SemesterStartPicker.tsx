@@ -34,8 +34,12 @@ function selectedDay(date: Date): string {
  * (SemesterStartPicker.web.tsx).
  *
  * #307: the date sits in one field with a calendar icon. Tapping it opens the
- * picker: a calendar on iOS, the system dialog on Android. Picking a day
- * closes it again.
+ * picker: a calendar on iOS, the system dialog on Android.
+ *
+ * Usability test 2: the iOS calendar's year wheel picks a year as soon as it
+ * scrolls, and closing on every change hid that, so a tester ended up in the
+ * wrong year. On iOS the calendar now stays open, with the full date showing
+ * in the field above it, until Done. Android's dialog closes itself.
  */
 export function SemesterStartPicker({
   value,
@@ -51,8 +55,9 @@ export function SemesterStartPicker({
     ? current.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
     : 'Choose a date';
 
+  const ios = Platform.OS === 'ios';
   const handle = (event: DateTimePickerEvent, date?: Date) => {
-    setOpen(false);
+    if (!ios) setOpen(false);
     if (event.type === 'set' && date) onChange(selectedDay(date));
   };
 
@@ -80,11 +85,22 @@ export function SemesterStartPicker({
           testID={testID}
           value={current ?? new Date()}
           mode="date"
-          display={Platform.OS === 'ios' ? 'inline' : 'default'}
+          display={ios ? 'inline' : 'default'}
           accentColor={theme.accent}
           themeVariant={theme.dark ? 'dark' : 'light'}
           onChange={handle}
         />
+      )}
+      {open && ios && (
+        <Pressable
+          testID={`${testID}-done`}
+          accessibilityRole="button"
+          accessibilityLabel="Done choosing the date"
+          onPress={() => setOpen(false)}
+          style={styles.done}
+        >
+          <Text style={styles.doneText}>Done</Text>
+        </Pressable>
       )}
     </View>
   );

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CourseSpikeSummary } from '../lib/difficulty';
+import { courseName } from '../lib/course-label';
 import { Course, Semester, weeksIn } from '../lib/types';
 import { hoursLabel, weeklyLoad } from '../lib/workload';
 import { Theme, useStyles, useTheme } from '../theme';
@@ -44,12 +45,12 @@ export function CourseCards({ semester, summaries, onRemove }: Props) {
           <View key={course.id} testID={`course-${course.id}`} style={styles.card}>
             <View
               accessible
-              accessibilityLabel={`${course.code} ${course.name}`}
+              accessibilityLabel={[course.code, courseName(course)].filter(Boolean).join(' ')}
               style={styles.top}
             >
               <View style={styles.names}>
                 <Text style={styles.code}>{course.code}</Text>
-                <Text style={styles.name}>{course.name}</Text>
+                {courseName(course) !== null && <Text style={styles.name}>{courseName(course)}</Text>}
               </View>
             </View>
 

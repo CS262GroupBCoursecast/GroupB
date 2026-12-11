@@ -13,7 +13,7 @@ import { theme } from '../theme';
  * #148, the follow-up to US-32: the student sets different hours for one
  * week. Tapping a week's bar on Forecast shows that week's hours under its
  * assignments, with Change. The forecast, the crunch and the notices then
- * use that week's own hours, and "Use my weekly hours" clears them.
+ * use that week's own hours, and "Go back to the hours a week" clears them.
  *
  * wallSemester: 10 hours a week, week 3 now; week 5 has 10h, week 6 18h (the
  * wall), week 7 14h.
@@ -75,18 +75,18 @@ const lineBottom = (week: number) =>
   ).bottom;
 
 describe("a tapped week shows that week's hours", () => {
-  it('says the week uses the weekly number until it has its own', () => {
+  it('says the week uses the hours a week until it has its own', () => {
     renderForecast();
     openWeek(6);
-    expect(screen.getByTestId('own-week-hours')).toHaveTextContent(/You set aside 10 hours in week 6, your weekly number/);
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6: 10 h');
     expect(screen.queryByTestId('own-week-hours-clear')).toBeNull();
   });
 
-  it('says when the week has its own hours, with a way back to the weekly number', () => {
+  it('says when the week has its own hours, with a way back to the hours a week', () => {
     renderForecast({ ...wallSemester, weekHours: [{ week: 6, hours: 25 }] });
     openWeek(6);
-    expect(screen.getByTestId('own-week-hours')).toHaveTextContent(/You set aside 25 hours in week 6, set for this week only/);
-    expect(screen.getByTestId('own-week-hours-clear')).toHaveTextContent(/Use my weekly hours/);
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6 only: 25 h');
+    expect(screen.getByTestId('own-week-hours-clear')).toHaveTextContent('Go back to 10 hours a week');
   });
 
   it('starts the box at the hours the week has now', () => {
@@ -105,18 +105,18 @@ describe('setting one week its own hours', () => {
     openWeek(6);
     await changeTo('20');
 
-    expect(screen.getByTestId('own-week-hours')).toHaveTextContent(/You set aside 20 hours in week 6, set for this week only/);
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6 only: 20 h');
     expect(screen.getByLabelText('Next heavy week: week 7')).toBeTruthy();
   });
 
-  it('changes that week only, not the weekly number', async () => {
+  it('changes that week only, not the hours a week', async () => {
     renderForecast();
     openWeek(6);
     await changeTo('20');
-    expect(screen.getByText('Dashed line is your 10 hours a week')).toBeTruthy();
+    expect(screen.getByText('Dashed line: 10 hours a week, for every week')).toBeTruthy();
     openWeek(6); // close it
     openWeek(5);
-    expect(screen.getByTestId('own-week-hours')).toHaveTextContent(/You set aside 10 hours in week 5, your weekly number/);
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 5: 10 h');
   });
 
   it('steps the dashed line at that week', async () => {
@@ -175,11 +175,11 @@ describe('setting one week its own hours', () => {
     expect(screen.getByLabelText('Next heavy week: week 6')).toBeTruthy();
   });
 
-  it('typing the weekly number leaves the week without hours of its own', async () => {
+  it('typing the hours a week leaves the week without hours of its own', async () => {
     renderForecast({ ...wallSemester, weekHours: [{ week: 6, hours: 25 }] });
     openWeek(6);
     await changeTo('10');
-    expect(screen.getByTestId('own-week-hours')).toHaveTextContent(/your weekly number/);
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6: 10 h');
   });
 
   it('Cancel changes nothing', () => {
@@ -188,18 +188,18 @@ describe('setting one week its own hours', () => {
     fireEvent.press(screen.getByTestId('own-week-hours-change'));
     fireEvent.changeText(screen.getByTestId('own-week-hours-input'), '30');
     fireEvent.press(screen.getByTestId('own-week-hours-cancel'));
-    expect(screen.getByTestId('own-week-hours')).toHaveTextContent(/You set aside 10 hours in week 6/);
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6: 10 h');
   });
 });
 
-describe('going back to the weekly number', () => {
-  it('Use my weekly hours clears the week, and the wall comes back', async () => {
+describe('going back to the hours a week', () => {
+  it('Go back to the hours a week clears the week, and the wall comes back', async () => {
     renderForecast({ ...wallSemester, weekHours: [{ week: 6, hours: 25 }] });
     expect(screen.getByLabelText('Next heavy week: week 7')).toBeTruthy();
     openWeek(6);
     fireEvent.press(screen.getByTestId('own-week-hours-clear'));
     await act(async () => {});
-    expect(screen.getByTestId('own-week-hours')).toHaveTextContent(/your weekly number/);
+    expect(screen.getByTestId('own-week-hours-chip')).toHaveTextContent('Week 6: 10 h');
     expect(screen.getByLabelText('Next heavy week: week 6')).toBeTruthy();
   });
 });
@@ -211,18 +211,18 @@ describe('saving on the server', () => {
     openWeek(6);
     await changeTo('20');
 
-    expect(await screen.findByText(/set for this week only/)).toBeTruthy();
+    expect(await screen.findByText('Week 6 only: 20 h')).toBeTruthy();
     expect(mockSaveWeekHours).toHaveBeenCalledWith(6, 20);
     expect(screen.getByLabelText('Next heavy week: week 7')).toBeTruthy();
   });
 
-  it('sends null to go back to the weekly number', async () => {
+  it('sends null to go back to the hours a week', async () => {
     mockSaveWeekHours.mockResolvedValue([]);
     await renderForecastFromServer({ ...wallSemester, weekHours: [{ week: 6, hours: 25 }] });
     openWeek(6);
     fireEvent.press(screen.getByTestId('own-week-hours-clear'));
 
-    expect(await screen.findByText(/your weekly number/)).toBeTruthy();
+    expect(await screen.findByText('Week 6: 10 h')).toBeTruthy();
     expect(mockSaveWeekHours).toHaveBeenCalledWith(6, null);
   });
 

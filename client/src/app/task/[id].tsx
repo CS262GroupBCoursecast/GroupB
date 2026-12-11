@@ -1,13 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BusyLabel } from '../../components/Busy';
 import { CategoryTile } from '../../components/CategoryTile';
 import { HoursReview } from '../../components/HoursReview';
-import { CATEGORY_INFO, inferCategory } from '../../lib/categories';
+import { CATEGORY_INFO, categoryOf } from '../../lib/categories';
 import { MAX_ESTIMATE_HOURS } from '../../lib/estimate';
 import { checkDescriptionEdit, checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
+import { courseLabel } from '../../lib/course-label';
 import { afterSemester, Task, weeksIn } from '../../lib/types';
 import { capacityByWeek } from '../../lib/capacity';
 import { earlierStart } from '../../lib/tasks';
@@ -136,7 +137,7 @@ export default function TaskDetailScreen() {
   }
 
   const course = semester.courses.find((c) => c.id === task.courseId);
-  const category = task.category ?? inferCategory(task.title);
+  const category = categoryOf(task);
   const kind = category === undefined
   ? undefined
   : CATEGORY_INFO[category].label;
@@ -150,6 +151,7 @@ export default function TaskDetailScreen() {
   };
 
   const save = async () => {
+    Keyboard.dismiss(); // number pads have no return key (usability test 2)
     const checked = checkTaskEdit(task, text, weeksIn(semester));
     if (!checked.ok) {
       setSaved(false);
@@ -187,6 +189,7 @@ export default function TaskDetailScreen() {
   };
 
   const saveDescription = async () => {
+    Keyboard.dismiss(); // number pads have no return key (usability test 2)
     const checked = checkDescriptionEdit(task, descriptionDraft);
     if (!checked.ok) {
       setDescriptionProblem(checked.problem);
@@ -232,7 +235,7 @@ export default function TaskDetailScreen() {
             {task.title}
           </Text>
           <Text style={styles.course}>
-            {course === undefined ? '' : `${course.code} · ${course.name}`}
+            {course === undefined ? '' : courseLabel(course)}
           </Text>
         </View>
       </View>

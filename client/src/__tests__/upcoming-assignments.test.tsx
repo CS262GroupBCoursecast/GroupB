@@ -124,6 +124,27 @@ describe('upcoming assignments (#281)', () => {
     });
   });
 
+  // Usability test 2: the list showed blank gray tiles while the details
+  // showed "PJ" or "WR". The list now guesses the kind from the title too.
+  it('shows the kind of work guessed from the title, like the details do', () => {
+    renderUpcoming();
+
+    const row = (id: string) => within(screen.getByTestId(`upcoming-task-${id}`));
+    expect(row('project').getByLabelText('Project')).toBeTruthy();
+    expect(row('paper').getByLabelText('Writing')).toBeTruthy();
+    expect(row('reading').getByLabelText('Reading')).toBeTruthy();
+    expect(screen.queryByLabelText('No category')).toBeNull();
+  });
+
+  it('keeps a kind the assignment already has over the guess', () => {
+    renderUpcoming({
+      ...semester,
+      tasks: semester.tasks.map((t) => (t.id === 'paper' ? { ...t, category: 'exam' } : t)),
+    });
+
+    expect(within(screen.getByTestId('upcoming-task-paper')).getByLabelText('Exam')).toBeTruthy();
+  });
+
   it('shows an empty message when nothing is upcoming', () => {
     renderUpcoming({ ...semester, tasks: [] });
 

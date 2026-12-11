@@ -119,6 +119,28 @@ describe('the labelled row pill', () => {
   });
 });
 
+// Usability test 2: This week's rows showed blank gray tiles for assignments
+// with no stored kind, while the details guessed one from the title.
+describe('the kind tile on a row', () => {
+  const props = { courseCode: 'THTR 203', overdueSince: null, startNow: false, onDone: jest.fn(), onUndo: jest.fn(), onEstimate: jest.fn() };
+
+  it('guesses the kind from the title when the assignment has none', () => {
+    render(<TaskRow {...props} task={{ ...exam(), category: undefined, title: 'Reading 1 due' }} />);
+    expect(screen.getByLabelText('Reading')).toBeTruthy();
+    expect(screen.queryByLabelText('No category')).toBeNull();
+  });
+
+  it('keeps the kind the assignment already has', () => {
+    render(<TaskRow {...props} task={{ ...exam(), category: 'project', title: 'Reading 1 due' }} />);
+    expect(screen.getByLabelText('Project')).toBeTruthy();
+  });
+
+  it('stays blank when the title gives no clue', () => {
+    render(<TaskRow {...props} task={{ ...exam(), category: undefined, title: 'Sprint 1 demo' }} />);
+    expect(screen.getByLabelText('No category')).toBeTruthy();
+  });
+});
+
 describe('assignment details', () => {
   it('marks an overdue task done and not done on device, updates Status, and closes the hours question on Skip', async () => {
     render(<SemesterProvider initial={{ ...wallSemester, currentWeek: 7 }}><TaskDetailScreen /></SemesterProvider>);
