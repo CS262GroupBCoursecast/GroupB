@@ -4,6 +4,7 @@ import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-nati
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
 import { semesterStartFromDate } from '../lib/week';
 import { BusyLabel } from './Busy';
+import { ChoiceTile } from './ChoiceTile';
 import { ForecastSketch } from './ForecastSketch';
 import { HoursPicker, parseWhole, WEEKS_MEASURE } from './HoursPicker';
 import { MAX_SEMESTER_WEEKS, MIN_SEMESTER_WEEKS } from '../lib/types';
@@ -335,7 +336,7 @@ export function Welcome({
               : `You have ${courseCount} ${courseCount === 1 ? 'course' : 'courses'}. Add another, then add its syllabus. The app finds the assignments and the week each one is due.`}
           </Text>
           {courseCount === 0 && onLinkCalendar && (
-            <Choice
+            <ChoiceTile
               testID="welcome-link-calendar"
               featured
               tag="Fastest"
@@ -346,7 +347,7 @@ export function Welcome({
             />
           )}
           {courseCount === 0 && onAddSyllabus && (
-            <Choice
+            <ChoiceTile
               testID="welcome-add-syllabus"
               icon="document-text-outline"
               title="Add a syllabus"
@@ -354,7 +355,7 @@ export function Welcome({
               onPress={onAddSyllabus}
             />
           )}
-          <Choice
+          <ChoiceTile
             testID="welcome-add-course"
             icon="add"
             title="Add a course"
@@ -362,7 +363,7 @@ export function Welcome({
             onPress={onAddCourse}
           />
           {courseCount === 0 && onTrySample && (
-            <Choice
+            <ChoiceTile
               testID="welcome-try-sample"
               icon="sparkles-outline"
               title="Try a sample semester"
@@ -395,52 +396,6 @@ function Badge({ icon }: { icon: IconName }) {
     <View style={styles.badge} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Ionicons name={icon} size={24} color={theme.accent} />
     </View>
-  );
-}
-
-/**
- * One way to start on step 4: an icon, a title and one line. The featured one
- * is filled with the accent; the others are outlined tiles.
- */
-function Choice({ testID, icon, title, busyTitle, line, onPress, featured = false, tag, busy = false }: {
-  testID: string;
-  icon: IconName;
-  title: string;
-  busyTitle?: string;
-  line: string;
-  onPress: () => void;
-  featured?: boolean;
-  tag?: string;
-  busy?: boolean;
-}) {
-  const styles = useStyles(makeStyles);
-  const theme = useTheme();
-  const ink = featured ? theme.onAccent : theme.ink;
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={`${busy && busyTitle ? busyTitle : title}. ${line}`}
-      accessibilityState={{ disabled: busy, busy }}
-      disabled={busy}
-      onPress={onPress}
-      style={[styles.choice, featured && styles.choiceFeatured]}
-    >
-      <View style={[styles.choiceIcon, featured && styles.choiceIconFeatured]}>
-        <Ionicons name={icon} size={22} color={featured ? theme.onAccent : theme.accent} />
-      </View>
-      <View style={styles.choiceWords}>
-        {tag && <Text style={styles.choiceTag}>{tag}</Text>}
-        <BusyLabel
-          busy={busy}
-          label={title}
-          busyLabel={busyTitle ?? title}
-          style={[styles.choiceTitle, { color: ink }]}
-        />
-        <Text style={[styles.choiceLine, featured && styles.choiceLineFeatured]}>{line}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={20} color={featured ? theme.onAccent : theme.muted} />
-    </Pressable>
   );
 }
 
@@ -519,30 +474,4 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
   },
   buttonText: { color: theme.onAccent, fontWeight: '700', fontSize: 16, textAlign: 'center' },
   later: { fontSize: 16, fontWeight: '600', color: theme.accent, textAlign: 'center' },
-  choice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 1.5,
-    borderColor: theme.rule,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    minHeight: 64,
-  },
-  choiceFeatured: { backgroundColor: theme.accent, borderColor: theme.accent, paddingVertical: 16 },
-  choiceIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    backgroundColor: theme.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceIconFeatured: { backgroundColor: theme.dark ? 'rgba(11, 26, 31, 0.14)' : 'rgba(255, 255, 255, 0.16)' },
-  choiceWords: { flex: 1, gap: 2, alignItems: 'flex-start' },
-  choiceTag: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase', color: theme.onAccentSoft },
-  choiceTitle: { fontSize: 16, fontWeight: '700' },
-  choiceLine: { fontSize: 13, lineHeight: 18, color: theme.muted },
-  choiceLineFeatured: { color: theme.onAccentSoft },
 });

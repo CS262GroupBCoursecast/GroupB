@@ -19,38 +19,38 @@ afterAll(() => { globalThis.fetch = originalFetch; });
 it.each([Forecast, Week, Courses])('gives an empty tab a useful next step', async (Screen) => {
   mockFetch.mockResolvedValue(reply(200, empty));
   render(<SemesterProvider><Screen /></SemesterProvider>);
-  expect(await screen.findByText('No courses yet')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Try a sample semester' })).toBeTruthy();
+  expect(await screen.findByTestId('empty-try-sample')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Try a sample semester\./ })).toBeTruthy();
   expect(screen.queryByTestId('week-hours')).toBeNull();
 });
 it('loads the sample into all tabs and prevents repeated taps while waiting', async () => {
   let finish!: (value: unknown) => void;
   mockFetch.mockResolvedValueOnce(reply(200, empty)).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
   render(<SemesterProvider><Forecast /><Week /><Courses /></SemesterProvider>);
-  const buttons = await screen.findAllByRole('button', { name: 'Try a sample semester' });
+  const buttons = await screen.findAllByRole('button', { name: /^Try a sample semester\./ });
   fireEvent.press(buttons[0]);
-  expect(screen.getAllByRole('button', { name: 'Loading sample semester' }).every((button) => button.props.accessibilityState.disabled)).toBe(true);
-  fireEvent.press(screen.getAllByRole('button', { name: 'Loading sample semester' })[1]);
+  expect(screen.getAllByRole('button', { name: /^Loading sample semester\./ }).every((button) => button.props.accessibilityState.disabled)).toBe(true);
+  fireEvent.press(screen.getAllByRole('button', { name: /^Loading sample semester\./ })[1]);
   expect(mockFetch).toHaveBeenCalledTimes(2);
-  expect(screen.getAllByRole('button', { name: 'Add a course' }).every((button) => button.props.accessibilityState.disabled)).toBe(true);
+  expect(screen.getAllByRole('button', { name: /^Add a course\./ }).every((button) => button.props.accessibilityState.disabled)).toBe(true);
   await act(async () => finish(reply(201, wallSemester)));
-  expect(screen.queryByText('No courses yet')).toBeNull();
+  expect(screen.queryByTestId('empty-try-sample')).toBeNull();
   expect(screen.getAllByText('CS 262').length).toBeGreaterThan(0);
 });
 it('shows the existing semester after a conflict', async () => {
   mockFetch.mockResolvedValueOnce(reply(200, empty)).mockResolvedValueOnce(reply(409, {})).mockResolvedValueOnce(reply(200, wallSemester));
   render(<SemesterProvider><Courses /></SemesterProvider>);
-  fireEvent.press(await screen.findByRole('button', { name: 'Try a sample semester' }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Try a sample semester\./ }));
   expect(await screen.findByTestId('course-c1')).toBeTruthy();
-  expect(screen.queryByText('No courses yet')).toBeNull();
+  expect(screen.queryByTestId('empty-try-sample')).toBeNull();
 });
 it('stays empty after a refusal and allows another try', async () => {
   mockFetch.mockResolvedValueOnce(reply(200, empty)).mockResolvedValueOnce(reply(503, { error: 'Please try again later.' })).mockResolvedValueOnce(reply(201, wallSemester));
   render(<SemesterProvider><Courses /></SemesterProvider>);
-  fireEvent.press(await screen.findByRole('button', { name: 'Try a sample semester' }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Try a sample semester\./ }));
   expect(await screen.findByText('Please try again later.')).toBeTruthy();
-  expect(screen.getByText('No courses yet')).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Try a sample semester' }));
+  expect(screen.getByTestId('empty-try-sample')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: /^Try a sample semester\./ }));
   expect(await screen.findByTestId('course-c1')).toBeTruthy();
 });
 it('explains that a course comes before a syllabus without an empty picker', () => {
@@ -63,22 +63,22 @@ it('explains that a course comes before a syllabus without an empty picker', () 
 });
 it('keeps fixture mode on the device', () => {
   render(<SemesterProvider initial={empty}><Courses /></SemesterProvider>);
-  expect(screen.queryByRole('button', { name: 'Try a sample semester' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Try a sample semester\./ })).toBeNull();
   expect(mockFetch).not.toHaveBeenCalled();
 });
 
 it('opens Add a course from an empty Courses tab beside the sample action', async () => {
   mockFetch.mockResolvedValue(reply(200, empty));
   render(<SemesterProvider><Courses /></SemesterProvider>);
-  fireEvent.press(await screen.findByRole('button', { name: 'Add a course' }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Add a course\./ }));
   expect(mockPush).toHaveBeenCalledWith('/add-course');
-  expect(screen.getByRole('button', { name: 'Try a sample semester' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Try a sample semester\./ })).toBeTruthy();
 });
 it.each([Courses, Syllabus])('hides course creation in an empty fixture screen', (Screen) => {
   process.env.EXPO_PUBLIC_USE_FIXTURE = '1';
   try {
     render(<SemesterProvider initial={empty}><Screen /></SemesterProvider>);
-    expect(screen.queryByRole('button', { name: 'Add a course' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Add a course/ })).toBeNull();
     expect(mockFetch).not.toHaveBeenCalled();
   } finally {
     delete process.env.EXPO_PUBLIC_USE_FIXTURE;
@@ -88,7 +88,7 @@ it.each([Courses, Syllabus])('hides course creation in an empty fixture screen',
 
 it('explains Forecast even when there are no courses', () => {
   render(<SemesterProvider initial={empty}><Forecast /></SemesterProvider>);
-  expect(screen.getByText(/See how much schoolwork you have each week and plan ahead/)).toBeTruthy();
+  expect(screen.getByText(/Forecast adds up the hours each week needs/)).toBeTruthy();
 });
 
 describe('empty semester starting options (#279)', () => {
@@ -105,7 +105,7 @@ describe('empty semester starting options (#279)', () => {
 
       fireEvent.press(
         await screen.findByRole('button', {
-          name: 'Link Moodle calendar',
+          name: /^Link Moodle calendar\./,
         })
       );
 
@@ -113,19 +113,19 @@ describe('empty semester starting options (#279)', () => {
 
       fireEvent.press(
         screen.getByRole('button', {
-          name: 'Add a syllabus',
+          name: /^Add a syllabus\./,
         })
       );
 
       expect(mockPush).toHaveBeenCalledWith('/syllabus');
 
       expect(
-        screen.getByRole('button', { name: 'Add a course' })
+        screen.getByRole('button', { name: /^Add a course\./ })
       ).toBeTruthy();
 
       expect(
         screen.getByRole('button', {
-          name: 'Try a sample semester',
+          name: /^Try a sample semester\./,
         })
       ).toBeTruthy();
     }
@@ -143,11 +143,11 @@ describe('empty semester starting options (#279)', () => {
       );
 
       expect(screen.queryByRole('button', {
-        name: 'Link Moodle calendar',
+        name: /^Link Moodle calendar/,
       })).toBeNull();
 
       expect(screen.queryByRole('button', {
-        name: 'Add a syllabus',
+        name: /^Add a syllabus/,
       })).toBeNull();
 
       expect(mockFetch).not.toHaveBeenCalled();

@@ -79,7 +79,7 @@ describe('Leaving the sample semester', () => {
     await act(async () => {});
     expect(mockClear).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('sample-banner')).toBeNull();
-    expect(screen.getByText('No courses yet')).toBeTruthy();
+    expect(screen.getByTestId('empty-try-sample')).toBeTruthy();
   });
 
   it('keeps the sample and says why when the server could not clear it', async () => {
