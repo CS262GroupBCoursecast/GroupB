@@ -55,7 +55,7 @@ it('stays empty after a refusal and allows another try', async () => {
 });
 it('starts with inline course search before showing the syllabus picker', () => {
   render(<SemesterProvider initial={empty}><Syllabus /></SemesterProvider>);
-  expect(screen.getByText('First, add your course')).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Step 1 of 2: Your course' })).toBeTruthy();
   expect(screen.getByLabelText('Search courses')).toBeTruthy();
   expect(screen.queryByTestId('syllabus-input')).toBeNull();
   expect(mockPush).not.toHaveBeenCalled();

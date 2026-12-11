@@ -37,9 +37,10 @@ import { weeksIn } from '../lib/types';
 export default function SyllabusScreen() {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  const router = useRouter();
   const { semester, addTasks: addToSemester, addCourse } = useSemester();
+  const router = useRouter();
   const [chosenCourseId, setCourseId] = useState(semester.courses[0]?.id ?? '');
+  const [addedCourseCode, setAddedCourseCode] = useState<string | null>(null);
   const courseId = chosenCourseId || semester.courses[0]?.id || '';
   const [text, setText] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
@@ -299,12 +300,12 @@ export default function SyllabusScreen() {
     if (process.env.EXPO_PUBLIC_USE_FIXTURE !== '1') {
       return <ScrollView key="course-step" contentContainerStyle={styles.courseStep} keyboardShouldPersistTaps="handled">
         <View style={styles.courseStepIntro}>
-          <Text accessibilityRole="header" style={styles.courseStepTitle}>First, add your course</Text>
-          <Text style={styles.guidance}>Find or create the course here. Then add its syllabus.</Text>
+          <SyllabusStep step={1} />
         </View>
         <CoursePicker onAdded={(addedCourse) => {
           addCourse(addedCourse);
           setCourseId(addedCourse.id);
+          setAddedCourseCode(addedCourse.code);
         }} />
       </ScrollView>;
     }
@@ -322,8 +323,15 @@ export default function SyllabusScreen() {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
+      {addedCourseCode !== null && <>
+        <SyllabusStep step={2} />
+        <View style={styles.courseConfirmation}>
+          <Ionicons name="checkmark-circle" size={20} color={theme.calm} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Text testID="syllabus-course-added" style={styles.confirmationText}>{`${addedCourseCode} added to your semester.`}</Text>
+        </View>
+      </>}
       <Text testID="syllabus-guidance" style={styles.guidance}>
-        {"Choose your syllabus PDF. We'll find each assignment with its week and hours, and you check them before anything is added."}
+        {addedCourseCode !== null ? 'Choose a PDF or paste your syllabus, then check the assignments.' : "Choose your syllabus PDF. We'll find each assignment with its week and hours, and you check them before anything is added."}
       </Text>
 
       <Text style={styles.heading}>Course</Text>
@@ -333,10 +341,12 @@ export default function SyllabusScreen() {
             key={c.id}
             accessibilityRole="button"
             accessibilityLabel={`Choose ${c.code}`}
+            accessibilityState={{ selected: c.id === courseId }}
+            aria-pressed={c.id === courseId}
             onPress={() => chooseCourse(c.id)}
             style={[styles.chip, c.id === courseId && styles.chipOn]}
           >
-            <Text style={styles.text}>{c.code}</Text>
+            <Text style={[styles.text, c.id === courseId && styles.chipTextOn]}>{c.code}</Text>
           </Pressable>
         ))}
       </View>
@@ -519,6 +529,18 @@ export default function SyllabusScreen() {
   );
 }
 
+/** The two steps of adding a first syllabus, using the welcome's icon tile. */
+function SyllabusStep({ step }: { step: 1 | 2 }) {
+  const theme = useTheme();
+  const styles = useStyles(makeStyles);
+  return <View style={styles.stepHeader}>
+    <View style={styles.stepIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Ionicons name={step === 1 ? 'school-outline' : 'document-text-outline'} size={22} color={theme.accent} />
+    </View>
+    <Text accessibilityRole="header" style={styles.courseStepTitle}>{`Step ${step} of 2: ${step === 1 ? 'Your course' : 'Its syllabus'}`}</Text>
+  </View>;
+}
+
 /**
  * #238: the lines the basic reader could not read, folded into one row so a
  * long PDF's leftovers do not bury the results. A new reading remounts it
@@ -552,6 +574,13 @@ function UnreadLines({ lines, initiallyOpen }: { lines: string[]; initiallyOpen:
 }
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
+  courseStep: { flexGrow: 1, backgroundColor: theme.bg, paddingTop: theme.space.md },
+  courseStepIntro: { paddingHorizontal: theme.space.md, gap: theme.space.sm },
+  courseStepTitle: { flex: 1, color: theme.ink, fontSize: 20, lineHeight: 28, fontWeight: '800' },
+  stepHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  stepIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: theme.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  courseConfirmation: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, backgroundColor: `${theme.calm}22`, padding: theme.space.sm, borderRadius: 12 },
+  confirmationText: { flex: 1, color: theme.ink, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   successPage: { flexGrow: 1, backgroundColor: theme.bg, padding: theme.space.md },
   success: { backgroundColor: theme.surface, borderRadius: 14, padding: theme.space.lg, gap: theme.space.md },
   successMark: { width: 48, height: 48, borderRadius: 24, backgroundColor: `${theme.calm}22`, alignItems: 'center', justifyContent: 'center' },
@@ -560,9 +589,6 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   successButtonText: { color: theme.onAccent, fontSize: 15, fontWeight: '700' },
   anotherButton: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.accent, borderRadius: 999, paddingVertical: 14 },
   anotherButtonText: { color: theme.accent, fontSize: 15, fontWeight: '600' },
-  courseStep: { flexGrow: 1, backgroundColor: theme.bg, paddingTop: theme.space.md },
-  courseStepIntro: { paddingHorizontal: theme.space.md, gap: theme.space.sm },
-  courseStepTitle: { color: theme.ink, fontSize: 24, lineHeight: 32, fontWeight: '700' },
   guidance: { color: theme.muted, fontSize: 14, lineHeight: 20 },
   bannerNote: { color: theme.accent, fontSize: 14, lineHeight: 20, marginTop: theme.space.xs },
   unread: { gap: theme.space.xs },
@@ -574,7 +600,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   heading: { color: theme.ink, fontWeight: '700' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.xs },
   chip: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.rule, borderRadius: theme.radius, padding: theme.space.xs },
-  chipOn: { borderColor: theme.accent },
+  chipOn: { borderColor: theme.accent, backgroundColor: theme.accentSoft },
+  chipTextOn: { color: theme.accent, fontWeight: '700' },
   text: { color: theme.ink },
   input: { height: 180, backgroundColor: theme.surface, borderWidth:1, borderColor: theme.rule, borderRadius: 14, color: theme.ink, fontSize: 15, lineHeight: 21, padding: theme.space.md, textAlignVertical: 'top',},
   button: { backgroundColor: theme.accent, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },

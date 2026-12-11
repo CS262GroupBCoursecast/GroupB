@@ -43,10 +43,11 @@ afterEach(() => { jest.useRealTimers(); delete process.env.EXPO_PUBLIC_USE_FIXTU
 
 test('an empty syllabus screen starts with inline course search and explains what comes next', () => {
   open();
-  expect(screen.getByRole('header', { name: 'First, add your course' })).toBeTruthy();
-  expect(screen.getByText('Find or create the course here. Then add its syllabus.')).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Step 1 of 2: Your course' })).toBeTruthy();
+  expect(screen.getAllByText('Find a course by code or name, then choose one to join.')).toHaveLength(1);
+  expect(screen.queryByText('Find or create the course here. Then add its syllabus.')).toBeNull();
   expect(screen.getByLabelText('Search courses')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Create a new course' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Not listed? Create it' })).toBeTruthy();
   expect(screen.queryByTestId('syllabus-input')).toBeNull();
   expect(searchCatalog).not.toHaveBeenCalled();
   expect(mockPush).not.toHaveBeenCalled();
@@ -55,6 +56,8 @@ test('an empty syllabus screen starts with inline course search and explains wha
 test('joining a course continues straight into its syllabus and saves assignments to it', async () => {
   open(); await search(); await press('Join CS 336');
   expect(enrollInCourse).toHaveBeenCalledWith(course.id);
+  expect(screen.getByRole('header', { name: 'Step 2 of 2: Its syllabus' })).toBeTruthy();
+  expect(screen.getByText('CS 336 added to your semester.')).toBeTruthy();
   expect(screen.queryByLabelText('Search courses')).toBeNull();
   expect(screen.getByRole('button', { name: 'Choose CS 336' })).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled(); expect(mockPush).not.toHaveBeenCalled();
@@ -63,10 +66,12 @@ test('joining a course continues straight into its syllabus and saves assignment
 
 test('creating a course continues straight into its syllabus', async () => {
   jest.mocked(searchCatalog).mockResolvedValue([]);
-  open(); await search(); await press('Create a new course');
+  open(); await search(); await press('Create CS 336');
   fireEvent.changeText(screen.getByLabelText('Course name (optional)'), 'Web Development');
   await press('Save course');
   expect(createCourse).toHaveBeenCalledWith({ code: 'CS 336', name: 'Web Development' });
+  expect(screen.getByRole('header', { name: 'Step 2 of 2: Its syllabus' })).toBeTruthy();
+  expect(screen.getByText('CS 336 added to your semester.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Choose CS 336' })).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled();
   await importSyllabus();
@@ -86,7 +91,7 @@ test('a failed join stays on the course step and allows a successful retry', asy
 test('a course code conflict offers Join and continues only after joining', async () => {
   jest.mocked(searchCatalog).mockResolvedValue([]);
   jest.mocked(createCourse).mockResolvedValue({ created: false, course });
-  open(); await search(); await press('Create a new course');
+  open(); await search(); await press('Create CS 336');
   fireEvent.changeText(screen.getByLabelText('Course name (optional)'), 'Web Development');
   await press('Save course');
   expect(screen.getByText('That code already exists. Join this course?')).toBeTruthy();
@@ -112,7 +117,27 @@ test('a pending join cannot be sent twice or expose the syllabus early', async (
 test('fixture mode still has no course search or server actions', () => {
   process.env.EXPO_PUBLIC_USE_FIXTURE = '1'; open();
   expect(screen.queryByLabelText('Search courses')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Create a new course' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Not listed? Create it' })).toBeNull();
   expect(searchCatalog).not.toHaveBeenCalled();
   expect(enrollInCourse).not.toHaveBeenCalled();
+});
+
+
+test('an unlisted code has a specific primary create action and a labelled prefilled form', async () => {
+  jest.mocked(searchCatalog).mockResolvedValue([]);
+  open(); await search('CS 108');
+  expect(screen.getByText("CS 108 isn't listed yet")).toBeTruthy();
+  await press('Create CS 108');
+  expect(screen.getByLabelText('Course code')).toHaveProp('value', 'CS 108');
+  expect(screen.getByText('Course code')).toBeTruthy();
+  expect(screen.getByText('Add CS 108 so you and classmates can find it.')).toBeTruthy();
+  expect(screen.queryByText('Code: up to 40 characters. Name: up to 200 characters.')).toBeNull();
+});
+
+test('each result has a visible Join button and the joined course is visibly selected', async () => {
+  open(); await search();
+  expect(screen.getByRole('button', { name: 'Join CS 336' })).toHaveTextContent('Join');
+  await press('Join CS 336');
+  expect(screen.getByRole('button', { name: 'Choose CS 336' })).toHaveProp('accessibilityState', { selected: true });
+  expect(screen.getByRole('button', { name: 'Choose CS 336' })).toHaveProp('aria-pressed', true);
 });

@@ -93,16 +93,23 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
   }
   function courseRow(course: Course, enrolled = false) {
     return (
-      <Pressable key={course.id} accessibilityRole="button" accessibilityLabel={'Join ' + course.code}
-        accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled} onPress={() => join(course)} style={styles.card}>
-        <Text style={styles.code}>{course.code}</Text>
-        <Text style={styles.text}>{course.name}</Text>
-        <Text style={styles.note}>{enrolled ? 'Already yours' : 'Join'}</Text>
-      </Pressable>
+      <View key={course.id} style={styles.card}>
+        <View style={styles.courseDetails}>
+          <Text style={styles.code}>{course.code}</Text>
+          <Text style={styles.text}>{course.name}</Text>
+          {enrolled && <Text style={styles.note}>Already yours</Text>}
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={'Join ' + course.code}
+          accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled}
+          onPress={() => join(course)} style={styles.joinButton}>
+          <Text style={styles.joinText}>Join</Text>
+        </Pressable>
+      </View>
     );
   }
 
   const joinTarget = existing ?? exactMatch;
+  const notListed = !searching && query.trim() !== '' && matches.length === 0 && !error;
   return (
     <View style={styles.content}>
       {!creating ? <>
@@ -114,9 +121,8 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
           <Text accessibilityRole="status" style={styles.note}>Searching...</Text>
         </View>}
         {matches.map((course) => courseRow(course, course.enrolled))}
-        {!searching && query.trim() !== '' && matches.length === 0 && !error &&
-          <Text style={styles.note}>No matching courses.</Text>}
-        {!exactMatch && <Pressable accessibilityRole="button" disabled={busy || disabled} style={styles.button}
+        {notListed && <Text style={styles.notListed}>{`${query.trim()} isn't listed yet`}</Text>}
+        {!exactMatch && <Pressable accessibilityRole="button" disabled={busy || disabled} style={notListed ? styles.button : styles.createLink}
           onPress={() => {
             version.current++;
             setSearching(false);
@@ -125,11 +131,12 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
             setName('');
             setCreating(true);
           }}>
-          <Text style={styles.buttonText}>Create a new course</Text>
+          <Text style={notListed ? styles.buttonText : styles.createLinkText}>{notListed ? `Create ${query.trim()}` : 'Not listed? Create it'}</Text>
         </Pressable>}
       </> : <>
-        <Text style={styles.text}>Create a course only if it is not already in the catalog.</Text>
+        <Text style={styles.text}>{code.trim() ? `Add ${code.trim()} so you and classmates can find it.` : 'Add a course so you and classmates can find it.'}</Text>
         {/* The code box stays put, so a code that matches on the way to a longer one (CS 262 before CS 2620) never takes it away. */}
+        <Text style={styles.text}>Course code</Text>
         <TextInput accessibilityLabel="Course code" placeholder="Course code" value={code}
           onChangeText={(text) => { version.current++; setMatches([]); setExisting(null); setCode(text); setError(null); }} editable={!busy && !disabled} autoCorrect={false} style={styles.input} />
         {joinTarget ? <>
@@ -139,7 +146,6 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
           <Text style={styles.text}>Course name (optional)</Text>
           <TextInput accessibilityLabel="Course name (optional)" placeholder="e.g. Algorithms" value={name}
             onChangeText={(text) => { setName(text); setError(null); }} editable={!busy && !disabled} style={styles.input} />
-          <Text style={styles.note}>Code: up to 40 characters. Name: up to 200 characters.</Text>
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || disabled }}
             disabled={busy || disabled} style={styles.button}
             onPress={() => {
@@ -181,7 +187,13 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   code: { color: theme.ink, fontSize: 17, fontWeight: '800' },
   input: { color: theme.ink, backgroundColor: theme.surface, borderColor: theme.rule, borderWidth: 1,
     borderRadius: theme.radius, padding: 12, fontSize: 16 },
-  card: { backgroundColor: theme.surface, padding: theme.space.md, borderRadius: theme.radius, gap: 4 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.rule, padding: theme.space.md, borderRadius: 14, gap: theme.space.md },
+  courseDetails: { flex: 1, gap: theme.space.xs },
+  joinButton: { ...theme.touchTarget, paddingHorizontal: theme.space.md, borderWidth: 1, borderColor: theme.accent, borderRadius: 999, alignItems: 'center' },
+  joinText: { color: theme.accent, fontSize: 15, fontWeight: '700' },
+  notListed: { color: theme.ink, fontSize: 16, fontWeight: '600' },
+  createLink: { ...theme.touchTarget, alignSelf: 'flex-start' },
+  createLinkText: { color: theme.accent, fontSize: 15, fontWeight: '600' },
   button: { backgroundColor: theme.accent, borderRadius: theme.radius, padding: 14, alignItems: 'center' },
   buttonText: { color: theme.onAccent, fontWeight: '800', fontSize: 16 },
   error: { color: theme.heavy, fontSize: 16 },
