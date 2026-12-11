@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CatalogCourse, createCourse, enrollInCourse, searchCatalog } from '../lib/api';
+import { courseName } from '../lib/course-label';
 import { Course } from '../lib/types';
 import { Theme, useStyles, useTheme } from '../theme';
 import { BusyBars } from './Busy';
@@ -96,7 +97,7 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
       <Pressable key={course.id} accessibilityRole="button" accessibilityLabel={'Join ' + course.code}
         accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled} onPress={() => join(course)} style={styles.card}>
         <Text style={styles.code}>{course.code}</Text>
-        <Text style={styles.text}>{course.name}</Text>
+        {courseName(course) !== null && <Text style={styles.text}>{courseName(course)}</Text>}
         <Text style={styles.note}>{enrolled ? 'Already yours' : 'Join'}</Text>
       </Pressable>
     );

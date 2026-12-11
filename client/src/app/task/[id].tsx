@@ -8,6 +8,7 @@ import { HoursReview } from '../../components/HoursReview';
 import { CATEGORY_INFO, categoryOf } from '../../lib/categories';
 import { MAX_ESTIMATE_HOURS } from '../../lib/estimate';
 import { checkDescriptionEdit, checkTaskEdit, editTextFor, TaskEditText } from '../../lib/task-edit';
+import { courseLabel } from '../../lib/course-label';
 import { afterSemester, Task, weeksIn } from '../../lib/types';
 import { capacityByWeek } from '../../lib/capacity';
 import { earlierStart } from '../../lib/tasks';
@@ -232,7 +233,7 @@ export default function TaskDetailScreen() {
             {task.title}
           </Text>
           <Text style={styles.course}>
-            {course === undefined ? '' : `${course.code} · ${course.name}`}
+            {course === undefined ? '' : courseLabel(course)}
           </Text>
         </View>
       </View>

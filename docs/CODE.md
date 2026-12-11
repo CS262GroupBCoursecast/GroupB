@@ -388,6 +388,10 @@ US-48 (#164). A "Moodle calendar" card on the Courses tab, shown only when the s
 #155, AI screen 2 (`docs/ui/ai-screens.html`). One question on the Forecast tab, "Is CS 262 still on schedule?", with the AI's one-line reason, and two buttons. **Yes, still accurate** saves the answer. **Something changed** turns the card into a week box and an hours box for each of the course's open tasks, filled in with what the app has now. **Save** checks every row with `checkDraft` (the US-30 check) and sends only the rows that changed, and the forecast redraws from the saved tasks. **None of these** saves that answer. The card hides once the server has the answer, and stays with the server's message if saving fails.
 
 
+### `src/lib/course-label.ts`
+
+`courseName(course)` and `courseLabel(course)`. A course made without a name is saved with its code as the name (#319), so screens read "CS 112 · CS 112" (usability test 2). `courseName` is null when the name is empty or only the code again (ignoring case, spaces and punctuation); `courseLabel` is "THTR 203 · Acting", or just "CS 112". Used by the Forecast's recommendation, assignment details, course cards and the course picker. Tests: `course-label.test.ts`, `course-code-once.test.tsx`.
+
 ### `src/components/CategoryTile.tsx`
 
 The two-letter tile, coloured by category through `categoryColor` in `theme.ts`. The letters mean colour is never the only signal. Every screen passes it `categoryOf(task)` from `lib/categories.ts`: the kind the assignment has, or else a guess from its title. Usability test 2 found This week and Upcoming showing blank gray tiles while the details showed "HW", because only the details guessed.

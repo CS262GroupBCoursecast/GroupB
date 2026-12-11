@@ -34,6 +34,7 @@ import {
 } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
 import { Theme, useStyles, useTheme } from '../../theme';
+import { courseLabel } from '../../lib/course-label';
 import { weeksIn } from '../../lib/types';
 
 /** "2 changes and 1 new event", for the Moodle calendar row. */
@@ -135,9 +136,9 @@ export default function SemesterScreen() {
   const recommendation =
     wall && recommendStart(semester.tasks, wall.week, capacityOf(wall.week), weeksIn(semester));
   // Which class the recommended assignment is for: "Midterm 1" alone could be any course.
-  const courseLabel = (courseId: string | undefined) => {
+  const courseLabelFor = (courseId: string | undefined) => {
     const course = semester.courses.find((c) => c.id === courseId);
-    return course ? `${course.code} · ${course.name}` : undefined;
+    return course ? courseLabel(course) : undefined;
   };
   const spikeSummaries = courseSpikes(semester);
   const notices = upcomingSpikes(spikeSummaries, semester.currentWeek);
@@ -243,7 +244,7 @@ export default function SemesterScreen() {
           capacity={wall ? capacityOf(wall.week) : semester.weeklyCapacity}
           currentWeek={semester.currentWeek}
           recommendation={recommendation}
-          recommendationCourse={courseLabel(recommendation?.task.courseId)}
+          recommendationCourse={courseLabelFor(recommendation?.task.courseId)}
           onPlan={() => router.push('/week')}
           onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
         />
