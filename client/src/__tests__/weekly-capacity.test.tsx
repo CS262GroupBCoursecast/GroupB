@@ -59,8 +59,8 @@ function changeHoursTo(text: string) {
 describe('US-32: changing the hours a week', () => {
   it('says what the dashed line is, with a way to change it', () => {
     renderScreens(atWeek5);
-    expect(screen.getByText('Dashed line is your 10 hours a week')).toBeTruthy();
-    expect(screen.getByLabelText('Change the hours you set aside each week, now 10')).toBeTruthy();
+    expect(screen.getByText('Dashed line: 10 hours a week, for every week')).toBeTruthy();
+    expect(screen.getByLabelText('Change hours a week, now 10, for every week')).toBeTruthy();
   });
 
   it('opens with the current hours filled in', () => {
@@ -77,7 +77,7 @@ describe('US-32: changing the hours a week', () => {
 
     changeHoursTo('20');
 
-    expect(await screen.findByText('Dashed line is your 20 hours a week')).toBeTruthy();
+    expect(await screen.findByText('Dashed line: 20 hours a week, for every week')).toBeTruthy();
     expect(screen.queryByTestId('capacity-editor')).toBeNull();
     expectBothPills('Light');
     expect(screen.getByTestId('figure-next-wall')).toHaveTextContent(/none/);
@@ -88,7 +88,7 @@ describe('US-32: changing the hours a week', () => {
     renderScreens(atWeek5);
     changeHoursTo('15');
 
-    expect(await screen.findByText('Dashed line is your 15 hours a week')).toBeTruthy();
+    expect(await screen.findByText('Dashed line: 15 hours a week, for every week')).toBeTruthy();
     // Week 6 (18 hours) is still over 15, week 7 (14 hours) no longer is.
     expect(screen.getByTestId('figure-next-wall')).toHaveTextContent(/wk 6/);
     expect(screen.queryByTestId('crunch-period')).toBeNull();
@@ -98,7 +98,7 @@ describe('US-32: changing the hours a week', () => {
     renderScreens(atWeek5);
     changeHoursTo('20');
 
-    await screen.findByText('Dashed line is your 20 hours a week');
+    await screen.findByText('Dashed line: 20 hours a week, for every week');
     expect(screen.getByTestId('week-hours')).toHaveTextContent(/\/ 20 hrs/);
   });
 
@@ -132,7 +132,7 @@ describe('US-32: changing the hours a week', () => {
     fireEvent.press(screen.getByTestId('capacity-cancel'));
 
     expect(screen.queryByTestId('capacity-editor')).toBeNull();
-    expect(screen.getByText('Dashed line is your 10 hours a week')).toBeTruthy();
+    expect(screen.getByText('Dashed line: 10 hours a week, for every week')).toBeTruthy();
   });
 });
 
@@ -146,7 +146,7 @@ describe('US-32: the hours are kept on the server', () => {
 
     changeHoursTo('20');
 
-    expect(await screen.findByText('Dashed line is your 20 hours a week')).toBeTruthy();
+    expect(await screen.findByText('Dashed line: 20 hours a week, for every week')).toBeTruthy();
     expect(mockSave).toHaveBeenCalledWith(20);
     expectBothPills('Light');
   });
@@ -158,7 +158,7 @@ describe('US-32: the hours are kept on the server', () => {
 
     changeHoursTo('20');
 
-    expect(await screen.findByText('Could not save. Your hours are still 10.')).toBeTruthy();
+    expect(await screen.findByText('Could not save. Your hours a week are still 10.')).toBeTruthy();
     expect(screen.getByTestId('capacity-input').props.value).toBe('20');
     expectBothPills('Busy');
     expect(screen.getByTestId('week-hours')).toHaveTextContent(/\/ 10 hrs/);

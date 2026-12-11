@@ -89,11 +89,20 @@ describe('Dark mode (#251)', () => {
 
 });
 
-/** Every colour a screen draws with: text, backgrounds and borders. */
+/**
+ * Every colour a screen draws with: text, backgrounds and borders. The kind
+ * tiles are left out: their colours are fixed and the same in both modes, so
+ * their white letters are not a light-theme colour left behind.
+ */
 type Node = ReturnType<typeof screen.UNSAFE_root.findAll>[number];
 
 function colorsDrawn(): string[] {
-  const drawn = screen.UNSAFE_root.findAll((node: Node) => typeof node.type === 'string');
+  const inTiles = new Set<Node>(
+    screen.UNSAFE_root
+      .findAll((node: Node) => typeof node.type === 'string' && node.props.testID === 'category-tile')
+      .flatMap((tile: Node) => tile.findAll((node: Node) => typeof node.type === 'string'))
+  );
+  const drawn = screen.UNSAFE_root.findAll((node: Node) => typeof node.type === 'string' && !inTiles.has(node));
   return drawn.flatMap((node: Node) => {
     const style = StyleSheet.flatten(node.props.style) ?? {};
     return [style.color, style.backgroundColor, style.borderColor].filter(

@@ -84,7 +84,7 @@ any file git would commit, and checks that `server/.env` is ignored.
 
 ### Build the database from scratch
 
-The tables follow `docs/DATABASE_DESIGN.md`. The SQL is in `db/`:
+The tables follow `docs/design/DATABASE_DESIGN.md`. The SQL is in `db/`:
 
 | File | What it does |
 |---|---|
@@ -207,7 +207,7 @@ the browser version of the client can use it. A phone does not check CORS.
 ### Login (US-21)
 
 [Better Auth](https://better-auth.com) answers these routes itself (see
-`src/auth.ts` and `docs/LOGIN_DESIGN.md`, the contract with the phone). Signing
+`src/auth.ts` and `docs/design/LOGIN_DESIGN.md`, the contract with the phone). Signing
 up or in hands back a session cookie that lasts 30 days, pushed back each day
 the app is used. Email and password only: no email check and no
 forgot-password yet, since both need email.

@@ -6,6 +6,7 @@ import CalendarScreen from '../app/calendar';
 import {
   CalendarChange,
   fetchCalendarChanges,
+  fetchCalendarLinkStatus,
   fetchCalendarEvents,
   fetchSemester,
   settleCalendarChanges,
@@ -29,12 +30,14 @@ jest.mock('../lib/api', () => ({
   fetchCheckinQuestion: jest.fn(async () => null),
   fetchReminder: jest.fn(async () => null),
   fetchCalendarChanges: jest.fn(),
+  fetchCalendarLinkStatus: jest.fn(),
   settleCalendarChanges: jest.fn(),
   fetchCalendarEvents: jest.fn(),
   addCalendarEvents: jest.fn(),
   addReview: jest.fn(),
 }));
 const mockChanges = jest.mocked(fetchCalendarChanges);
+const mockLink = jest.mocked(fetchCalendarLinkStatus);
 const mockSettle = jest.mocked(settleCalendarChanges);
 const mockEvents = jest.mocked(fetchCalendarEvents);
 const mockSemester = jest.mocked(fetchSemester);
@@ -47,6 +50,7 @@ const removed: CalendarChange = { kind: 'removed', eventId: 'e2', taskId: 'paper
 beforeEach(() => {
   mockPush.mockClear();
   mockChanges.mockReset();
+  mockLink.mockReset().mockResolvedValue({ saved: true, savedAt: '2026-12-10T12:00:00Z' });
   mockSettle.mockReset();
   mockEvents.mockReset();
   mockSemester.mockReset();
@@ -148,6 +152,9 @@ describe('the background check on Forecast', () => {
   it('shows a row when something changed or is new, opening the review', async () => {
     mockChanges.mockResolvedValue({ changes: [moved, removed], newEvents: 1 });
     await renderForecast();
+    expect(mockLink).toHaveBeenCalledTimes(1);
+    expect(mockChanges).toHaveBeenCalledTimes(1);
+    expect(mockLink.mock.invocationCallOrder[0]).toBeLessThan(mockChanges.mock.invocationCallOrder[0]);
     expect(screen.getByTestId('calendar-row')).toHaveTextContent(/Moodle calendar/);
     expect(screen.getByTestId('calendar-row')).toHaveTextContent(/2 changes and 1 new event to review/);
     fireEvent.press(screen.getByTestId('calendar-row'));
@@ -166,9 +173,12 @@ describe('the background check on Forecast', () => {
     expect(screen.queryByTestId('calendar-row')).toBeNull();
   });
 
-  it('shows nothing when no link is saved', async () => {
+  it('skips the changes request when no link is saved', async () => {
+    mockLink.mockResolvedValue({ saved: false, savedAt: null });
     mockChanges.mockResolvedValue(null);
     await renderForecast();
+    expect(mockLink).toHaveBeenCalledTimes(1);
+    expect(mockChanges).not.toHaveBeenCalled();
     expect(screen.queryByTestId('calendar-row')).toBeNull();
   });
 

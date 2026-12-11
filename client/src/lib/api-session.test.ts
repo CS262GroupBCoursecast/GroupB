@@ -11,7 +11,7 @@ import {
 
 /**
  * US-20: every request to our server says who is asking, and a 401 means the
- * session has ended (docs/LOGIN_DESIGN.md). These tests cover every route the
+ * session has ended (docs/design/LOGIN_DESIGN.md). These tests cover every route the
  * app calls, so a new one cannot forget the cookie without a test noticing.
  */
 

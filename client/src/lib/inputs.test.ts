@@ -223,6 +223,66 @@ describe('scanSyllabus: hours', () => {
   });
 });
 
+// Usability test 2: a student typed "January 15: Homework due (2.5 hours)"
+// and got "No assignments found". A line may now start with a date, which is
+// placed in its week from the semester start date.
+describe('scanSyllabus: dates', () => {
+  // Spring 2027 starts Wednesday 20 January, so week 1 began Monday 18 January.
+  const SPRING = '2027-01-20';
+  const scan = (text: string, start: string | null = SPRING, weeks = 15) => scanSyllabus(text, 'c1', weeks, start);
+
+  it.each([
+    ['January 28: Homework due (2.5 hours)', 2, 'Homework due', 2.5],
+    ['Jan 18 - Reading 1 (1.5 hours)', 1, 'Reading 1', 1.5],
+    ['Feb. 3: Quiz', 3, 'Quiz', null],
+    ['1/28: Lab report (3 hours)', 2, 'Lab report', 3],
+    ['1/28/2027 Lab report', 2, 'Lab report', null],
+    ['2/3/27 - Quiz', 3, 'Quiz', null],
+    ['- April 30: Final project (12 hours)', 15, 'Final project', 12],
+  ])('reads "%s"', (line, week, title, hours) => {
+    const { tasks } = scan(line);
+    expect(tasks).toEqual([{ courseId: 'c1', title, dueWeek: week, estimatedHours: hours, done: false }]);
+  });
+
+  it('counts a Sunday in the week that began the Monday before', () => {
+    expect(scan('Jan 24: Lab').tasks[0].dueWeek).toBe(1);
+    expect(scan('Jan 25: Lab').tasks[0].dueWeek).toBe(2);
+  });
+
+  it.each([
+    ['before the semester', 'January 15: Homework due (2.5 hours)'],
+    ['after the last week', 'May 10: Party'],
+    ['not a real date', 'Feb 30: Quiz'],
+    ['a month number out of range', '13/2: Quiz'],
+    ['in another year', '1/28/2026: Lab'],
+  ])('skips a date %s', (_case, line) => {
+    const { tasks, skipped } = scan(line);
+    expect(tasks).toEqual([]);
+    expect(skipped).toEqual([line]);
+  });
+
+  it('skips dates when the semester has no start date', () => {
+    const { tasks, skipped } = scan('January 28: Homework due', null);
+    expect(tasks).toEqual([]);
+    expect(skipped).toEqual(['January 28: Homework due']);
+  });
+
+  it('puts a fall date after New Year in the next year', () => {
+    // Fall 2026 starts Monday 31 August; a 20-week semester reaches January.
+    expect(scan('Jan 4: Final', '2026-08-31', 20).tasks[0].dueWeek).toBe(19);
+    expect(scan('Dec 7: Final', '2026-08-31').tasks[0].dueWeek).toBe(15);
+  });
+
+  it('still reads week lines, and lines with both use the week', () => {
+    const { tasks } = scan('Week 4: Lab (3 hours)\nWeek 5: Jan 1: Quiz');
+    expect(tasks.map((t) => [t.title, t.dueWeek])).toEqual([['Lab', 4], ['Quiz', 5]]);
+  });
+
+  it('needs a title after the date', () => {
+    expect(scan('January 28:').skipped).toEqual(['January 28:']);
+  });
+});
+
 describe('scanSyllabus: lines it cannot read', () => {
   it('reports them, trimmed and in order, rather than dropping them', () => {
     const text = ['CS 262 Syllabus', 'Week 1: Intro', '  Office hours: Tue 2pm  ', 'Week 9: Quiz'].join('\n');

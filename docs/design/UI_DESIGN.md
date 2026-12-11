@@ -3,14 +3,14 @@
 This document covers the user interface: who uses it, what each screen is for, how
 the screens relate, and the visual language they share.
 
-It is the working session that [DESIGN.md](DESIGN.md) §5 deferred. DESIGN.md decides
+It is the working session that [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md) §5 deferred. PRODUCT_DESIGN.md decides
 *what the product does and why*; this document decides *what the user sees and
-touches*. [CODE.md](CODE.md) describes how it is built.
+touches*. [CODE.md](../CODE.md) describes how it is built.
 
 The layout described here is **Option A, tabs with one focus per screen**, which the
 team chose at its meeting (recorded on issue #96 on 11/2). The proposals it was chosen from are in
-[`docs/ui/layout-proposals.html`](ui/layout-proposals.html), the first drawings of the
-screens are in [`docs/ui/screens.html`](ui/screens.html), and screenshots of the app
+[`docs/design/ui/layout-proposals.html`](ui/layout-proposals.html), the first drawings of the
+screens are in [`docs/design/ui/screens.html`](ui/screens.html), and screenshots of the app
 before and after the change are in §14.
 
 ---
@@ -39,7 +39,7 @@ a menu or a dashboard.
 
 ## 2. Design principles
 
-These come from the product thesis in DESIGN.md and constrain the interface.
+These come from the product thesis in PRODUCT_DESIGN.md and constrain the interface.
 
 **The count must be true.** No screen shows a number the computation layer did not
 produce. Where a value is unknown, the interface says so rather than estimating.
@@ -116,7 +116,7 @@ The tabs keep the addresses the screens had before (`/` and `/week`), so nothing
 linked to them changed.
 
 **Why the forecast is the first screen.** It is derived entirely from setup inputs
-01 to 03 (see DESIGN.md §2), so it is useful in week one before the student has
+01 to 03 (see PRODUCT_DESIGN.md §2), so it is useful in week one before the student has
 entered anything ongoing. Opening on the thing that works with no user data is what
 makes the app worth returning to.
 
@@ -164,13 +164,13 @@ the title (#161).
 <img src="ui/screenshots/us-46-forecast-before.png" alt="Forecast before: the week was only a small grey line above the title, and week 3 on the strip was marked only by colour" width="200">
 <img src="ui/screenshots/us-46-forecast-after.png" alt="Forecast after: a Week 3 of 15 chip under the title, and Now under week 3 on the strip" width="200">
 
-Under the strip, one line says what the dashed line is: "Dashed line is your 15 hours
-a week", with **Change** beside it.
+Under the strip, one line says what the dashed line is: "Dashed line: 15 hours a week,
+for every week", with a **Change hours a week** button beside it (#354).
 
 ### Changing the hours a week (US-32)
 
 The allocated time is the student's own number, not a fixed threshold, so it has to be
-theirs to change. **Change** opens a box under the strip with the current hours in it,
+theirs to change. **Change hours a week** opens a box under the strip with the current hours in it,
 already selected so typing replaces them.
 
 - **Whole hours, 1 to 80.** Anything else ("0", "12.5", "abc") says "Enter whole hours
@@ -183,7 +183,7 @@ already selected so typing replaces them.
   the action card, the Heads up count, "/ 20 hrs" on This week, and the heavy weeks on
   Courses (a course stands out when it needs more than 30% of the hours).
 - **A save that fails changes nothing.** The box stays open with "Could not save. Your
-  hours are still 15." **Cancel** closes it the same way.
+  hours a week are still 15." **Cancel** closes it the same way.
 - **With no server** (the sample-data switch), the new hours are kept on the device
   until the app is opened again.
 
@@ -193,12 +193,26 @@ already selected so typing replaces them.
 <img src="ui/screenshots/us-32-4-save-failed.png" alt="The box after a failed save: Could not save. Your hours are still 20." width="200">
 
 **One week's own hours (#148).** Some weeks differ: 10 hours this week, 20 next. Tapping
-a week's bar shows, under its assignments, "You set aside 15 hours in week 6, your weekly
-number" with **Change**. Saving other hours gives that week its own: the dashed line
-steps at that week, its bar is coloured against them, and the next heavy week, the heavy stretch, the
-action card and the notices on Courses use them. "…set for this week only" then shows
-**Use my weekly hours** to go back. The weekly number itself does not change, and the
-same rules apply: whole hours, 1 to 80, saved first, and a failed save changes nothing.
+a week's bar opens its detail. The header puts the work against the hours set aside
+("Week 6 · 27 of 15 hours"); right under it, "Week 6: 15 h" sits beside "Every week: 15 h",
+then a **Change hours for week 6** button, then the assignments. The button opens "Hours for
+week 6 only" and says the other weeks stay at the hours a week. Saving other hours gives that
+week its own: its line on the chart is drawn in the accent colour with its number above
+("30 h"), its bar is coloured against them, and the next heavy week, the heavy stretch, the
+action card and the notices on Courses use them. The chip then reads "Week 6 only: 30 h",
+with **Go back to 15 hours a week** under the button. "Saved" shows for a moment, as after
+other saves. The hours a week themselves do not change, and the same rules apply: whole
+hours, 1 to 80, saved first, and a failed save changes nothing.
+
+**Two names, never mixed (#354).** In usability test 2 a participant asked to change week 5
+changed an assignment's hours instead, and never tapped the small **Change** after the
+week's sentence. So the two numbers are named differently on every screen: "hours a week"
+for the dashed line (Settings, the welcome step, the chart) and "hours for week N" for one
+week. An assignment's own number stays "Estimated hours". The words live in
+`client/src/lib/hours-words.ts`. The two buttons also differ by icon: a repeat icon on
+**Change hours a week**, a one-day calendar on **Change hours for week N**. Until the student
+first opens a week, a line under the chart says "Tap a bar to see a week or change just its
+hours"; once they have, it stays gone on that device.
 
 <img src="ui/screenshots/148-week-before.png" alt="Week 6 tapped: 27 hours of work against the weekly 15, so week 6 is the next heavy week, with You set aside 15 hours in week 6, your weekly number, and Change" width="200">
 <img src="ui/screenshots/148-week-after.png" alt="Week 6 given 30 hours: the dashed line steps up at week 6, its bar is no longer red, the next heavy week is week 7, and Use my weekly hours appears" width="200">
@@ -263,7 +277,7 @@ group it would be true of everything and would stop meaning anything.
 
 ### Rows, not cards
 
-Two arrangements were drawn in [`docs/ui/screens.html`](ui/screens.html): one row per
+Two arrangements were drawn in [`docs/design/ui/screens.html`](ui/screens.html): one row per
 assignment, or square cards in two columns. Rows shipped. A heavy week is when the
 list is longest, and cards would halve the number of items visible without
 scrolling.
@@ -399,7 +413,7 @@ Calculations, layout and internal names stay the same.
 
 
 
-Defined in [`client/src/theme.ts`](../client/src/theme.ts) so the screens cannot
+Defined in [`client/src/theme.ts`](../../client/src/theme.ts) so the screens cannot
 drift apart.
 
 ### Three colour systems, and when each applies
@@ -491,7 +505,7 @@ Every assignment carries exactly one category from the fixed set in §9. The cat
 sets the colour and the two-letter tile used wherever that assignment appears.
 
 **Where categories come from.** They are assigned at intake, when a syllabus is read.
-This is the model's job, and it fits the split in DESIGN.md §1 exactly: the model
+This is the model's job, and it fits the split in PRODUCT_DESIGN.md §1 exactly: the model
 decides the shape of the data, code decides the numbers. A category is a label, not a
 figure, so nothing about the count depends on the model getting it right.
 
@@ -517,7 +531,7 @@ where there is no data there is no meter. An assignment nobody has reported hour
 shows its title and course and nothing else.
 
 **This depends on data that does not exist yet.** Crowd-sourced hours arrive in phase
-4 of the DESIGN.md roadmap. Until then the meter has nothing to draw, and the
+4 of the PRODUCT_DESIGN.md roadmap. Until then the meter has nothing to draw, and the
 interface shows it absent rather than populated from the fixture. What the prototype
 demonstrates and what the product can currently do should not differ.
 
@@ -553,7 +567,7 @@ the team.
 
 ## 13. Not designed yet
 
-Deliberately out of scope for this phase. Each maps to a roadmap phase in DESIGN.md §9.
+Deliberately out of scope for this phase. Each maps to a roadmap phase in PRODUCT_DESIGN.md §9.
 
 | Screen or state | Waits on |
 |---|---|
@@ -570,7 +584,7 @@ Deliberately out of scope for this phase. Each maps to a roadmap phase in DESIGN
 ## 14. Before and after
 
 The same sample semester (Fall 2026, week 3), on a phone-sized screen, before and
-after Option A. The screenshots are in [`docs/ui/screenshots/`](ui/screenshots/).
+after Option A. The screenshots are in [`docs/design/ui/screenshots/`](ui/screenshots/).
 
 ### Before: one Semester screen, and This week
 
@@ -662,7 +676,7 @@ The splash plugin displays its image at width 120 on `#1F5C6B`. The approved she
 
 ![Approved app icon sheet](ui/logo/preview.png)
 
-The master colour and monochrome symbols, every platform SVG and the generator are in `docs/ui/logo/`. To rebuild from that folder in PowerShell without adding a repository dependency:
+The master colour and monochrome symbols, every platform SVG and the generator are in `docs/design/ui/logo/`. To rebuild from that folder in PowerShell without adding a repository dependency:
 
 
 ```powershell

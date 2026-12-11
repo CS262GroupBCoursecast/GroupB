@@ -139,7 +139,7 @@ export default function SyllabusScreen() {
       }
     }
 
-    const result = scanSyllabus(syllabusText, forCourseId, weeksIn(semester));
+    const result = scanSyllabus(syllabusText, forCourseId, weeksIn(semester), semester.semesterStartDate ?? null);
     scrollForRun.current = run;
     setResultRun(run);
     setResultText(syllabusText);
@@ -377,7 +377,7 @@ export default function SyllabusScreen() {
         Or paste the syllabus, one assignment per line.
       </Text>
       <Text testID="syllabus-paste-example" style={styles.faint}>
-        For example: Week 4: Lab report (3 hours)
+        For example: Week 4: Lab report (3 hours), or Feb 3: Quiz (1 hour)
       </Text>
       <TextInput
         testID="syllabus-input"
@@ -436,7 +436,9 @@ export default function SyllabusScreen() {
           <View testID="syllabus-review-banner" style={styles.banner}>
             {foundCount === 0 ? (
               <Text style={styles.bannerText}>
-                No assignments found. Each one needs a week, for example: Week 4: Lab report (3 hours).
+                No assignments found. Each one needs a week or a date, for example: Week 4: Lab report (3 hours) or
+                Feb 3: Quiz (1 hour).
+                {semester.semesterStartDate ? '' : ' Dates work once your semester start date is set in Settings.'}
               </Text>
             ) : (
               <>

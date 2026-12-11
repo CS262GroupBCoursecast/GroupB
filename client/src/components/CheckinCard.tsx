@@ -27,7 +27,7 @@ const toBoxes = (task: Task): Draft => ({
 
 /**
  * #155: the check-in question on the Forecast tab (screen 2 of
- * docs/ui/ai-screens.html). The server chose the course; every week and hour
+ * docs/design/ui/ai-screens.html). The server chose the course; every week and hour
  * here comes from the semester, and nothing is saved until a button is tapped.
  */
 export function CheckinCard({ question, tasks, onSaved, onClose, weeks }: Props) {

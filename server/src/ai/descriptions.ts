@@ -4,7 +4,7 @@ import type { ModelClient } from './model';
  * Issue #248 option (c): deciding which Moodle calendar event describes an
  * assignment the student already has, when a plain title match is not enough.
  *
- * The rule from docs/DESIGN.md section 1 holds here: the model never has the
+ * The rule from docs/design/PRODUCT_DESIGN.md section 1 holds here: the model never has the
  * last word, and it never produces the text. It only picks WHICH event matches
  * an existing assignment; the event's own DESCRIPTION (read from the calendar
  * by code, never by the model) is what lands on the task. So the answer is

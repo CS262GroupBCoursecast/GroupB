@@ -287,3 +287,16 @@ it('reports an unreachable server without adding a course', async () => {
   expect(screen.getByText(/Could not reach the server/)).toBeTruthy();
   expect(screen.getByTestId('count').props.children).toBe(2);
 });
+
+
+it.each([false, true])('shows an unnamed catalog course code once (enrolled: %s)', async (enrolled) => {
+  mockFetch.mockResolvedValue(response(200, [{ ...course, name: course.code, enrolled }]));
+  setup(); await search();
+  expect(screen.getAllByText('CS 300')).toHaveLength(1);
+  if (enrolled) {
+    expect(screen.getByText('Joined')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Join CS 300' })).toBeNull();
+  } else {
+    expect(screen.getByRole('button', { name: 'Join CS 300' })).toBeEnabled();
+  }
+});

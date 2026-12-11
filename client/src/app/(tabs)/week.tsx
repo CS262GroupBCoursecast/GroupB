@@ -15,7 +15,7 @@ import { TaskRow } from '../../components/TaskRow';
 import { capacityByWeek } from '../../lib/capacity';
 import { groupThisWeek, startsNow } from '../../lib/tasks';
 import { Task, weeksIn, afterSemester } from '../../lib/types';
-import { hoursInWeek, weeklyLoad, wholeHours } from '../../lib/workload';
+import { formatHourCount, hoursInWeek, weeklyLoad, wholeHours } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
 import { Theme, useStyles, useTheme } from '../../theme';
 
@@ -74,7 +74,7 @@ export default function WeekScreen() {
     }
   };
   const thisWeekHours = hoursInWeek(weeklyLoad(semester.tasks, weeksIn(semester)), semester.currentWeek);
-  // #148: this week's own hours, if the student set some, or the weekly number.
+  // #148: this week's own hours, if the student set some, or the hours a week.
   const thisWeekCapacity = capacityByWeek(semester)(semester.currentWeek);
   // Work due after next week is available on the upcoming assignments screen.
   const later = semester.tasks.filter(
@@ -85,7 +85,7 @@ export default function WeekScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ScreenHeader
           eyebrow={semester.label}
           title="This week"
@@ -102,7 +102,7 @@ export default function WeekScreen() {
             label="Work this week"
             value={String(wholeHours(thisWeekHours))}
             unit={`/ ${thisWeekCapacity} hrs`}
-            accessibilityLabel={`${wholeHours(thisWeekHours)} of your ${thisWeekCapacity} hours set aside outside class for work this week`}
+            accessibilityLabel={`${wholeHours(thisWeekHours)} of your ${formatHourCount(thisWeekCapacity)} set aside outside class for work this week`}
           />
           <Figure
             testID="items-left"
@@ -168,6 +168,19 @@ export default function WeekScreen() {
               title="Later this semester"
               detail={`${later} ${later === 1 ? 'assignment' : 'assignments'} after next week`}
               onPress={() => router.push('/upcoming')}
+            />
+          </View>
+        )}
+
+        {semester.courses.length > 0 && (
+          <View style={styles.laterCard}>
+            <SummaryRow
+              testID="add-assignment-row"
+              icon="add-circle"
+              tint={theme.accent}
+              title="Add an assignment"
+              detail="One at a time, for any of your courses"
+              onPress={() => router.push('/add-assignment')}
             />
           </View>
         )}

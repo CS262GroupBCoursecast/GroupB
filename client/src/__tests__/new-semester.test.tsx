@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { NewSemesterConfirmation } from '../components/NewSemesterConfirmation';
 import { fetchSemester, startNewSemester } from '../lib/api';
@@ -24,8 +24,16 @@ beforeEach(() => { fetchMock.mockReset(); resetMock.mockReset(); });
 
 test('explains removals and retained settings before confirmation; cancel makes no reset request', async () => {
   const { onCancel, onComplete, before } = await open();
-  expect(screen.getByText(/This removes your enrolled courses/)).toHaveTextContent(/assignments, week-specific hours, check-ins, and Moodle imports and skipped events/);
-  expect(screen.getByText(/Your account, the shared course catalog/)).toHaveTextContent(/your saved Moodle link stay/);
+  expect(screen.getByRole('header', { name: 'Clear your current semester?' })).toBeTruthy();
+  const removed = within(screen.getByLabelText('Removed'));
+  expect(removed.getAllByRole('listitem').map((item) => item.props.children)).toEqual([
+    'Courses', 'Assignments', 'Hours for single weeks', 'Check-ins', 'Moodle imports and skipped events', 'Start date',
+  ]);
+  const kept = within(screen.getByLabelText('Kept'));
+  expect(kept.getAllByRole('listitem').map((item) => item.props.children)).toEqual([
+    'Your account', 'Hours a week', 'Semester length', 'Moodle link', 'Shared course catalog',
+  ]);
+  expect(screen.getByText("This can't be undone.")).toBeTruthy();
   expect(resetMock).not.toHaveBeenCalled();
   fireEvent.press(screen.getByTestId('new-semester-cancel'));
   expect(onCancel).toHaveBeenCalledTimes(1);
