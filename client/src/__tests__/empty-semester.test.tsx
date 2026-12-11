@@ -53,12 +53,12 @@ it('stays empty after a refusal and allows another try', async () => {
   fireEvent.press(screen.getByRole('button', { name: 'Try a sample semester' }));
   expect(await screen.findByTestId('course-c1')).toBeTruthy();
 });
-it('explains that a course comes before a syllabus without an empty picker', () => {
+it('starts with inline course search before showing the syllabus picker', () => {
   render(<SemesterProvider initial={empty}><Syllabus /></SemesterProvider>);
-  expect(screen.getByText('Add a course first')).toBeTruthy();
+  expect(screen.getByText('First, add your course')).toBeTruthy();
+  expect(screen.getByLabelText('Search courses')).toBeTruthy();
   expect(screen.queryByTestId('syllabus-input')).toBeNull();
-  fireEvent.press(screen.getByRole('button', { name: 'Add a course' }));
-  expect(mockPush).toHaveBeenCalledWith('/add-course');
+  expect(mockPush).not.toHaveBeenCalled();
   expect(mockFetch).not.toHaveBeenCalled();
 });
 it('keeps fixture mode on the device', () => {

@@ -5,7 +5,8 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { DraftBlocker, DraftCard, DraftNotice } from '../components/DraftCard';
 import { BusyLabel, BusyPanel } from '../components/Busy';
 import { SectionHeader } from '../components/SectionHeader';
-import { EmptyAction, EmptyState } from '../components/EmptyState';
+import { EmptyState } from '../components/EmptyState';
+import { CoursePicker } from '../components/CoursePicker';
 import { addTasks, AiReading, extractSyllabusText, getAiStatus, readSyllabusWithAi } from '../lib/api';
 import { scanSyllabus } from '../lib/inputs';
 import { pickPdf } from '../lib/pick-pdf';
@@ -37,7 +38,7 @@ export default function SyllabusScreen() {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const router = useRouter();
-  const { semester, addTasks: addToSemester } = useSemester();
+  const { semester, addTasks: addToSemester, addCourse } = useSemester();
   const [chosenCourseId, setCourseId] = useState(semester.courses[0]?.id ?? '');
   const courseId = chosenCourseId || semester.courses[0]?.id || '';
   const [text, setText] = useState('');
@@ -295,12 +296,20 @@ export default function SyllabusScreen() {
   }
 
   if (semester.courses.length === 0) {
+    if (process.env.EXPO_PUBLIC_USE_FIXTURE !== '1') {
+      return <ScrollView key="course-step" contentContainerStyle={styles.courseStep} keyboardShouldPersistTaps="handled">
+        <View style={styles.courseStepIntro}>
+          <Text accessibilityRole="header" style={styles.courseStepTitle}>First, add your course</Text>
+          <Text style={styles.guidance}>Find or create the course here. Then add its syllabus.</Text>
+        </View>
+        <CoursePicker onAdded={(addedCourse) => {
+          addCourse(addedCourse);
+          setCourseId(addedCourse.id);
+        }} />
+      </ScrollView>;
+    }
     return <ScrollView contentContainerStyle={styles.page}>
-      <EmptyState title="Add a course first" message="A syllabus needs a course. Add one to start building your semester.">
-        {process.env.EXPO_PUBLIC_USE_FIXTURE !== '1' && (
-          <EmptyAction label="Add a course" onPress={() => router.push('/add-course')} />
-        )}
-      </EmptyState>
+      <EmptyState title="Add a course first" message="A syllabus needs a course. Add one to start building your semester." />
     </ScrollView>;
   }
 
@@ -551,6 +560,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   successButtonText: { color: theme.onAccent, fontSize: 15, fontWeight: '700' },
   anotherButton: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.accent, borderRadius: 999, paddingVertical: 14 },
   anotherButtonText: { color: theme.accent, fontSize: 15, fontWeight: '600' },
+  courseStep: { flexGrow: 1, backgroundColor: theme.bg, paddingTop: theme.space.md },
+  courseStepIntro: { paddingHorizontal: theme.space.md, gap: theme.space.sm },
+  courseStepTitle: { color: theme.ink, fontSize: 24, lineHeight: 32, fontWeight: '700' },
   guidance: { color: theme.muted, fontSize: 14, lineHeight: 20 },
   bannerNote: { color: theme.accent, fontSize: 14, lineHeight: 20, marginTop: theme.space.xs },
   unread: { gap: theme.space.xs },

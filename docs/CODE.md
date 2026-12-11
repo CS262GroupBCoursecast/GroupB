@@ -361,7 +361,7 @@ US-49 (#165), updated for #263. Events from the saved Moodle calendar are review
 
 ### `src/components/CoursePicker.tsx`, `src/components/CalendarCourseGroup.tsx`, `src/lib/calendar-courses.ts`
 
-`CoursePicker` is the catalog search/join/create flow shared by Add a course and Moodle review. It reports saved courses through `onAdded`, accepts an initial query and reports pending saves to its parent. Search cancellation/version checks, duplicate-code confirmation and mounted guards remain in the shared component. Add a course keeps its sample-mode guard and navigation behavior.
+`CoursePicker` is the catalog search/join/create flow shared by Add a course, Moodle review, and the first course step in Add a Syllabus. It reports saved courses through `onAdded`, accepts an initial query and reports pending saves to its parent. Search cancellation/version checks, duplicate-code confirmation and mounted guards remain in the shared component. Add a course keeps its sample-mode guard and navigation behavior.
 
 `CalendarCourseGroup` hosts one choice, optional inline picker and skip action above a group of drafts. `calendarCourseKey` groups case/whitespace variations of the same Moodle label while retaining section and term differences. Unnamed events use their event IDs. `courseQuery` extracts the leading subject/number for search only; it neither guesses a course name nor automatically creates or joins anything. These helpers do not change ICS parsing, semester-week calculation or server matching.
 
@@ -530,6 +530,8 @@ The welcome as a screen, opened as a modal with no header. It gives `Welcome` th
 ### `src/app/syllabus.tsx` — Add a syllabus
 
 Route: `/syllabus`, reached from the **+ Syllabus** button on the Courses tab (US-28).
+
+With no courses (#356), Add a Syllabus starts with **First, add your course** and the shared `CoursePicker` inline. Joining or creating a course adds it to the semester store and chooses it for the syllabus form on the same route. A failed save stays on the course step with its error and retry; an existing code still requires Join. Fixture mode keeps its read-only explanation and makes no course requests. Empty Forecast, This week, and Courses keep their Add a syllabus action.
 
 The student picks one of their courses, pastes or types the syllabus text, and presses **Find assignments**. The text goes through `scanSyllabus` from `lib/inputs.ts`, and the screen lists each assignment found (title, due week, and hours when the syllabus states them) and every line it could not read, so nothing is silently dropped. Each assignment found is shown as boxes for its title, due week and hours, with a Remove link (US-30). Add to semester checks every one with checkDraft (lib/review.ts) and shows a message on each bad one. When all are valid it saves them with POST /tasks and only then adds them to the semester, so the forecast never changes while the student is still reviewing.
 
@@ -739,6 +741,7 @@ npx jest --watch              # while you work
 | `src/lib/add-tasks-api.test.ts` | 5 | `addTasks`: what it posts, the saved tasks it returns, the server's message on a refusal, an unreachable server, a reply that is not a list |
 | `src/__tests__/review-before-adding.test.tsx` | 8 | US-30: editing and removing found assignments, messages for a bad week, bad hours or a blank title, the forecast unchanged while reviewing, adding on confirm, and a failed save |
 | `src/__tests__/syllabus-added.test.tsx` | 7 | #353: singular/plural success title, course and saved week range (including one shared week and unsorted saved tasks), form replaced, Forecast navigation, another import without a premature error, duplicate hints retained, save failure, and the moving save indicator until success |
+| `src/__tests__/syllabus-course-step.test.tsx` | 7 | #356: inline course step, join/create into a correctly chosen syllabus course, failed-join retry, duplicate-code Join, pending-save lock, and read-only fixture mode |
 | `src/lib/pick-pdf.test.ts` | 4 | US-29: PDFs only, cancelling, the File on the web, reading the local file on a phone |
 | `src/__tests__/pdf-upload.test.tsx` | 7 | US-29: sending the chosen PDF, scanning its text like pasted text and showing it in the box, cancelling, a PDF with no text offering the paste box, the server's message on a refusal, nothing added until confirmed |
 | `src/lib/ai-api.test.ts` | 16 | Issue #145: `getAiStatus` (true only when the server says available, false and never throwing for an error, a wrong shape, bad JSON or no server) and `readSyllabusWithAi` (the JSON it posts, the server's message on a refusal, six wrong shapes rejected, the unreachable-server message) |
