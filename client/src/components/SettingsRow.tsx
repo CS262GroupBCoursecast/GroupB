@@ -18,6 +18,7 @@ type Props = {
   disabled?: boolean;
   /** For a row that opens something below it rather than another screen. */
   expanded?: boolean;
+  warning?: boolean;
   testID?: string;
   accessibilityLabel?: string;
 };
@@ -27,16 +28,16 @@ type Props = {
  * second line, the current value, and a chevron when it can be opened. At
  * least 44 points tall (#242).
  */
-export function SettingsRow({ icon, title, sub, value, onPress, disabled = false, expanded, testID, accessibilityLabel }: Props) {
+export function SettingsRow({ icon, title, sub, value, onPress, disabled = false, expanded, warning = false, testID, accessibilityLabel }: Props) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const content = (
     <>
       <View style={styles.icon}>
-        <Ionicons name={icon} size={18} color={theme.accent} />
+        <Ionicons name={icon} size={18} color={warning ? theme.heavy : theme.accent} />
       </View>
       <View style={styles.words}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, warning && styles.warning]}>{title}</Text>
         {sub !== undefined && <Text style={styles.sub}>{sub}</Text>}
       </View>
       {value !== undefined && <Text style={styles.value}>{value}</Text>}
@@ -112,6 +113,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   },
   words: { flex: 1, gap: 1 },
   title: { fontSize: 16, color: theme.ink },
+  warning: { color: theme.heavy },
   sub: { fontSize: 13, color: theme.muted },
   value: { fontSize: 15, color: theme.muted },
   group: { backgroundColor: theme.surface, borderRadius: 14, overflow: 'hidden' },
