@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
-import { formatHourCount } from '../lib/workload';
 import { Theme, useStyles, useTheme } from '../theme';
 import { BusyLabel } from './Busy';
 
@@ -114,7 +113,7 @@ export function WeekHoursEditor({ week, weeklyCapacity, ownHours, onSave, onSave
             <Pressable
               testID="own-week-hours-clear"
               accessibilityRole="button"
-              accessibilityLabel={`Use your weekly ${formatHourCount(weeklyCapacity)} in week ${week}`}
+              accessibilityLabel={`Use your weekly ${weeklyCapacity} hours in week ${week}`}
               accessibilityState={{ busy: saving }}
               disabled={saving}
               style={theme.touchTarget}

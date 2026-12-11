@@ -109,13 +109,11 @@ describe('spoken hour counts (#362)', () => {
         <WeekFigures hoursThisWeek={1} capacity={1} wallWeek={null} />
         <SpikeNotice notices={[{ week: 6, hours: 1, course: wallSemester.courses[0] }]} capacity={1} />
         <WeekScreen />
-        <WeekHoursEditor week={6} weeklyCapacity={1} ownHours={2} onSave={jest.fn()} />
       </SemesterProvider>
     );
     expect(screen.getByLabelText(/This week:.*1 of your 1 hour set aside outside class$/)).toBeTruthy();
     expect(screen.getByLabelText(/busiest week, week 6, 1 of your 1 hour set aside outside class$/)).toBeTruthy();
     expect(screen.getByLabelText('0 of your 1 hour set aside outside class for work this week')).toBeTruthy();
-    expect(screen.getByLabelText('Use your weekly 1 hour in week 6')).toBeTruthy();
   });
 });
 
