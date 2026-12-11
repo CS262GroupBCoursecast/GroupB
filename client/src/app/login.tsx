@@ -151,7 +151,7 @@ export default function LoginScreen() {
       keyboardDismissMode="on-drag"
       automaticallyAdjustKeyboardInsets
     >
-      <View style={styles.intro}>
+      <View testID="login-intro" style={[styles.column, styles.intro]}>
         {/* The app icon, so the logo is seen in the app and not only on the home screen. */}
         <Image
           source={require('../../assets/images/icon.png')}
@@ -165,12 +165,12 @@ export default function LoginScreen() {
       </View>
 
       {notice ? (
-        <Text testID="login-notice" accessibilityLiveRegion="polite" style={styles.message}>
+        <Text testID="login-notice" accessibilityLiveRegion="polite" style={[styles.message, styles.column, styles.centered]}>
           {notice}
         </Text>
       ) : null}
 
-      <View testID="login-card" onLayout={onFormLayout} style={styles.card}>
+      <View testID="login-card" onLayout={onFormLayout} style={[styles.column, styles.card]}>
         {/* At the top of the form, above every field: the field being typed in always
             stays above the keyboard, so the message does too (issue #157). */}
         {message ? (
@@ -290,7 +290,7 @@ export default function LoginScreen() {
       </View>
 
       {session.checksPasswords ? null : (
-        <Text testID="login-note" style={styles.note}>
+        <Text testID="login-note" style={[styles.column, styles.note]}>
           Sample data: any email and password open the app on this device.
         </Text>
       )}
@@ -301,17 +301,24 @@ export default function LoginScreen() {
 const makeStyles = (theme: Theme) => StyleSheet.create(
 {
   screen: { flex: 1, backgroundColor: theme.bg },
+  // #367: one centered block, header over card over link, in the middle of the
+  // screen. Each part is a direct child of the scroll content (the card's
+  // position keeps its field above the keyboard, #157), sharing one column
+  // that stops at 420 wide on a tablet or the web.
   content: {
     flexGrow: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     padding: theme.space.lg,
     gap: theme.space.lg,
   },
-  intro: { gap: theme.space.xs },
-  logo: { width: 64, height: 64, borderRadius: 14 },
-  brand: { color: theme.accent, fontSize: 18, fontWeight: '800', letterSpacing: 2 },
-  title: { color: theme.ink, fontSize: 28, fontWeight: '700' },
-  subtitle: { color: theme.muted, fontSize: 14 },
+  column: { width: '100%', maxWidth: 420 },
+  centered: { textAlign: 'center' },
+  intro: { alignItems: 'center', gap: 4 },
+  logo: { width: 64, height: 64, borderRadius: 14, marginBottom: theme.space.sm },
+  brand: { color: theme.accent, fontSize: 18, fontWeight: '800', letterSpacing: 2, textAlign: 'center' },
+  title: { color: theme.ink, fontSize: 28, fontWeight: '700', textAlign: 'center' },
+  subtitle: { color: theme.muted, fontSize: 14, textAlign: 'center' },
   card: {
     backgroundColor: theme.surface,
     borderWidth: 1,
