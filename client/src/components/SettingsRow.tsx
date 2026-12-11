@@ -33,7 +33,7 @@ export function SettingsRow({ icon, title, sub, value, onPress, disabled = false
   const theme = useTheme();
   const content = (
     <>
-      <View style={styles.icon}>
+      <View style={[styles.icon, warning && styles.warningIcon]}>
         <Ionicons name={icon} size={18} color={warning ? theme.heavy : theme.accent} />
       </View>
       <View style={styles.words}>
@@ -111,6 +111,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  warningIcon: { backgroundColor: `${theme.heavy}22` },
   words: { flex: 1, gap: 1 },
   title: { fontSize: 16, color: theme.ink },
   warning: { color: theme.heavy },

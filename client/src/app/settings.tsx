@@ -200,14 +200,14 @@ export default function SettingsScreen() {
         <HelpButton />
       </SettingsGroup>
 
-      <SettingsSection title="New term" />
+      <SettingsSection title="When this semester ends" />
       <SettingsGroup>
         <SettingsRow
           testID="settings-new-semester"
           icon="refresh-outline"
           warning
           title="Start a new semester"
-          sub="Clear this semester and choose a new start date"
+          sub="Clears your courses and assignments"
           expanded={open === 'new'}
           onPress={() => toggle('new')}
         />

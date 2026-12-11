@@ -68,9 +68,10 @@ describe('Settings (#315)', () => {
 
   it('puts the new semester action after Help and before Account (#355)', () => {
     renderSettings();
-    const labels = screen.getAllByText(/^(Hours a week|Help|New term|Start a new semester|Account)$/);
+    expect(screen.getByText('Clears your courses and assignments')).toBeTruthy();
+    const labels = screen.getAllByText(/^(Hours a week|Help|When this semester ends|Start a new semester|Account)$/);
     expect(labels.map((label) => label.props.children)).toEqual([
-      'Hours a week', 'Help', 'New term', 'Start a new semester', 'Account',
+      'Hours a week', 'Help', 'When this semester ends', 'Start a new semester', 'Account',
     ]);
   });
 
