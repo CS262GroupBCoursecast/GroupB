@@ -156,7 +156,7 @@ describe('the hours step (#306)', () => {
   it('asks how many hours the student sets aside', async () => {
     renderWelcome();
     await toHoursStep();
-    expect(screen.getByText('How many hours do you set aside?')).toBeTruthy();
+    expect(screen.getByText('How many hours a week do you set aside?')).toBeTruthy();
     expect(screen.getByText('hours a week')).toBeTruthy();
   });
 

@@ -253,7 +253,7 @@ export async function saveSemesterWeeks(weeks: number): Promise<number> {
 
 /**
  * PATCH /semester/weeks/:week (#148). Gives one week its own hours, or clears
- * them with null so the weekly number applies again. Returns every week that
+ * them with null so the hours a week apply again. Returns every week that
  * has its own hours, as the server now holds them. Rejects with a message the
  * user can read.
  */

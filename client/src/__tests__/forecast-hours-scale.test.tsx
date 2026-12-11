@@ -98,7 +98,7 @@ describe('one-week save feedback', () => {
     fireEvent.changeText(screen.getByTestId('own-week-hours-input'), '5');
     fireEvent.press(screen.getByTestId('own-week-hours-save'));
     await act(async () => {});
-    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent("Saved. Week 9's line is now at 5 hours; the rest stay at 15.");
+    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent('Saved. Week 9 now has 5 hours; your other weeks stay at 15 hours a week.');
     expect(screen.getByTestId('own-week-hours-saved').props.accessibilityLiveRegion).toBe('polite');
     expect(props.onSaved).toHaveBeenCalledTimes(1);
     view.rerender(<WeekHoursEditor {...props} week={10} />);
@@ -107,13 +107,13 @@ describe('one-week save feedback', () => {
     expect(screen.queryByTestId('own-week-hours-saved')).toBeNull();
   });
 
-  it('confirms clearing back to the weekly number', async () => {
+  it('confirms going back to the hours a week', async () => {
     const props = { week: 9, weeklyCapacity: 15, ownHours: 5, onSave: jest.fn(async () => {}), onSaved: jest.fn() };
     render(<WeekHoursEditor {...props} />);
     fireEvent.press(screen.getByTestId('own-week-hours-clear'));
     await act(async () => {});
     expect(props.onSave).toHaveBeenCalledWith(null);
-    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent('Saved. Week 9 uses your weekly 15 hours again.');
+    expect(screen.getByTestId('own-week-hours-saved')).toHaveTextContent('Saved. Week 9 is back to your 15 hours a week.');
     expect(props.onSaved).toHaveBeenCalledTimes(1);
   });
 
@@ -182,14 +182,14 @@ describe('one-week save feedback on VoiceOver', () => {
   it('announces a saved week on iOS', async () => {
     await setWeek({ week: 9, weeklyCapacity: 15, ownHours: null, onSave: async () => {} }, '5');
     expect(announce).toHaveBeenCalledTimes(1);
-    expect(announce).toHaveBeenCalledWith("Saved. Week 9's line is now at 5 hours; the rest stay at 15.", { queue: true });
+    expect(announce).toHaveBeenCalledWith('Saved. Week 9 now has 5 hours; your other weeks stay at 15 hours a week.', { queue: true });
   });
 
-  it('announces going back to the weekly number on iOS', async () => {
+  it('announces going back to the hours a week on iOS', async () => {
     render(<WeekHoursEditor week={9} weeklyCapacity={15} ownHours={5} onSave={async () => {}} />);
     fireEvent.press(screen.getByTestId('own-week-hours-clear'));
     await act(async () => {});
-    expect(announce).toHaveBeenCalledWith('Saved. Week 9 uses your weekly 15 hours again.', { queue: true });
+    expect(announce).toHaveBeenCalledWith('Saved. Week 9 is back to your 15 hours a week.', { queue: true });
   });
 
   it('announces nothing when the save fails', async () => {

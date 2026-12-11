@@ -93,7 +93,7 @@ describe("one week's hours (#148)", () => {
     expect(screen.getByTestId('own-week-hours-saved')).toBeTruthy();
   });
 
-  it('moves on Use my weekly hours while that saves', async () => {
+  it('moves on Go back to the hours a week while that saves', async () => {
     const save = pending();
     render(<WeekHoursEditor week={4} weeklyCapacity={15} ownHours={8} onSave={() => save.promise} />);
 

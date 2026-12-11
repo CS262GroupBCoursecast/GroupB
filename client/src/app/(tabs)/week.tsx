@@ -74,7 +74,7 @@ export default function WeekScreen() {
     }
   };
   const thisWeekHours = hoursInWeek(weeklyLoad(semester.tasks, weeksIn(semester)), semester.currentWeek);
-  // #148: this week's own hours, if the student set some, or the weekly number.
+  // #148: this week's own hours, if the student set some, or the hours a week.
   const thisWeekCapacity = capacityByWeek(semester)(semester.currentWeek);
   // Work due after next week is available on the upcoming assignments screen.
   const later = semester.tasks.filter(

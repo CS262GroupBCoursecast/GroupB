@@ -10,14 +10,14 @@ export const MAX_WEEKLY_HOURS = 80;
 
 /**
  * The hours the student has in each week (#148): a week's own hours where
- * they set some, and their weekly number everywhere else.
+ * they set some, and their hours a week everywhere else.
  */
 export function capacityByWeek(semester: Pick<Semester, 'weeklyCapacity' | 'weekHours'>): (week: number) => number {
   const own = new Map((semester.weekHours ?? []).map((w) => [w.week, w.hours]));
   return (week) => own.get(week) ?? semester.weeklyCapacity;
 }
 
-/** The hours a week was given on its own, or null when it uses the weekly number. */
+/** The hours a week was given on its own, or null when it uses the hours a week. */
 export function ownWeekHours(semester: Pick<Semester, 'weekHours'>, week: number): number | null {
   return semester.weekHours?.find((w) => w.week === week)?.hours ?? null;
 }

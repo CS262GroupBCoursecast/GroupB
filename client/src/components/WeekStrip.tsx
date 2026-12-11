@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { HOURS_WORDS } from '../lib/hours-words';
 import { WeekLoad } from '../lib/types';
 import { wholeHours } from '../lib/workload';
 import { loadColor, Theme, useStyles, useTheme } from '../theme';
@@ -30,7 +31,7 @@ export function WeekStrip({
   capacityOf = () => capacity,
 }: {
   loads: WeekLoad[];
-  /** The student's weekly number: the line, unless a week has its own hours. */
+  /** The student's hours a week: the line, unless a week has its own hours. */
   capacity: number;
   currentWeek: number;
   selectedWeek: number;
@@ -157,7 +158,7 @@ export function WeekStrip({
       {onSaveCapacity ? (
         <CapacityEditor capacity={capacity} onSave={onSaveCapacity} />
       ) : (
-        <Text style={styles.capacityNote}>Dashed line is your {capacity} hours a week</Text>
+        <Text style={styles.capacityNote}>{HOURS_WORDS.weekly.line(capacity)}</Text>
       )}
     </View>
   );

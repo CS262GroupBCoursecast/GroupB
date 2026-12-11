@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
+import { HOURS_WORDS } from '../lib/hours-words';
 import { MAX_SEMESTER_WEEKS, MIN_SEMESTER_WEEKS } from '../lib/types';
 import { Theme, useStyles, useTheme } from '../theme';
 
@@ -50,7 +51,7 @@ export const HOURS_MEASURE: Measure = {
   unit: 'hours a week',
   one: 'hour',
   many: 'hours',
-  label: 'Hours you set aside each week',
+  label: HOURS_WORDS.weekly.editor,
 };
 
 /** #320: the weeks in a semester. Quick picks are the common term lengths: a quarter, 14, 15 and 16 weeks. */

@@ -127,7 +127,7 @@ export default function SemesterScreen() {
 
   const loads = weeklyLoad(semester.tasks, weeksIn(semester));
   const thisWeekHours = hoursInWeek(loads, semester.currentWeek);
-  // #148: a week the student gave its own hours uses them; the rest use the weekly number.
+  // #148: a week the student gave its own hours uses them; the rest use the hours a week.
   const capacityOf = capacityByWeek(semester);
   const thisWeekCapacity = capacityOf(semester.currentWeek);
   const wall = nextWall(loads, capacityOf, semester.currentWeek);

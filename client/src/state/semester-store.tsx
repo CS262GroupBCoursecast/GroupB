@@ -69,7 +69,7 @@ type SemesterStore = {
   setSemesterWeeks: (weeks: number) => Promise<void>;
   /**
    * Gives one week its own hours (#148), or clears them with null so the
-   * weekly number applies again. Saves first, then uses them everywhere.
+   * hours a week apply again. Saves first, then uses them everywhere.
    * Rejects, changing nothing, when they could not be saved.
    */
   setWeekHours: (week: number, hours: number | null) => Promise<void>;

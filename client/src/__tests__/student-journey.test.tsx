@@ -112,7 +112,7 @@ describe('one semester behind every screen', () => {
     await act(async () => {});
 
     expect(nextWall()).toHaveTextContent(/wk 7/);
-    expect(screen.getByText('Dashed line is your 10 hours a week')).toBeTruthy();
+    expect(screen.getByText('Dashed line: 10 hours a week, for every week')).toBeTruthy();
     // The notices on Courses measure week 6 against its own 20 hours.
     const week6 = screen.queryAllByLabelText(/busiest week, week 6, \d+ of your 20 hours set aside outside class$/);
     const week5 = screen.queryAllByLabelText(/busiest week, week 5, \d+ of your 10 hours set aside outside class$/);
