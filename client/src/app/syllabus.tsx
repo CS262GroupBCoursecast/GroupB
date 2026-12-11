@@ -55,6 +55,7 @@ export default function SyllabusScreen() {
   /** What happened when the student pressed Add to semester. */
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState<{ count: number; courseCode: string } | null>(null);
   /** A problem reading the PDF, in words the student can act on. */
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
@@ -237,9 +238,10 @@ export default function SyllabusScreen() {
         checked.map((c) => (c.ok ? { courseId, ...c.value } : null)).filter((t) => t !== null)
       );
       addToSemester(saved);
-      setStatus(
-        `Added ${saved.length} ${saved.length === 1 ? 'assignment' : 'assignments'} to ${course?.code}.`
-      );
+      setStatus(null);
+      setInputError(null);
+      setPdfError(null);
+      setAdded({ count: saved.length, courseCode: course?.code ?? '' });
       setDrafts(null);
       setSkipped([]);
       setText('');
@@ -249,6 +251,38 @@ export default function SyllabusScreen() {
       setSaving(false);
     }
   };
+
+  const addAnother = () => {
+    startRun();
+    setAdded(null);
+    setInputError(null);
+    setPdfError(null);
+    setStatus(null);
+    setErrors([]);
+    setAiReading(null);
+    setAiNote(null);
+    setReading(false);
+    setResultText('');
+    setFoundCount(0);
+  };
+
+  if (added !== null) {
+    return (
+      <ScrollView key="success" contentContainerStyle={styles.successPage}>
+        <View testID="syllabus-success" style={styles.success}>
+          <Text testID="syllabus-status" accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.successTitle}>
+            {`Added ${added.count} ${added.count === 1 ? 'assignment' : 'assignments'} to ${added.courseCode}.`}
+          </Text>
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={styles.button}>
+            <Text style={styles.successButtonText}>See them on Forecast</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={addAnother} style={styles.anotherButton}>
+            <Text style={styles.anotherButtonText}>Add another syllabus</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    );
+  }
 
   if (semester.courses.length === 0) {
     return <ScrollView contentContainerStyle={styles.page}>
@@ -262,6 +296,7 @@ export default function SyllabusScreen() {
 
   return (
     <ScrollView
+      key="form"
       ref={scrollView}
       contentContainerStyle={styles.page}
       keyboardDismissMode="on-drag"
@@ -498,6 +533,12 @@ function UnreadLines({ lines, initiallyOpen }: { lines: string[]; initiallyOpen:
 }
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
+  successPage: { flexGrow: 1, backgroundColor: theme.bg, padding: theme.space.md },
+  success: { backgroundColor: theme.surface, borderRadius: 14, padding: theme.space.lg, gap: theme.space.md },
+  successTitle: { color: theme.ink, fontSize: 26, lineHeight: 34, fontWeight: '700', marginBottom: theme.space.sm },
+  successButtonText: { color: theme.onAccent, fontSize: 15, fontWeight: '700' },
+  anotherButton: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.accent, borderRadius: 999, paddingVertical: 14 },
+  anotherButtonText: { color: theme.accent, fontSize: 15, fontWeight: '600' },
   guidance: { color: theme.muted, fontSize: 14, lineHeight: 20 },
   bannerNote: { color: theme.accent, fontSize: 14, lineHeight: 20, marginTop: theme.space.xs },
   unread: { gap: theme.space.xs },
