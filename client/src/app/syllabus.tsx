@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -34,6 +35,7 @@ import { weeksIn } from '../lib/types';
  */
 export default function SyllabusScreen() {
   const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const router = useRouter();
   const { semester, addTasks: addToSemester } = useSemester();
   const [chosenCourseId, setCourseId] = useState(semester.courses[0]?.id ?? '');
@@ -55,6 +57,7 @@ export default function SyllabusScreen() {
   /** What happened when the student pressed Add to semester. */
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState<{ count: number; courseCode: string; firstWeek: number | null; lastWeek: number | null } | null>(null);
   /** A problem reading the PDF, in words the student can act on. */
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
@@ -237,9 +240,11 @@ export default function SyllabusScreen() {
         checked.map((c) => (c.ok ? { courseId, ...c.value } : null)).filter((t) => t !== null)
       );
       addToSemester(saved);
-      setStatus(
-        `Added ${saved.length} ${saved.length === 1 ? 'assignment' : 'assignments'} to ${course?.code}.`
-      );
+      setStatus(null);
+      setInputError(null);
+      setPdfError(null);
+      const weeks = saved.map((task) => task.dueWeek);
+      setAdded({ count: saved.length, courseCode: course?.code ?? '', firstWeek: weeks.length ? Math.min(...weeks) : null, lastWeek: weeks.length ? Math.max(...weeks) : null });
       setDrafts(null);
       setSkipped([]);
       setText('');
@@ -249,6 +254,45 @@ export default function SyllabusScreen() {
       setSaving(false);
     }
   };
+
+  const addAnother = () => {
+    startRun();
+    setAdded(null);
+    setInputError(null);
+    setPdfError(null);
+    setStatus(null);
+    setErrors([]);
+    setAiReading(null);
+    setAiNote(null);
+    setReading(false);
+    setResultText('');
+    setFoundCount(0);
+  };
+
+  if (added !== null) {
+    const where = added.firstWeek === null ? `To ${added.courseCode}.`
+      : added.firstWeek === added.lastWeek ? `To ${added.courseCode}, in week ${added.firstWeek}.`
+        : `To ${added.courseCode}, in weeks ${added.firstWeek} to ${added.lastWeek}.`;
+    return (
+      <ScrollView key="success" contentContainerStyle={styles.successPage}>
+        <View testID="syllabus-success" style={styles.success}>
+          <View testID="syllabus-success-mark" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.successMark}>
+            <Ionicons name="checkmark-done" size={24} color={theme.calm} />
+          </View>
+          <Text testID="syllabus-status" accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.successTitle}>
+            {`${added.count} ${added.count === 1 ? 'assignment' : 'assignments'} added`}
+          </Text>
+          <Text testID="syllabus-added-location" style={styles.successLocation}>{where}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={styles.button}>
+            <Text style={styles.successButtonText}>{added.count === 1 ? 'See it on Forecast' : 'See them on Forecast'}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={addAnother} style={styles.anotherButton}>
+            <Text style={styles.anotherButtonText}>Add another syllabus</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    );
+  }
 
   if (semester.courses.length === 0) {
     return <ScrollView contentContainerStyle={styles.page}>
@@ -262,6 +306,7 @@ export default function SyllabusScreen() {
 
   return (
     <ScrollView
+      key="form"
       ref={scrollView}
       contentContainerStyle={styles.page}
       keyboardDismissMode="on-drag"
@@ -500,6 +545,14 @@ function UnreadLines({ lines, initiallyOpen }: { lines: string[]; initiallyOpen:
 }
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
+  successPage: { flexGrow: 1, backgroundColor: theme.bg, padding: theme.space.md },
+  success: { backgroundColor: theme.surface, borderRadius: 14, padding: theme.space.lg, gap: theme.space.md },
+  successMark: { width: 48, height: 48, borderRadius: 24, backgroundColor: `${theme.calm}22`, alignItems: 'center', justifyContent: 'center' },
+  successTitle: { color: theme.ink, fontSize: 24, lineHeight: 32, fontWeight: '800' },
+  successLocation: { color: theme.muted, fontSize: 15, lineHeight: 22, marginTop: -theme.space.sm, marginBottom: theme.space.sm },
+  successButtonText: { color: theme.onAccent, fontSize: 15, fontWeight: '700' },
+  anotherButton: { ...theme.touchTarget, alignItems: 'center', borderWidth: 1, borderColor: theme.accent, borderRadius: 999, paddingVertical: 14 },
+  anotherButtonText: { color: theme.accent, fontSize: 15, fontWeight: '600' },
   guidance: { color: theme.muted, fontSize: 14, lineHeight: 20 },
   bannerNote: { color: theme.accent, fontSize: 14, lineHeight: 20, marginTop: theme.space.xs },
   unread: { gap: theme.space.xs },
