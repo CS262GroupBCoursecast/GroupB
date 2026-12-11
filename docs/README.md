@@ -38,6 +38,7 @@ Every document for Crunch Week, grouped by what it is for. Start with [CODE.md](
 - [INTRO.md](usability/INTRO.md): the introduction and background questions the facilitator reads first
 - [TASKS.md](usability/TASKS.md): the tasks, follow-up questions and closing
 - [TEST_1_RESULTS.md](usability/TEST_1_RESULTS.md): what the first round found and what changed
+- [TEST_2_RESULTS.md](usability/TEST_2_RESULTS.md): what the second round found, the fixes and the issues filed
 
 ## Team process
 
