@@ -36,6 +36,7 @@ import { useSemester } from '../../state/semester-store';
 import { Theme, useStyles, useTheme } from '../../theme';
 import { courseLabel } from '../../lib/course-label';
 import { weeksIn } from '../../lib/types';
+import { weekBarHintStorage } from '../../lib/week-bar-hint';
 
 /** "2 changes and 1 new event", for the Moodle calendar row. */
 function calendarSummary({ changes, newEvents }: CalendarChanges): string {
@@ -115,6 +116,9 @@ export default function SemesterScreen() {
   }, [fromServer, courseCount]);
   // No week is open until a bar is tapped, so the screen starts uncluttered.
   const [openWeek, setOpenWeek] = useState<number | null>(null);
+  // #354: until the student first opens a week, a line under the chart says
+  // the bars can be tapped. Opening one week is enough; it stays gone after.
+  const [barHint, setBarHint] = useState(() => !weekBarHintStorage.opened());
   const forecastScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const chartY = useRef(0);
   const showChart = () => {
@@ -128,7 +132,7 @@ export default function SemesterScreen() {
 
   const loads = weeklyLoad(semester.tasks, weeksIn(semester));
   const thisWeekHours = hoursInWeek(loads, semester.currentWeek);
-  // #148: a week the student gave its own hours uses them; the rest use the weekly number.
+  // #148: a week the student gave its own hours uses them; the rest use the hours a week.
   const capacityOf = capacityByWeek(semester);
   const thisWeekCapacity = capacityOf(semester.currentWeek);
   const wall = nextWall(loads, capacityOf, semester.currentWeek);
@@ -152,7 +156,13 @@ export default function SemesterScreen() {
     );
 
   // Tapping the open week's bar again closes it.
-  const toggleWeek = (week: number) => setOpenWeek((open) => (open === week ? null : week));
+  const toggleWeek = (week: number) => {
+    if (barHint) {
+      setBarHint(false);
+      weekBarHintStorage.markOpened();
+    }
+    setOpenWeek((open) => (open === week ? null : week));
+  };
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -210,6 +220,7 @@ export default function SemesterScreen() {
             onSelectWeek={toggleWeek}
             onSaveCapacity={setWeeklyCapacity}
             capacityOf={capacityOf}
+            hint={barHint}
           />
         </View>
 
@@ -225,7 +236,7 @@ export default function SemesterScreen() {
             currentWeek={semester.currentWeek}
             capacityOf={capacityOf}
             onOpenTask={(id) => router.push({ pathname: '/task/[id]', params: { id } })}
-            footer={
+            hoursControls={
               <WeekHoursEditor
                 key={openWeek}
                 week={openWeek}

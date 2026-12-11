@@ -11,6 +11,7 @@ import { SemesterStartPicker } from '../components/SemesterStartPicker';
 import { SettingsGroup, SettingsRow, SettingsSection } from '../components/SettingsRow';
 import { startDateSummary } from '../components/Welcome';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
+import { HOURS_WORDS } from '../lib/hours-words';
 import { MAX_SEMESTER_WEEKS, MIN_SEMESTER_WEEKS, weeksIn } from '../lib/types';
 import { parseIsoDate } from '../lib/week';
 import { useSemester } from '../state/semester-store';
@@ -170,8 +171,8 @@ export default function SettingsScreen() {
         <SettingsRow
           testID="settings-hours"
           icon="time-outline"
-          title="Hours a week"
-          sub="The dashed line on Forecast"
+          title={HOURS_WORDS.weekly.title}
+          sub={HOURS_WORDS.weekly.where}
           value={String(semester.weeklyCapacity)}
           expanded={open === 'hours'}
           onPress={() => toggle('hours')}

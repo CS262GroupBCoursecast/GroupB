@@ -62,7 +62,7 @@ export type Semester = {
   tasks: Task[];
 };
 
-/** A student's hours for one week, replacing their weekly number that week (#148). */
+/** A student's hours for one week, replacing their hours a week that week (#148). */
 export type WeekHours = {
   week: number;
   hours: number;

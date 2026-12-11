@@ -1,6 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_WEEKLY_HOURS, MIN_WEEKLY_HOURS, parseWeeklyHours } from '../lib/capacity';
+import { HOURS_WORDS } from '../lib/hours-words';
 import { Theme, useStyles, useTheme } from '../theme';
 import { BusyLabel, SavedNote, useSavedFlash } from './Busy';
 
@@ -12,7 +14,9 @@ type Props = {
 
 /**
  * The line under the week strip that says what the dashed line is, with a
- * way to change it (US-32): "Dashed line is your 15 hours a week. Change".
+ * way to change it (US-32): "Dashed line: 15 hours a week, for every week"
+ * and a "Change hours a week" button. #354: worded so it is never mistaken
+ * for one week's own hours ("Change hours for week 5"); see HOURS_WORDS.
  *
  * Change opens a box with the current hours in it. Nothing on screen moves
  * while the student types; Save keeps the new hours and the whole forecast
@@ -53,7 +57,7 @@ export function CapacityEditor({ capacity, onSave }: Props) {
       setEditing(false);
       markSaved();
     } catch {
-      setProblem(`Could not save. Your hours are still ${capacity}.`);
+      setProblem(HOURS_WORDS.weekly.notSaved(capacity));
     } finally {
       setSaving(false);
     }
@@ -64,16 +68,19 @@ export function CapacityEditor({ capacity, onSave }: Props) {
       <View style={styles.line}>
         {/* Read out again when it changes, so a screen reader hears the new hours. */}
         <Text style={styles.note} accessibilityLiveRegion="polite">
-          Dashed line is your {capacity} hours a week
+          {HOURS_WORDS.weekly.line(capacity)}
         </Text>
         <Pressable
           testID="capacity-change"
           accessibilityRole="button"
-          accessibilityLabel={`Change the hours you set aside each week, now ${capacity}`}
-          style={theme.touchTarget}
+          accessibilityLabel={HOURS_WORDS.weekly.changeLabel(capacity)}
+          style={styles.button}
           onPress={open}
         >
-          <Text style={styles.link}>Change</Text>
+          {/* Repeat: every week. One week's button has a single-day calendar (#354). */}
+          <Ionicons name="repeat-outline" size={15} color={theme.accent}
+            accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Text style={styles.link}>{HOURS_WORDS.weekly.change}</Text>
         </Pressable>
         {justSaved && <SavedNote testID="capacity-saved" />}
       </View>
@@ -82,11 +89,11 @@ export function CapacityEditor({ capacity, onSave }: Props) {
 
   return (
     <View testID="capacity-editor" style={styles.editor}>
-      <Text style={styles.label}>Hours you set aside each week</Text>
+      <Text style={styles.label}>{HOURS_WORDS.weekly.editor}</Text>
       <View style={styles.row}>
         <TextInput
           testID="capacity-input"
-          accessibilityLabel="Hours you set aside each week"
+          accessibilityLabel={HOURS_WORDS.weekly.editor}
           value={text}
           onChangeText={(value) => {
             setText(value);
@@ -141,7 +148,17 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
     gap: theme.space.sm,
   },
   note: { fontSize: 11, color: theme.muted },
-  link: { fontSize: 11, fontWeight: '700', color: theme.accent },
+  button: {
+    ...theme.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: theme.accent,
+    borderRadius: 999,
+    paddingHorizontal: theme.space.sm + 4,
+  },
+  link: { fontSize: 12, fontWeight: '700', color: theme.accent },
   editor: {
     marginTop: theme.space.sm,
     paddingTop: theme.space.sm,
