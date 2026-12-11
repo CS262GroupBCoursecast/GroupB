@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { loadBand, wholeHours } from '../lib/workload';
+import { formatHourCount, loadBand, wholeHours } from '../lib/workload';
 import { Theme, useStyles, useTheme } from '../theme';
 import { WORDS } from './LoadPill';
 import { Figure } from './Figure';
@@ -30,7 +30,7 @@ export function WeekFigures({ hoursThisWeek, capacity, wallWeek }: Props) {
         label="This week"
         value={String(hours)}
         unit={`/ ${capacity} hrs`}
-        accessibilityLabel={`This week: ${WORDS[loadBand(hoursThisWeek, capacity)].replace(' week', '').toLowerCase()}, ${hours} of your ${capacity} hours set aside outside class`}
+        accessibilityLabel={`This week: ${WORDS[loadBand(hoursThisWeek, capacity)].replace(' week', '').toLowerCase()}, ${hours} of your ${formatHourCount(capacity)} set aside outside class`}
       />
       <Figure
         testID="figure-next-wall"

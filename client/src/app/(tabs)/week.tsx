@@ -15,7 +15,7 @@ import { TaskRow } from '../../components/TaskRow';
 import { capacityByWeek } from '../../lib/capacity';
 import { groupThisWeek, startsNow } from '../../lib/tasks';
 import { Task, weeksIn, afterSemester } from '../../lib/types';
-import { hoursInWeek, weeklyLoad, wholeHours } from '../../lib/workload';
+import { formatHourCount, hoursInWeek, weeklyLoad, wholeHours } from '../../lib/workload';
 import { useSemester } from '../../state/semester-store';
 import { Theme, useStyles, useTheme } from '../../theme';
 
@@ -102,7 +102,7 @@ export default function WeekScreen() {
             label="Work this week"
             value={String(wholeHours(thisWeekHours))}
             unit={`/ ${thisWeekCapacity} hrs`}
-            accessibilityLabel={`${wholeHours(thisWeekHours)} of your ${thisWeekCapacity} hours set aside outside class for work this week`}
+            accessibilityLabel={`${wholeHours(thisWeekHours)} of your ${formatHourCount(thisWeekCapacity)} set aside outside class for work this week`}
           />
           <Figure
             testID="items-left"
