@@ -18,6 +18,7 @@ import {
   CalendarChanges,
   CheckinQuestion,
   fetchCalendarChanges,
+  fetchCalendarLinkStatus,
   fetchCheckinQuestion,
   fetchReminder,
   Reminder,
@@ -91,13 +92,30 @@ export default function SemesterScreen() {
   useEffect(() => {
     if (!fromServer || courseCount === 0) return;
     let cancelled = false;
-    fetchCalendarChanges()
-      .then((found) => {
-        if (!cancelled) setCalendar(found);
-      })
-      .catch((error: Error) => {
-        if (!cancelled) setCalendarProblem(error.message);
-      });
+    async function checkCalendar() {
+      let status;
+      try {
+        status = await fetchCalendarLinkStatus();
+      } catch {
+        return;
+      }
+      if (cancelled) return;
+      if (!status.saved) {
+        setCalendar(null);
+        setCalendarProblem(null);
+        return;
+      }
+      try {
+        const found = await fetchCalendarChanges();
+        if (!cancelled) {
+          setCalendar(found);
+          setCalendarProblem(null);
+        }
+      } catch (error) {
+        if (!cancelled) setCalendarProblem((error as Error).message);
+      }
+    }
+    void checkCalendar();
     return () => {
       cancelled = true;
     };

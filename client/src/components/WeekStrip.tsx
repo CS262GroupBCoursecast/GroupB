@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { HOURS_WORDS } from '../lib/hours-words';
 import { WeekLoad } from '../lib/types';
-import { wholeHours } from '../lib/workload';
+import { formatHourCount, wholeHours } from '../lib/workload';
 import { loadColor, Theme, useStyles, useTheme } from '../theme';
 import { CapacityEditor } from './CapacityEditor';
 
@@ -96,8 +96,8 @@ export function WeekStrip({
                 accessibilityRole="button"
                 accessibilityLabel={
                   capacityOf(load.week) === capacity
-                    ? `Week ${load.week}, ${wholeHours(load.hours)} hours`
-                    : `Week ${load.week}, ${wholeHours(load.hours)} hours, you set aside ${capacityOf(load.week)} that week`
+                    ? `Week ${load.week}, ${formatHourCount(wholeHours(load.hours))}`
+                    : `Week ${load.week}, ${formatHourCount(wholeHours(load.hours))}, you set aside ${capacityOf(load.week)} that week`
                 }
                 accessibilityState={{ selected: load.week === selectedWeek }}
                 onPress={() => onSelectWeek(load.week)}

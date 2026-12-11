@@ -2,6 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { AccessibilityInfo, Platform, ScrollView, StyleSheet } from 'react-native';
 import Forecast from '../app/(tabs)/index';
+import WeekScreen from '../app/(tabs)/week';
+import { SpikeNotice } from '../components/SpikeNotice';
+import { WeekFigures } from '../components/WeekFigures';
 import { WeekHoursEditor } from '../components/WeekHoursEditor';
 import { WeekStrip } from '../components/WeekStrip';
 import { SemesterProvider } from '../state/semester-store';
@@ -91,6 +94,30 @@ describe('Forecast hours scale (#241)', () => {
     expect(screen.getByTestId('hours-tick-140', { includeHiddenElements: true })).toHaveTextContent('140 h');
     expect(screen.queryByTestId('hours-tick-10', { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByTestId('hours-tick-160', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+describe('spoken hour counts (#362)', () => {
+  it('uses one hour for a regular bar and a bar with its own hours', () => {
+    render(<WeekStrip loads={[{ week: 1, hours: 1 }, { week: 2, hours: 0.5 }, { week: 3, hours: 2 }]}
+      capacity={15} capacityOf={(week) => week === 2 ? 5 : 15}
+      currentWeek={1} selectedWeek={1} wallWeek={null} onSelectWeek={jest.fn()} />);
+    expect(screen.getByLabelText('Week 1, 1 hour')).toBeTruthy();
+    expect(screen.getByLabelText('Week 2, 1 hour, you set aside 5 that week')).toBeTruthy();
+    expect(screen.getByLabelText('Week 3, 2 hours')).toBeTruthy();
+  });
+
+  it('uses one hour when speaking about a one-hour capacity', () => {
+    render(
+      <SemesterProvider initial={{ ...wallSemester, weeklyCapacity: 1, tasks: [] }}>
+        <WeekFigures hoursThisWeek={1} capacity={1} wallWeek={null} />
+        <SpikeNotice notices={[{ week: 6, hours: 1, course: wallSemester.courses[0] }]} capacity={1} />
+        <WeekScreen />
+      </SemesterProvider>
+    );
+    expect(screen.getByLabelText(/This week:.*1 of your 1 hour set aside outside class$/)).toBeTruthy();
+    expect(screen.getByLabelText(/busiest week, week 6, 1 of your 1 hour set aside outside class$/)).toBeTruthy();
+    expect(screen.getByLabelText('0 of your 1 hour set aside outside class for work this week')).toBeTruthy();
   });
 });
 
