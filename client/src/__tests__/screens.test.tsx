@@ -56,6 +56,13 @@ describe('Semester screen', () => {
 
 // Option A (#96): the course list moved from Forecast to the Courses tab.
 describe('Courses screen', () => {
+  it.each([[1, '1 course'], [2, '2 courses']])('labels the header when the course count is %i (#357)', (count, label) => {
+    const courses = fixture.courses.slice(0, count);
+    const tasks = fixture.tasks.filter((task) => courses.some((course) => course.id === task.courseId));
+    render(<SemesterProvider initial={{ ...fixture, courses, tasks }}><CoursesScreen /></SemesterProvider>);
+    expect(screen.getByText(`${label} · Fall 2026`)).toBeTruthy();
+  });
+
   it('lists every course', () => {
     renderWith(<CoursesScreen />);
     // Course codes also appear on assignments, so look only in the course list.
