@@ -137,7 +137,10 @@ describe('the start date step (#307)', () => {
     // The day is in the phone's own format: Aug 31 or 31 Aug.
     expect(screen.getByTestId('welcome-start-week'))
       .toHaveTextContent(/Week 1 starts Monday, (Aug 31|31 Aug)\. That makes this week 15\.$/);
-    // Picking a day closes the picker again.
+    // Usability test 2: on iPhone the calendar stays open until Done, so a
+    // year the wheel picked by itself can be seen and put back.
+    expect(screen.getByTestId('mock-date-picker')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Done choosing the date' }));
     expect(screen.queryByTestId('mock-date-picker')).toBeNull();
   });
 
