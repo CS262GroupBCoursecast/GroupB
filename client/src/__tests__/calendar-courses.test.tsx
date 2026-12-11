@@ -62,7 +62,7 @@ describe('#263 Moodle course groups', () => {
   });
   it('creates a missing course with the suggested code and chosen name', async () => {
     search.mockResolvedValue([]);await open();await chooseCatalog();
-    fireEvent.press(screen.getByRole('button', { name: 'Create a new course' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Create CS 336' }));
     expect(screen.getByLabelText('Course code').props.value).toBe('CS 336');
     fireEvent.changeText(screen.getByLabelText('Course name (optional)'), 'Web Development');
     fireEvent.press(screen.getByRole('button', { name: 'Save course' }));await act(async () => {});
@@ -72,7 +72,7 @@ describe('#263 Moodle course groups', () => {
   it('requires explicit Join after a duplicate-code create response', async () => {
     search.mockResolvedValue([]);
     create.mockResolvedValue({ created: false, course });await open();await chooseCatalog();
-    fireEvent.press(screen.getByRole('button', { name: 'Create a new course' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Create CS 336' }));
     fireEvent.changeText(screen.getByLabelText('Course name (optional)'), 'Web Development');
     fireEvent.press(screen.getByRole('button', { name: 'Save course' }));await act(async () => {});
     expect(screen.getByText('That code already exists. Join this course?')).toBeTruthy();
