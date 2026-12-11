@@ -46,7 +46,9 @@ export default function WeekScreen() {
   
 
   if (semester.courses.length === 0) {
-    return <EmptySemesterScreen title="This week" message="Your assignments will appear here once you have courses and syllabi." />;
+    return <EmptySemesterScreen title="This week" example="week"
+      headline="Know what to start first"
+      message="This week lists your work in the order to start it, with the hours each one takes." />;
   }
 
   /** The task just ticked, while it is still done (Undo clears justDone). */

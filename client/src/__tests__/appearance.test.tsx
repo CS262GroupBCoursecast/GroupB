@@ -213,7 +213,7 @@ describe('Where the settings are (#315)', () => {
     const empty = { ...wallSemester, courses: [], tasks: [] };
     render(
       <SemesterProvider initial={empty}>
-        <EmptySemesterScreen title="Courses" message="Start with courses." />
+        <EmptySemesterScreen title="Courses" example="courses" headline="All your courses in one place" message="Start with courses." />
       </SemesterProvider>
     );
     expect(screen.getByTestId('open-settings')).toBeTruthy();

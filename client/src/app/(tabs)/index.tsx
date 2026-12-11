@@ -145,7 +145,9 @@ export default function SemesterScreen() {
   };
 
   if (semester.courses.length === 0) {
-    return <EmptySemesterScreen title="Forecast" message="See how much schoolwork you have each week and plan ahead. Add courses and their syllabi to get started." />;
+    return <EmptySemesterScreen title="Forecast" example="forecast"
+      headline="See your heavy weeks coming"
+      message="Forecast adds up the hours each week needs and shows which weeks need more than you set aside." />;
   }
 
   const loads = weeklyLoad(semester.tasks, weeksIn(semester));

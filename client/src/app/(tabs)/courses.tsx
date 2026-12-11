@@ -61,7 +61,9 @@ export default function CoursesScreen() {
   /** The code of the course being removed, while the server takes it out (#308). */
   const [removing, setRemoving] = useState<string | null>(null);
   if (semester.courses.length === 0) {
-    return <EmptySemesterScreen title="Courses" message="Start with courses, then add their syllabi to build your semester." />;
+    return <EmptySemesterScreen title="Courses" example="courses"
+      headline="All your courses in one place"
+      message="Courses shows each class with its assignments and its busiest week." />;
   }
 
   const summaries = courseSpikes(semester);
