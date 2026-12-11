@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CatalogCourse, createCourse, enrollInCourse, searchCatalog } from '../lib/api';
@@ -91,19 +92,21 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
   function join(course: Course) {
     void save(() => enrollInCourse(course.id));
   }
-  function courseRow(course: Course, enrolled = false) {
+  function courseRow(course: Course & { enrolled?: boolean }, enrolled = course.enrolled === true) {
     return (
       <View key={course.id} style={styles.card}>
         <View style={styles.courseDetails}>
           <Text style={styles.code}>{course.code}</Text>
           <Text style={styles.text}>{course.name}</Text>
-          {enrolled && <Text style={styles.note}>Already yours</Text>}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={'Join ' + course.code}
+        {enrolled ? <View style={styles.joined}>
+          <Ionicons name="checkmark-circle" size={18} color={theme.calm} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Text style={styles.joinedText}>Joined</Text>
+        </View> : <Pressable accessibilityRole="button" accessibilityLabel={'Join ' + course.code}
           accessibilityState={{ disabled: busy || disabled }} disabled={busy || disabled}
           onPress={() => join(course)} style={styles.joinButton}>
           <Text style={styles.joinText}>Join</Text>
-        </Pressable>
+        </Pressable>}
       </View>
     );
   }
@@ -140,7 +143,7 @@ export function CoursePicker({ initialQuery = '', onAdded, onBusyChange, disable
         <TextInput accessibilityLabel="Course code" placeholder="Course code" value={code}
           onChangeText={(text) => { version.current++; setMatches([]); setExisting(null); setCode(text); setError(null); }} editable={!busy && !disabled} autoCorrect={false} style={styles.input} />
         {joinTarget ? <>
-          <Text style={styles.text}>That code already exists. Join this course?</Text>
+          {!('enrolled' in joinTarget && joinTarget.enrolled === true) && <Text style={styles.text}>That code already exists. Join this course?</Text>}
           {courseRow(joinTarget)}
         </> : <>
           <Text style={styles.text}>Course name (optional)</Text>
@@ -190,6 +193,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.rule, padding: theme.space.md, borderRadius: 14, gap: theme.space.md },
   courseDetails: { flex: 1, gap: theme.space.xs },
   joinButton: { ...theme.touchTarget, paddingHorizontal: theme.space.md, borderWidth: 1, borderColor: theme.accent, borderRadius: 999, alignItems: 'center' },
+  joined: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs, paddingHorizontal: theme.space.xs },
+  joinedText: { color: theme.muted, fontSize: 14 },
   joinText: { color: theme.accent, fontSize: 15, fontWeight: '700' },
   notListed: { color: theme.ink, fontSize: 16, fontWeight: '600' },
   createLink: { ...theme.touchTarget, alignSelf: 'flex-start' },

@@ -83,9 +83,31 @@ it('marks courses already joined and keeps repeated additions unique', async () 
   mockFetch.mockResolvedValue(response(200, [{ ...course, enrolled: true }]));
   setup();
   await search();
-  expect(screen.getByText('Already yours')).toBeTruthy();
+  expect(screen.getByText('Joined')).toBeTruthy();
+  expect(screen.queryByText('Already yours')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Join CS 300' })).toBeNull();
   fireEvent.press(screen.getByLabelText('Add same twice'));
   expect(screen.getByTestId('count').props.children).toBe(3);
+});
+it('keeps a Join action only on catalog courses not yet joined', async () => {
+  mockFetch.mockResolvedValue(response(200, [
+    { ...course, enrolled: true },
+    { ...course, id: 'other', code: 'CS 336', enrolled: false },
+  ]));
+  setup(); await search('CS');
+  expect(screen.getByText('Joined')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Join CS 300' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Join CS 336' })).toBeEnabled();
+  expect(mockFetch).toHaveBeenCalledTimes(1);
+});
+it('an already joined exact match in the create form also has no Join action', async () => {
+  mockFetch.mockResolvedValue(response(200, [{ ...course, enrolled: true }]));
+  setup();
+  fireEvent.press(screen.getByRole('button', { name: 'Not listed? Create it' }));
+  fireEvent.changeText(screen.getByLabelText('Course code'), 'CS 300');
+  await act(async () => { jest.advanceTimersByTime(250); });
+  expect(screen.getByText('Joined')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Join CS 300' })).toBeNull();
 });
 it('prefills the code and creates a course', async () => {
   mockFetch.mockResolvedValueOnce(response(200, [])).mockResolvedValueOnce(response(201, course));
