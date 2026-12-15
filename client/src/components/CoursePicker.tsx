@@ -189,8 +189,10 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   note: { color: theme.muted, fontSize: 14, padding: theme.space.sm },
   working: { flexDirection: 'row', alignItems: 'center', paddingLeft: theme.space.sm },
   code: { color: theme.ink, fontSize: 17, fontWeight: '800' },
+  // A fixed height, not one made of padding, so iOS centers the text itself.
+  // A padding-made height sometimes drew the placeholder low and cut off.
   input: { color: theme.ink, backgroundColor: theme.surface, borderColor: theme.rule, borderWidth: 1,
-    borderRadius: theme.radius, padding: 12, fontSize: 16 },
+    borderRadius: theme.radius, height: 48, paddingHorizontal: 12, paddingVertical: 0, fontSize: 16 },
   card: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.rule, padding: theme.space.md, borderRadius: 14, gap: theme.space.md },
   courseDetails: { flex: 1, gap: theme.space.xs },
   joinButton: { ...theme.touchTarget, paddingHorizontal: theme.space.md, borderWidth: 1, borderColor: theme.accent, borderRadius: 999, alignItems: 'center' },

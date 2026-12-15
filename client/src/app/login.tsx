@@ -339,7 +339,10 @@ const makeStyles = (theme: Theme) => StyleSheet.create(
     color: theme.ink,
     backgroundColor: theme.surface,
     paddingHorizontal: theme.space.md,
-    paddingVertical: 12,
+    // A fixed height, not one made of padding, so iOS centers the text itself.
+    // A padding-made height sometimes drew the email placeholder low and cut off.
+    height: 48,
+    paddingVertical: 0,
     fontSize: 16,
   },
   passwordRow: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
