@@ -40,6 +40,10 @@ Every document for Crunch Week, grouped by what it is for. Start with [CODE.md](
 - [TEST_1_RESULTS.md](usability/TEST_1_RESULTS.md): what the first round found and what changed
 - [TEST_2_RESULTS.md](usability/TEST_2_RESULTS.md): what the second round found, the fixes and the issues filed
 
+## Final presentation
+
+- [crunch-week-final-presentation.pdf](presentation/crunch-week-final-presentation.pdf): the slides from the final presentation on December 15, 2026, also on [Google Slides](https://docs.google.com/presentation/d/1aFlLFJIomTQbPTBdhNcwyjnt5FpFCQIIvujLTucbNs8/edit?usp=sharing)
+
 ## Team process
 
 - [TEAM_CONTRACT.md](process/TEAM_CONTRACT.md): the team's working agreement
